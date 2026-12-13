@@ -1,5 +1,5 @@
 {
-    "_hash": "6d7552e42388d233fcf46c0680bd19787f44ed56b65e6c9be89ce5755bb6d819",
+    "_hash": "b69bacc4f5ddbd81fe31d45feb9d621abfc9665e3444a0a92c6d517f4a50301e",
     "patches": {
         "drupal/core": [
             {
@@ -39,40 +39,6 @@
                 "description": "#3528177 - Potx doesn't recognize t filters and dots in variables as of twig 3.21",
                 "url": "https://www.drupal.org/files/issues/2025-07-03/3528177-twig_3_21.patch",
                 "sha256": "38e93600248c0964cdfcc08ee771f5db0f287857ebb199a52f7074c767fd5f25",
-                "depth": 1,
-                "extra": {
-                    "provenance": "patches-file:patches.json"
-                }
-            }
-        ],
-        "drupal/purge": [
-            {
-                "package": "drupal/purge",
-                "description": "#3484260 - Handle Missing $data['invalidations'][0] in Invalidation Check",
-                "url": "./patches/modules/purge/3484260-51.patch",
-                "sha256": "c99330a278f28d17b155407f7ed2511e29fde2c65f1058d50dac88d710be1d02",
-                "depth": 1,
-                "extra": {
-                    "provenance": "patches-file:patches.json"
-                }
-            }
-        ],
-        "drupal/varnish_purge": [
-            {
-                "package": "drupal/varnish_purge",
-                "description": "#3519158 - varnish_image_purge sub-module D11 Compatibility error",
-                "url": "./patches/modules/varnish_purge/3519158-18.patch",
-                "sha256": "a7483540e870b1d97a5e7d2e8e561130000ae85a652bbafdab0ecf2192129dcd",
-                "depth": 1,
-                "extra": {
-                    "provenance": "patches-file:patches.json"
-                }
-            },
-            {
-                "package": "drupal/varnish_purge",
-                "description": "NOREF - Move config link inside performance menu",
-                "url": "./patches/modules/varnish_purge/NOREF.patch",
-                "sha256": "f4386f59d02b00d9bc81605d30a8d08295a3add7953d1b81ab440a2842e1e8ad",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"

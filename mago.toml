@@ -5,3 +5,9 @@ no-empty = { enabled = false }
 too-many-methods = { threshold = 25 }
 cyclomatic-complexity = { threshold = 50, method-threshold = 11 }
 kan-defect = { threshold = 1.7 }
+
+[source]
+excludes = [
+  "web/sites/**",
+  ".ddev/**",
+]

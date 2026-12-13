@@ -165,10 +165,10 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^\\.ddev/\\.env\\.varnish$/"
+        "/^\\.ddev/\\.env\\.redis$/"
       ],
       "matchStrings": [
-        "VARNISH_DOCKER_IMAGE=\\s*\"(?<depName>[\\w\\-/\\.]+):(?<currentValue>\\d+\\.\\d+)\""
+        "REDIS_DOCKER_IMAGE=\\s*\"(?<depName>[\\w\\-/\\.]+):(?<currentValue>\\d+\\.\\d+)\""
       ],
       "datasourceTemplate": "docker"
     },

@@ -897,85 +897,58 @@ $settings['file_private_path'] = getenv('PRIVATE_PATH');
 $settings['file_public_path'] = 'sites/default/files';
 
 /**
- * Memcached
+ * Valkey
  */
-// USING PECL MEMCACHED
+if (getenv('VALKEY_HOST')) {
+  // Set Redis as the default backend for any cache bin not otherwise specified.
+  $settings['cache']['default'] = 'cache.backend.redis';
+  $settings['redis.connection']['host'] = getenv('VALKEY_HOST');
+  $settings['redis.connection']['port'] = getenv('VALKEY_PORT');
 
-// Allow the services to work before the Memcache module itself is enabled.
-$settings['container_yamls'][] = 'modules/contrib/memcache/memcache.services.yml';
+  // Apply changes to the container configuration to better leverage Redis.
+  // This includes using Redis for the lock and flood control systems, as well
+  // as the cache tag checksum. Alternatively, copy the contents of that file
+  // to your project-specific services.yml file, modify as appropriate, and
+  // remove this line.
+  $settings['container_yamls'][] = 'modules/contrib/redis/example.services.yml';
 
-// Cache Container on bootstrap (pure memcache) @see memcache/README.txt
+  // Allow the services to work before the Redis module itself is enabled.
+  $settings['container_yamls'][] = 'modules/contrib/redis/redis.services.yml';
 
-// Manually add the classloader path, this is required for the container cache bin definition below
-// and allows to use it without the memcache module being enabled.
-$class_loader->addPsr4('Drupal\\memcache\\', 'modules/contrib/memcache/src');
+  // Manually add the classloader path, this is required for the container cache bin definition below
+  // and allows to use it without the redis module being enabled.
+  $class_loader->addPsr4('Drupal\\redis\\', 'modules/contrib/redis/src');
 
-// Define custom bootstrap container definition to use Memcache for cache.container.
-$settings['bootstrap_container_definition'] = [
-  'parameters' => [],
-  'services' => [
-    # Dependencies.
-    'settings' => [
-      'class' => 'Drupal\Core\Site\Settings',
-      'factory' => 'Drupal\Core\Site\Settings::getInstance',
+  // Use redis for container cache.
+  // The container cache is used to load the container definition itself, and
+  // thus any configuration stored in the container itself is not available
+  // yet. These lines force the container cache to use Redis rather than the
+  // default SQL cache.
+  $settings['bootstrap_container_definition'] = [
+    'parameters' => [],
+    'services' => [
+      'redis.factory' => [
+        'class' => 'Drupal\redis\ClientFactory',
+      ],
+      'cache.backend.redis' => [
+        'class' => 'Drupal\redis\Cache\CacheBackendFactory',
+        'arguments' => ['@redis.factory', '@cache_tags_provider.container', '@serialization.phpserialize'],
+      ],
+      'cache.container' => [
+        'class' => '\Drupal\redis\Cache\PhpRedis',
+        'factory' => ['@cache.backend.redis', 'get'],
+        'arguments' => ['container'],
+      ],
+      'cache_tags_provider.container' => [
+        'class' => 'Drupal\redis\Cache\RedisCacheTagsChecksum',
+        'arguments' => ['@redis.factory'],
+      ],
+      'serialization.phpserialize' => [
+        'class' => 'Drupal\Component\Serialization\PhpSerialize',
+      ],
     ],
-    'memcache.settings' => [
-      'class' => 'Drupal\memcache\MemcacheSettings',
-      'arguments' => ['@settings'],
-    ],
-    'memcache.factory' => [
-      'class' => 'Drupal\memcache\Driver\MemcacheDriverFactory',
-      'arguments' => ['@memcache.settings'],
-    ],
-    'memcache.timestamp.invalidator.bin' => [
-      'class' => 'Drupal\memcache\Invalidator\MemcacheTimestampInvalidator',
-      # Adjust tolerance factor as appropriate when not running memcache on localhost.
-      'arguments' => ['@memcache.factory', 'memcache_bin_timestamps', 0.001],
-    ],
-    'memcache.timestamp.invalidator.tag' => [
-      'class' => 'Drupal\memcache\Invalidator\MemcacheTimestampInvalidator',
-      # Remember to update your main service definition in sync with this!
-      # Adjust tolerance factor as appropriate when not running memcache on localhost.
-      'arguments' => ['@memcache.factory', 'memcache_tag_timestamps', 0.001],
-    ],
-    'memcache.backend.cache.container' => [
-      'class' => 'Drupal\memcache\DrupalMemcacheInterface',
-      'factory' => ['@memcache.factory', 'get'],
-      # Actual cache bin to use for the container cache.
-      'arguments' => ['container'],
-    ],
-    # Define a custom cache tags invalidator for the bootstrap container.
-    'cache_tags_provider.container' => [
-      'class' => 'Drupal\memcache\Cache\TimestampCacheTagsChecksum',
-      'arguments' => ['@memcache.timestamp.invalidator.tag'],
-    ],
-    'cache.container' => [
-      'class' => 'Drupal\memcache\MemcacheBackend',
-      'arguments' => ['container', '@memcache.backend.cache.container', '@cache_tags_provider.container', '@memcache.timestamp.invalidator.bin'],
-    ],
-  ],
-];
-
-$settings['cache']['default'] = 'cache.backend.memcache';
-$settings['memcache']['servers'] = json_decode(getenv('MEMCACHED_CONF'), TRUE);
-$settings['memcache']['bins'] = [
-  'default' => 'default',
-  'discovery' => 'default',
-  'cachetags' => 'default',
-];
-
-$settings['memcache']['key_prefix'] = '';
-$settings['memcache']['options'][Memcached::OPT_DISTRIBUTION] = Memcached::DISTRIBUTION_CONSISTENT;
-$settings['memcache']['options'][Memcached::OPT_COMPRESSION] = FALSE;
-$settings['memcache']['options'][Memcached::OPT_LIBKETAMA_COMPATIBLE] =TRUE;
-$settings['memcache']['options'][Memcached::OPT_TCP_NODELAY] = TRUE;
-
-/**
- * Reverse proxy
- */
-$settings['reverse_proxy'] = TRUE;
-$settings['reverse_proxy_addresses'] = explode(',', getenv('REVERSE_PROXY_ADDRESSES'));
-$settings['varnish_admin_port'] = getenv('VARNISH_ADMIN_PORT');
+  ];
+}
 
 $settings['trusted_host_patterns'] = [];
 

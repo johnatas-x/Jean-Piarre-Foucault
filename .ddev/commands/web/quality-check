@@ -6,4 +6,4 @@
 
 cd "$DDEV_APPROOT" || exit
 
-it -c diff.mnemonicprefix=false -c diff.noprefix=false diff --raw -r -p -m -M --full-index --no-color | php ./vendor/bin/grumphp git:pre-commit
+git -c diff.mnemonicprefix=false -c diff.noprefix=false diff --raw -r -p -m -M --full-index --no-color | php ./vendor/bin/grumphp git:pre-commit

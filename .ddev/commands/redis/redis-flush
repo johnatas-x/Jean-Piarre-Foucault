@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+
+#ddev-generated
+## Description: Flush all cache inside the Redis container
+## Usage: redis-flush
+## Example: "ddev redis-flush"
+## ExecRaw: true
+
+exec "$(dirname "$0")/redis-cli" FLUSHALL ASYNC

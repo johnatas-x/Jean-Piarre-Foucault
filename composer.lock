@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "eca71fbf1ffd29525c3295166a537b39",
+    "content-hash": "c52510c0e0ced5b2aa98c1935f290ac0",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -1937,92 +1937,6 @@
             "published-time": "2026-01-16T08:53:56+00:00"
         },
         {
-            "name": "drupal/memcache",
-            "version": "2.11.0",
-            "source": {
-                "type": "git",
-                "url": "https://git.drupalcode.org/project/memcache.git",
-                "reference": "8.x-2.11"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/memcache-8.x-2.11.zip",
-                "reference": "8.x-2.11",
-                "shasum": "05dc7ee6934a33ec4946b8e8675bd18d3a2c341f"
-            },
-            "require": {
-                "drupal/core": "^10.3 || ^11 || ^12"
-            },
-            "type": "drupal-module",
-            "extra": {
-                "drupal": {
-                    "version": "8.x-2.11",
-                    "datestamp": "1796263005",
-                    "security-coverage": {
-                        "status": "covered",
-                        "message": "Covered by Drupal's security advisory policy"
-                    }
-                },
-                "branch-alias": {
-                    "dev-8.x-2.x": "2.x-dev"
-                },
-                "drupal-scaffold": {
-                    "file-mapping": {
-                        "[project-root]/.gitattributes": false
-                    }
-                }
-            },
-            "notification-url": "https://packages.drupal.org/8/downloads",
-            "license": [
-                "GPL-2.0-or-later"
-            ],
-            "authors": [
-                {
-                    "name": "bdragon",
-                    "homepage": "https://www.drupal.org/user/53081"
-                },
-                {
-                    "name": "catch",
-                    "homepage": "https://www.drupal.org/user/35733"
-                },
-                {
-                    "name": "damiankloip",
-                    "homepage": "https://www.drupal.org/user/1037976"
-                },
-                {
-                    "name": "fabianx",
-                    "homepage": "https://www.drupal.org/user/693738"
-                },
-                {
-                    "name": "japerry",
-                    "homepage": "https://www.drupal.org/user/45640"
-                },
-                {
-                    "name": "jeremy",
-                    "homepage": "https://www.drupal.org/user/409"
-                },
-                {
-                    "name": "jvandyk",
-                    "homepage": "https://www.drupal.org/user/2375"
-                },
-                {
-                    "name": "robertdouglass",
-                    "homepage": "https://www.drupal.org/user/5449"
-                }
-            ],
-            "description": "High performance integration with memcache.",
-            "homepage": "http://drupal.org/project/memcache",
-            "keywords": [
-                "Actively maintained",
-                "Integrations"
-            ],
-            "support": {
-                "source": "https://git.drupalcode.org/project/memcache",
-                "issues": "https://www.drupal.org/project/issues/memcache"
-            },
-            "published-time": "2026-12-03T01:56:24+00:00"
-        },
-        {
             "name": "drupal/potx",
             "version": "1.1.0",
             "source": {
@@ -2085,39 +1999,41 @@
             "published-time": "2024-07-09T09:11:21+00:00"
         },
         {
-            "name": "drupal/purge",
-            "version": "3.8.0",
+            "name": "drupal/redis",
+            "version": "2.0.0-beta1",
             "source": {
                 "type": "git",
-                "url": "https://git.drupalcode.org/project/purge.git",
-                "reference": "8.x-3.8"
+                "url": "https://git.drupalcode.org/project/redis.git",
+                "reference": "2.0.0-beta1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/purge-8.x-3.8.zip",
-                "reference": "8.x-3.8",
-                "shasum": "73f7b0030bd0ab973f9949478e232c5e2eba6009"
+                "url": "https://ftp.drupal.org/files/projects/redis-2.0.0-beta1.zip",
+                "reference": "2.0.0-beta1",
+                "shasum": "635d0a046de89e8d07fcb3115e4d9ce02b000349"
             },
             "require": {
                 "drupal/core": "^10.3 || ^11 || ^12"
             },
+            "suggest": {
+                "ext-redis": "Required to use the PhpRedis as redis driver (^4.0|^5.0).",
+                "ext-relay": "Required to use the Relay as Redis driver (^0.5|^1.0).",
+                "predis/predis": "Required to use the Predis as redis driver (^1.1|^2.0)."
+            },
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "8.x-3.8",
-                    "datestamp": "1794365130",
+                    "version": "2.0.0-beta1",
+                    "datestamp": "1795098865",
                     "security-coverage": {
-                        "status": "covered",
-                        "message": "Covered by Drupal's security advisory policy"
+                        "status": "not-covered",
+                        "message": "Beta releases are not covered by Drupal security advisories."
                     }
-                },
-                "branch-alias": {
-                    "dev-8.x-3.x": "3.x-dev"
-                },
-                "drush": {
-                    "services": {
-                        "drush.services.yml": ">=10"
-                    }
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Drupal\\redis\\": "src"
                 }
             },
             "notification-url": "https://packages.drupal.org/8/downloads",
@@ -2126,29 +2042,32 @@
             ],
             "authors": [
                 {
-                    "name": "Contributors",
-                    "homepage": "https://www.drupal.org/node/1046710/committers",
-                    "role": "Contributors"
+                    "name": "berdir",
+                    "homepage": "https://www.drupal.org/user/214652"
                 },
                 {
-                    "name": "japerry",
-                    "homepage": "https://www.drupal.org/user/45640"
+                    "name": "greg.1.anderson",
+                    "homepage": "https://www.drupal.org/user/438598"
                 },
                 {
-                    "name": "nielsvm",
-                    "homepage": "https://www.drupal.org/user/163285"
+                    "name": "kporras07",
+                    "homepage": "https://www.drupal.org/user/1349780"
+                },
+                {
+                    "name": "pounard",
+                    "homepage": "https://www.drupal.org/user/240164"
                 }
             ],
-            "description": "Provides a generic external cache invalidation API and queue service.",
-            "homepage": "https://www.drupal.org/project/purge",
+            "description": "Integration of Drupal with the Redis key-value store.",
+            "homepage": "https://www.drupal.org/project/redis",
             "keywords": [
                 "Actively maintained",
-                "Performance"
+                "Integrations"
             ],
             "support": {
-                "source": "https://git.drupalcode.org/project/purge"
+                "source": "https://git.drupalcode.org/project/redis"
             },
-            "published-time": "2026-11-11T02:45:09+00:00"
+            "published-time": "2026-11-19T14:34:04+00:00"
         },
         {
             "name": "drupal/token",
@@ -2285,71 +2204,6 @@
                 "source": "https://git.drupalcode.org/project/ultimate_cron"
             },
             "published-time": "2026-10-29T21:19:04+00:00"
-        },
-        {
-            "name": "drupal/varnish_purge",
-            "version": "2.3.0",
-            "source": {
-                "type": "git",
-                "url": "https://git.drupalcode.org/project/varnish_purge.git",
-                "reference": "8.x-2.3"
-            },
-            "dist": {
-                "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/varnish_purge-8.x-2.3.zip",
-                "reference": "8.x-2.3",
-                "shasum": "e4a8b45ab81923ec8f250b385dd71f1178fa1ca9"
-            },
-            "require": {
-                "drupal/core": "^9.1 || ^10 || ^11"
-            },
-            "require-dev": {
-                "drupal/purge": "*",
-                "drupal/purge_tokens": "*",
-                "drupal/varnish_purger-varnish_purger": "*"
-            },
-            "type": "drupal-module",
-            "extra": {
-                "drupal": {
-                    "version": "8.x-2.3",
-                    "datestamp": "1739875635",
-                    "security-coverage": {
-                        "status": "covered",
-                        "message": "Covered by Drupal's security advisory policy"
-                    }
-                }
-            },
-            "notification-url": "https://packages.drupal.org/8/downloads",
-            "license": [
-                "GPL-2.0-or-later"
-            ],
-            "authors": [
-                {
-                    "name": "deadbeef",
-                    "homepage": "https://www.drupal.org/user/93644"
-                },
-                {
-                    "name": "dieterholvoet",
-                    "homepage": "https://www.drupal.org/user/3567222"
-                },
-                {
-                    "name": "javivf",
-                    "homepage": "https://www.drupal.org/user/2789335"
-                },
-                {
-                    "name": "littlethoughts",
-                    "homepage": "https://www.drupal.org/user/2479724"
-                },
-                {
-                    "name": "misc",
-                    "homepage": "https://www.drupal.org/user/382892"
-                }
-            ],
-            "homepage": "https://www.drupal.org/project/varnish_purge",
-            "support": {
-                "source": "https://git.drupalcode.org/project/varnish_purge"
-            },
-            "published-time": "2025-02-18T10:47:09+00:00"
         },
         {
             "name": "drupal/view_custom_table",
@@ -18334,6 +18188,7 @@
     ],
     "minimum-stability": "dev",
     "stability-flags": {
+        "drupal/redis": 10,
         "drupal/ultimate_cron": 10
     },
     "prefer-stable": true,

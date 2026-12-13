@@ -31,12 +31,10 @@
         "drupal/drush_batch_bar": "^1.0",
         "drupal/gin": "^5.0",
         "drupal/gin_toolbar": "^3.0",
-        "drupal/memcache": "^2.11",
         "drupal/potx": "^1.1",
-        "drupal/purge": "^3.8",
+        "drupal/redis": "^2.0@beta",
         "drupal/token": "^1.18",
         "drupal/ultimate_cron": "^2.0@beta",
-        "drupal/varnish_purge": "^2.3",
         "drupal/view_custom_table": "^2.0",
         "drush/drush": "^13.8",
         "mnsami/composer-custom-directory-installer": "^2.3",
@@ -168,23 +166,16 @@
             "drupal/coder": [
                 ".github"
             ],
-            "drupal/memcache": [
-                "tests"
-            ],
             "drupal/potx": [
                 "tests"
             ],
-            "drupal/purge": [
+            "drupal/redis": [
                 "tests"
             ],
             "drupal/token": [
                 "tests"
             ],
             "drupal/ultimate_cron": [
-                "tests"
-            ],
-            "drupal/varnish_purge": [
-                ".circleci",
                 "tests"
             ],
             "drush/drush": [
