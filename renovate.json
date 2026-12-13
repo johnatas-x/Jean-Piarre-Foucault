@@ -10,7 +10,6 @@
   ],
   "prHourlyLimit": 3,
   "minimumReleaseAge": "2 days",
-  "rangeStrategy": "bump",
   "commitMessageTopic": "{{depName}}",
   "commitMessageExtra": "from {{{currentVersion}}} to {{{newVersion}}}",
   "postUpdateOptions": [
@@ -45,11 +44,15 @@
       "commitMessageExtra": ""
     },
     {
-      "description": "Keep core constraints on the minor (~11.4.0): only update the lock file.",
+      "description": "Drupal core minor updates (e.g. 11.4 to 11.5) get their own PR.",
+      "groupName": "Drupal core minor",
       "matchPackageNames": [
         "drupal/core-**"
       ],
-      "rangeStrategy": "update-lockfile"
+      "matchUpdateTypes": [
+        "minor"
+      ],
+      "commitMessageTopic": "Drupal core"
     },
     {
       "matchManagers": [
