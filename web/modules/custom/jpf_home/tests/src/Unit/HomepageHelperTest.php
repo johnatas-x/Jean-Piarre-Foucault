@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
+use Drupal\Core\Utility\Error;
 use Drupal\jpf_home\Services\HomepageHelper;
 use Drupal\jpf_store\Services\DatabaseInterface;
 use Drupal\jpf_utils\Entity\BallEntityBase;
@@ -18,6 +19,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Log\LogLevel;
 
 #[CoversClass(HomepageHelper::class)]
 #[Group('Custom')]
@@ -44,6 +46,24 @@ final class HomepageHelperTest extends UnitTestCase {
       $this->entityTypeManager,
       $this->loggerFactory,
     );
+  }
+
+  /**
+   * Expects the jpf_home logger to log the given exception class once.
+   *
+   * @param class-string<\Throwable> $exception_class
+   *   The expected exception class.
+   */
+  private function expectLoggedException(string $exception_class): void {
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
+      ->method('log')
+      ->with(
+        LogLevel::ERROR,
+        Error::DEFAULT_ERROR_MESSAGE,
+        $this->callback(static fn (array $context): bool => $context['%type'] === $exception_class),
+      );
+    $this->loggerFactory->method('get')->with('jpf_home')->willReturn($logger);
   }
 
   /**
@@ -171,9 +191,7 @@ final class HomepageHelperTest extends UnitTestCase {
   public function getLastDataLogsErrorOnInvalidPluginDefinitionException(): void {
     $this->jpfDatabase->method('getLastRecordId')->willReturn(1);
 
-    $logger = $this->createMock(LoggerChannelInterface::class);
-    $logger->expects($this->once())->method('error');
-    $this->loggerFactory->method('get')->with('jpf_home')->willReturn($logger);
+    $this->expectLoggedException(InvalidPluginDefinitionException::class);
 
     $this->entityTypeManager->method('getStorage')
       ->willThrowException(new InvalidPluginDefinitionException('draw'));
@@ -189,9 +207,7 @@ final class HomepageHelperTest extends UnitTestCase {
   public function getLastDataLogsErrorOnPluginNotFoundException(): void {
     $this->jpfDatabase->method('getLastRecordId')->willReturn(1);
 
-    $logger = $this->createMock(LoggerChannelInterface::class);
-    $logger->expects($this->once())->method('error');
-    $this->loggerFactory->method('get')->with('jpf_home')->willReturn($logger);
+    $this->expectLoggedException(PluginNotFoundException::class);
 
     $this->entityTypeManager->method('getStorage')
       ->willThrowException(new PluginNotFoundException('draw'));

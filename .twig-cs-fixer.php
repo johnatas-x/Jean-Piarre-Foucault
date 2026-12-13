@@ -1,0 +1,15 @@
+<?php
+
+/**
+ * @file
+ * Twig CS Fixer configuration of the project.
+ *
+ * Extends the Angry Bearded base configuration, updated with the package.
+ */
+
+declare(strict_types=1);
+
+/** @var \TwigCsFixer\Config\Config $config */
+$config = require __DIR__ . '/vendor/johnatas-x/angry-bearded/config/twig-cs-fixer.php';
+
+return $config;

@@ -1,0 +1,80 @@
+From a8d705ae4470b8ee1bd46616ca0e1165e8a12db6 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Steffen=20R=C3=BChlmann?=
+ <39726-SteffenR@users.noreply.drupalcode.org>
+Date: Tue, 22 Apr 2025 14:26:30 +0200
+Subject: [PATCH 1/3] #3520488: check for available array key 'invalidation' in
+ $data
+
+---
+ modules/purge_tokens/purge_tokens.module | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/modules/purge_tokens/purge_tokens.module b/modules/purge_tokens/purge_tokens.module
+index 8e98335..df24ca0 100644
+--- a/modules/purge_tokens/purge_tokens.module
++++ b/modules/purge_tokens/purge_tokens.module
+@@ -61,7 +61,7 @@ function purge_tokens_tokens($type, $tokens, array $data, array $options, Bubble
+   $replacements = [];
+ 
+   // Replace tokens for individual invalidation objects.
+-  if (($type == 'invalidation') && ($data['invalidation'] instanceof InvalidationInterface)) {
++  if (($type == 'invalidation') && (isset($data['invalidation']) && $data['invalidation'] instanceof InvalidationInterface)) {
+     foreach ($tokens as $name => $original) {
+       switch ($name) {
+         case 'expression':
+-- 
+GitLab
+
+
+From e11f6c8277728b7a6bb9a00faa97ea3ec5781092 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Steffen=20R=C3=BChlmann?=
+ <39726-SteffenR@users.noreply.drupalcode.org>
+Date: Sun, 25 May 2025 17:33:49 +0000
+Subject: [PATCH 2/3] #3520488: also check for available array key
+ 'invalidations' in $data
+
+---
+ modules/purge_tokens/purge_tokens.module | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/modules/purge_tokens/purge_tokens.module b/modules/purge_tokens/purge_tokens.module
+index df24ca0..1cd5955 100644
+--- a/modules/purge_tokens/purge_tokens.module
++++ b/modules/purge_tokens/purge_tokens.module
+@@ -79,7 +79,7 @@ function purge_tokens_tokens($type, $tokens, array $data, array $options, Bubble
+   }
+ 
+   // Replace tokens for sets of invalidation objects.
+-  elseif (($type == 'invalidations') && ($data['invalidations'][0] instanceof InvalidationInterface)) {
++  elseif (($type == 'invalidations') && (isset($data['invalidations']) && $data['invalidations'][0] instanceof InvalidationInterface)) {
+     $join = function ($invalidations, $separator) {
+       $expressions = [];
+       foreach ($invalidations as $invalidation) {
+-- 
+GitLab
+
+
+From f6daf267a923f7b7c1c0f4842a3cd89a17e7a49d Mon Sep 17 00:00:00 2001
+From: Liam Morland <liam@openplus.ca>
+Date: Fri, 16 Jan 2026 15:12:00 -0500
+Subject: [PATCH 3/3] Make isset() check more specific
+
+---
+ modules/purge_tokens/purge_tokens.module | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/modules/purge_tokens/purge_tokens.module b/modules/purge_tokens/purge_tokens.module
+index 1cd5955..2d0b05a 100644
+--- a/modules/purge_tokens/purge_tokens.module
++++ b/modules/purge_tokens/purge_tokens.module
+@@ -79,7 +79,7 @@ function purge_tokens_tokens($type, $tokens, array $data, array $options, Bubble
+   }
+ 
+   // Replace tokens for sets of invalidation objects.
+-  elseif (($type == 'invalidations') && (isset($data['invalidations']) && $data['invalidations'][0] instanceof InvalidationInterface)) {
++  elseif (($type == 'invalidations') && (isset($data['invalidations'][0]) && $data['invalidations'][0] instanceof InvalidationInterface)) {
+     $join = function ($invalidations, $separator) {
+       $expressions = [];
+       foreach ($invalidations as $invalidation) {
+-- 
+GitLab

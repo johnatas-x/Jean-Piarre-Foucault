@@ -36,7 +36,7 @@ enum Days: string {
     if (is_string($value) && method_exists(self::class, $method)) {
       foreach (self::cases() as $case) {
         // @phpstan-ignore-next-line method.dynamicName
-        if ($case->$method() === trim($value)) {
+        if ($case->$method() === mb_trim($value)) {
           return $case;
         }
       }

@@ -1,29 +1,12 @@
 includes:
-  - phpstan-drupal.neon
+  - vendor/johnatas-x/angry-bearded/config/phpstan.neon
 
 parameters:
-  level: 10
-  reportUnmatchedIgnoredErrors: false
-  treatPhpDocTypesAsCertain: false
-  inferPrivatePropertyTypeFromConstructor: true
-  scanDirectories:
-    - vendor/drush/drush
   paths:
     - phpstan
-    - web/modules/custom
-  excludePaths:
-    - **/tests/*
   shipmonkDeadCode:
     detect:
-      deadMethods: true
       deadConstants: false
-      deadEnumCases: true
-    usageProviders:
-      phpunit:
-        enabled: false
-  strictRules:
-    disallowedEmpty: false
-    strictArrayFilter: false
 
 services:
   -

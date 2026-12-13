@@ -6,6 +6,7 @@ namespace Drupal\Tests\jpf_store\Unit;
 
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\jpf_store\Drush\Commands\FillDataCommand;
+use Drupal\Tests\jpf_utils\Unit\DrushOutputFunctionsTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -21,8 +22,18 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[TestDox('Store: FillDataCommand unit')]
 final class FillDataCommandTest extends UnitTestCase {
 
+  use DrushOutputFunctionsTrait;
+
   private FillDataCommand $command;
   private LoggerInterface $logger;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function setUpBeforeClass(): void {
+    parent::setUpBeforeClass();
+    self::loadDrushOutputFunctions();
+  }
 
   /**
    * {@inheritdoc}
@@ -84,10 +95,13 @@ final class FillDataCommandTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('execute() returns FAILURE and logs error when an unknown version is provided')]
+  #[TestDox('execute() returns FAILURE and writes error when an unknown version is provided')]
   public function executeReturnsFailureForUnknownVersion(): void {
-    $this->logger->expects($this->once())->method('error');
+    $this->logger->expects($this->never())->method('error');
     $output = $this->createMock(OutputInterface::class);
+    $output->expects($this->once())
+      ->method('writeln')
+      ->with('This version is undefined or not allowed: v99');
 
     $result = $this->command->execute($this->buildInput('v99', FALSE), $output);
 

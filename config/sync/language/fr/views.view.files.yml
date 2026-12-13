@@ -26,9 +26,6 @@ display:
           label: 'Date de modification'
         count:
           label: 'Utilisé dans'
-          alter:
-            path: 'admin/content/files/usage/{{ fid }}'
-          format_plural_string: !!binary QGNvdW50IHBsYWNlA0Bjb3VudCBwbGFjZXM=
         operations:
           label: Actions
       pager:
@@ -78,7 +75,6 @@ display:
           label: 'Enregistrement du module'
         count:
           label: "Nombre d'utilisations"
-          format_plural_string: !!binary MQNAY291bnQ=
       pager:
         options:
           tags:

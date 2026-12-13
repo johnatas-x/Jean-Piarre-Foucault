@@ -1,5 +1,5 @@
 {
-    "_hash": "1041a76670e1cddeec6bc858d15b617235eacbbac555ce9750be4b267cea45be",
+    "_hash": "6d7552e42388d233fcf46c0680bd19787f44ed56b65e6c9be89ce5755bb6d819",
     "patches": {
         "drupal/core": [
             {
@@ -48,9 +48,9 @@
         "drupal/purge": [
             {
                 "package": "drupal/purge",
-                "description": "#3418683 - Include link to purge config page in admin menu",
-                "url": "./patches/modules/purge/3418683-33.patch",
-                "sha256": "6fa6f15a4b1af1ca51f7d5e17a7ce3023de596a99209696fa8560408d5c0797d",
+                "description": "#3484260 - Handle Missing $data['invalidations'][0] in Invalidation Check",
+                "url": "./patches/modules/purge/3484260-51.patch",
+                "sha256": "c99330a278f28d17b155407f7ed2511e29fde2c65f1058d50dac88d710be1d02",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
@@ -70,7 +70,7 @@
             },
             {
                 "package": "drupal/varnish_purge",
-                "description": "CNAM-3 - Moove config link inside performance menu",
+                "description": "NOREF - Move config link inside performance menu",
                 "url": "./patches/modules/varnish_purge/NOREF.patch",
                 "sha256": "f4386f59d02b00d9bc81605d30a8d08295a3add7953d1b81ab440a2842e1e8ad",
                 "depth": 1,

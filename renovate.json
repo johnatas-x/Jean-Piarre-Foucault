@@ -9,6 +9,10 @@
     "johnatas-x"
   ],
   "prHourlyLimit": 3,
+  "minimumReleaseAge": "2 days",
+  "rangeStrategy": "bump",
+  "commitMessageTopic": "{{depName}}",
+  "commitMessageExtra": "from {{{currentVersion}}} to {{{newVersion}}}",
   "postUpdateOptions": [
     "composerWithAll"
   ],
@@ -27,13 +31,37 @@
       "enabled": false
     },
     {
-      "groupName": "Drupal core",
+      "groupName": "Drupal core & modules",
+      "matchManagers": [
+        "composer"
+      ],
       "matchPackageNames": [
-        "drupal/core-**"
+        "drupal/**"
       ],
       "postUpdateOptions": [
         "composerWithAll"
-      ]
+      ],
+      "commitMessageTopic": "Drupal core & modules",
+      "commitMessageExtra": ""
+    },
+    {
+      "description": "Keep core constraints on the minor (~11.4.0): only update the lock file.",
+      "matchPackageNames": [
+        "drupal/core-**"
+      ],
+      "rangeStrategy": "update-lockfile"
+    },
+    {
+      "matchManagers": [
+        "composer"
+      ],
+      "matchPackageNames": [
+        "drupal/**"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     },
     {
       "groupName": "Composer",
@@ -58,15 +86,24 @@
       ]
     },
     {
-      "groupName": "Workflows",
+      "groupName": "GitHub Actions",
+      "matchManagers": [
+        "github-actions"
+      ]
+    },
+    {
+      "groupName": "Python",
       "matchPackageNames": [
-        "actions/cache",
-        "actions/checkout",
-        "actions/setup-python",
-        "EndBug/add-and-commit",
-        "nick-invision/retry",
-        "shivammathur/setup-php",
-        "tonybaloney/pycharm-security"
+        "python"
+      ]
+    },
+    {
+      "groupName": "Node",
+      "matchPackageNames": [
+        "node"
+      ],
+      "matchDatasources": [
+        "node-version"
       ]
     },
     {
@@ -77,6 +114,15 @@
       "postUpdateOptions": [
         "composerWithAll"
       ]
+    },
+    {
+      "matchPackageNames": [
+        "johnatas-x/angry-bearded"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ],
   "labels": [
@@ -88,6 +134,11 @@
     "composer",
     "custom.regex"
   ],
+  "pip_requirements": {
+    "managerFilePatterns": [
+      "/^\\.ddev/python/requirements$/"
+    ]
+  },
   "customManagers": [
     {
       "customType": "regex",
@@ -103,12 +154,37 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
+        "/^\\.ddev/config\\.yaml$/"
+      ],
+      "matchStrings": [
+        "nodejs_version:\\s*\"(?<currentValue>[\\d.]+)\""
+      ],
+      "depNameTemplate": "node",
+      "datasourceTemplate": "node-version"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
         "/^\\.ddev/\\.env\\.varnish$/"
       ],
       "matchStrings": [
         "VARNISH_DOCKER_IMAGE=\\s*\"(?<depName>[\\w\\-/\\.]+):(?<currentValue>\\d+\\.\\d+)\""
       ],
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.ddev/docker-compose\\.python\\.yaml$/",
+        "/^\\.ddev/python/Containerfile$/"
+      ],
+      "matchStrings": [
+        "image:\\s*python:(?<currentValue>\\d+\\.\\d+-alpine)",
+        "PYTHON_TAG[:=]\\s*(?<currentValue>\\d+\\.\\d+-alpine)"
+      ],
+      "depNameTemplate": "python",
+      "datasourceTemplate": "docker",
+      "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-alpine$"
     }
   ]
 }

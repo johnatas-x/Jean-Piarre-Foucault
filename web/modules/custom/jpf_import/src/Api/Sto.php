@@ -13,6 +13,8 @@ abstract class Sto {
 
   /**
    * Custom token to make token dynamic.
+   *
+   * @mago-expect lint:no-literal-password
    */
   private const string TOKENIZED_TOKEN = '{version_letter_identifier}';
 

@@ -4,7 +4,7 @@
 ## Usage: quality {tasks}
 ## Example: ddev quality (run GrumPHP with all tasks)
 ## Example: ddev quality phpcs,phpstan (run GrumPHP only with PHPCS and PhpStan tasks)
-## AutocompleteTerms: ["composer","composer_normalize","jsonlint","phpa","phpcpd","phpcs","phplint","phpmd","phpmnd","phpstan","twigcsfixer","xmllint","yamllint"]
+## AutocompleteTerms: ["composer","composer_normalize","jsonlint","mago_format","mago_lint","phpa","phpcpd","phpcs","phplint","phpmd3","phpmnd","phpstan","phpversion","securitychecker_composeraudit","twigcs","twigcsfixer","xmllint","yamllint"]
 
 cd "$DDEV_APPROOT" || exit
 

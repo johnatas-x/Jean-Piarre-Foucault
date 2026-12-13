@@ -19,7 +19,7 @@ interface HomepageHelperInterface {
    *
    * @return array{
    *   balls: list<int|null>,
-   *   lucky: int|null
+   *   lucky: int|null,
    *   }
    */
   public function getLastData(string $data_type, string $property = 'id'): array;
@@ -29,7 +29,7 @@ interface HomepageHelperInterface {
    *
    * @return array{
    *   balls: list<int|null>,
-   *   lucky: int|null
+   *   lucky: int|null,
    *   }
    */
   public function nextPrediction(): array;

@@ -10,6 +10,7 @@ use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
+use Drupal\Core\Utility\Error;
 use Drupal\jpf_import\Cron\ImportDynamicData;
 use Drupal\Tests\UnitTestCase;
 use Drupal\ultimate_cron\CronJobInterface;
@@ -17,6 +18,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Log\LogLevel;
 
 #[CoversClass(ImportDynamicData::class)]
 #[Group('Custom')]
@@ -114,8 +116,12 @@ final class ImportDynamicDataTest extends UnitTestCase {
       ->willThrowException(new \RuntimeException('Storage failure'));
 
     $this->loggerChannel->expects($this->once())
-      ->method('error')
-      ->with('Storage failure');
+      ->method('log')
+      ->with(
+        LogLevel::ERROR,
+        Error::DEFAULT_ERROR_MESSAGE,
+        $this->callback(static fn (array $context): bool => $context['@message'] === 'Storage failure'),
+      );
 
     $result = ImportDynamicData::lastRun();
 

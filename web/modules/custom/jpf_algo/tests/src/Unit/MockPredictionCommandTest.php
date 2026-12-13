@@ -11,6 +11,7 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\jpf_algo\Drush\Commands\MockPredictionCommand;
 use Drupal\jpf_algo\Entity\Prediction;
 use Drupal\jpf_store\Services\DatabaseInterface;
+use Drupal\Tests\jpf_utils\Unit\DrushOutputFunctionsTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -26,12 +27,22 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[TestDox('Algo: MockPredictionCommand unit')]
 final class MockPredictionCommandTest extends UnitTestCase {
 
+  use DrushOutputFunctionsTrait;
+
   private MockPredictionCommand $command;
   private DatabaseInterface $jpfDatabase;
   private Connection $databaseConnection;
   private LoggerInterface $logger;
   private CacheTagsInvalidatorInterface $cacheTagsInvalidator;
   private Insert $insert;
+
+  /**
+   * {@inheritdoc}
+   */
+  public static function setUpBeforeClass(): void {
+    parent::setUpBeforeClass();
+    self::loadDrushOutputFunctions();
+  }
 
   /**
    * {@inheritdoc}
@@ -77,6 +88,17 @@ final class MockPredictionCommandTest extends UnitTestCase {
   }
 
   /**
+   * Builds an OutputInterface mock expecting a single given message.
+   */
+  private function buildOutputExpecting(string $message): OutputInterface {
+    $output = $this->createMock(OutputInterface::class);
+    $output->expects($this->once())
+      ->method('writeln')
+      ->with($message);
+    return $output;
+  }
+
+  /**
    * Configures the database connection mock to expect a given number of insert calls.
    */
   private function expectDbInsert(int $times = 1): void {
@@ -94,13 +116,11 @@ final class MockPredictionCommandTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('execute() with invalid type logs error and returns failure')]
-  public function executeWithInvalidTypeLogsErrorAndReturnsFailure(): void {
-    $this->logger->expects($this->once())
-      ->method('error')
-      ->with('Invalid type. Please use one of these allowed types : last, next, both.');
+  #[TestDox('execute() with invalid type writes error and returns failure')]
+  public function executeWithInvalidTypeWritesErrorAndReturnsFailure(): void {
+    $output = $this->buildOutputExpecting('Invalid type. Please use one of these allowed types: last, next, both.');
 
-    $result = $this->command->execute($this->buildInput('invalid'), $this->buildOutput());
+    $result = $this->command->execute($this->buildInput('invalid'), $output);
 
     $this->assertSame(Command::FAILURE, $result);
   }
@@ -150,12 +170,12 @@ final class MockPredictionCommandTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('execute() on success logs a notice')]
-  public function executeOnSuccessLogsNotice(): void {
+  #[TestDox('execute() on success writes a confirmation message')]
+  public function executeOnSuccessWritesConfirmationMessage(): void {
     $this->expectDbInsert(1);
-    $this->logger->expects($this->once())->method('notice');
+    $output = $this->buildOutputExpecting('Next prediction(s) successfully mocked.');
 
-    $this->command->execute($this->buildInput('next'), $this->buildOutput());
+    $this->command->execute($this->buildInput('next'), $output);
   }
 
   #[Test]

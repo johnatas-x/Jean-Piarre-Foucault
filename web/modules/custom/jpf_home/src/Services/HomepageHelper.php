@@ -84,7 +84,7 @@ class HomepageHelper implements HomepageHelperInterface {
    *
    * @return array{
    *   balls: list<int|null>,
-   *   lucky: int|null
+   *   lucky: int|null,
    *   }
    *   Data to display.
    */
