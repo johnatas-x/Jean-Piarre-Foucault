@@ -36,7 +36,7 @@
         "drupal/token": "^1.18",
         "drupal/ultimate_cron": "^2.0@beta",
         "drupal/view_custom_table": "^2.0",
-        "drush/drush": "^13.8",
+        "drush/drush": "^13.8.1",
         "mnsami/composer-custom-directory-installer": "^2.3",
         "npm-asset/chart.js": "^4.6",
         "npm-asset/chartjs-adapter-date-fns": "^3.0",
