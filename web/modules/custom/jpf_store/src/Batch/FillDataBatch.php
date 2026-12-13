@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_store\Batch;
 
+use Drupal\Core\Utility\Error;
 use Drupal\drush_batch_bar\Batch\DrushBatchBar;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\Database;
@@ -62,6 +63,7 @@ class FillDataBatch extends DrushBatchBar {
       $context['message'] = '[OK] ' . $version->filename();
     }
     catch (\Throwable $exception) {
+      Error::logException(\Drupal::logger('jpf_store'), $exception);
       $context['results']['error']++;
       $context['message'] = '[KO] ' . $exception->getMessage();
     }

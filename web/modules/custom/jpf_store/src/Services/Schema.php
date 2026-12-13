@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Drupal\jpf_store\Services;
 
 use Drupal\jpf_store\Enum\Balls;
@@ -113,6 +115,24 @@ readonly class Schema implements SchemaInterface {
         'length' => 3,
       ],
     ];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function friendsFields(): array {
+    $fields = [];
+
+    foreach (['best' => 'most', 'worst' => 'least'] as $column => $wording) {
+      $fields["{$column}_friend"] = [
+        'description' => "Ball(s) that comes out $wording often with the current ball",
+        'type' => 'char',
+        'length' => 32,
+        'not null' => FALSE,
+      ];
+    }
+
+    return $fields;
   }
 
   /**

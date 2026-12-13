@@ -1,0 +1,6 @@
+# Default URI of vendor/bin/dr (e.g. absolute URLs), as Drush gets it from
+# DDEV. Not in .env.web: env files cannot read DDEV_PRIMARY_URL.
+services:
+  web:
+    environment:
+      - DRUPAL_URI=${DDEV_PRIMARY_URL}

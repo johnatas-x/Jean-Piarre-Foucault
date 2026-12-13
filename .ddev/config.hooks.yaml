@@ -1,0 +1,4 @@
+hooks:
+  post-start:
+    # Generate the Drupal hash salt once per environment (gitignored).
+    - exec: test -s /var/www/html/.hash_salt || php -r 'echo base64_encode(random_bytes(55));' > /var/www/html/.hash_salt

@@ -1,15 +1,13 @@
-# $Id$
-#
-# French translation of Drupal (general)
+# French translation of Drupal (jpf_charts.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
-# Generated from file: modules/custom/jpf_charts/jpf_charts.info.yml: n/a
+# Generated from file: modules/custom/jpf_charts/jpf_charts.info.yml
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2025-08-02 10:50+0200\n"
-"PO-Revision-Date: 2025-08-02 10:50+0200\n"
+"POT-Creation-Date: 2026-12-13 21:35+0100\n"
+"PO-Revision-Date: 2026-12-13 21:35+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"

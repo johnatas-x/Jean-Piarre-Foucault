@@ -1,6 +1,7 @@
 {
     "name": "johnatas-x/jean-piarre-foucault",
     "description": "Jean-Piarre Foucault, DDEV stack.",
+    "license": "GPL-2.0-or-later",
     "type": "project",
     "authors": [
         {
@@ -31,7 +32,7 @@
         "drupal/drush_batch_bar": "^1.0",
         "drupal/gin": "^5.0",
         "drupal/gin_toolbar": "^3.0",
-        "drupal/potx": "^1.1",
+        "drupal/potx": "^3.0@alpha",
         "drupal/redis": "^2.0@beta",
         "drupal/token": "^1.18",
         "drupal/ultimate_cron": "^2.0@beta",
@@ -85,11 +86,6 @@
             "symfony/runtime": true,
             "tbachert/spi": true
         },
-        "audit": {
-            "ignore-abandoned": {
-                "pear/console_getopt": "https://www.drupal.org/project/drupal/issues/3571185"
-            }
-        },
         "discard-changes": true,
         "platform": {
             "php": "8.4"
@@ -129,6 +125,9 @@
             "chi-teck/drupal-code-generator": [
                 ".github"
             ],
+            "composer/installers": [
+                ".github"
+            ],
             "consolidation/filter-via-dot-access-data": [
                 ".github",
                 ".scenarios.lock",
@@ -138,6 +137,9 @@
                 ".github",
                 "tests"
             ],
+            "consolidation/self-update": [
+                ".github"
+            ],
             "consolidation/site-alias": [
                 ".github",
                 "tests"
@@ -146,11 +148,16 @@
                 ".github",
                 "tests"
             ],
+            "cweagans/composer-configurable-plugin": [
+                "tests",
+                ".github",
+                "docs"
+            ],
             "cweagans/composer-patches": [
                 "tests"
             ],
-            "doctrine/annotations": [
-                "docs"
+            "daverandom/libdns": [
+                "examples"
             ],
             "doctrine/collections": [
                 "docs"
@@ -165,6 +172,11 @@
             ],
             "drupal/coder": [
                 ".github"
+            ],
+            "drupal/gin": [
+                "tests",
+                ".github",
+                ".tugboat"
             ],
             "drupal/potx": [
                 "tests"
@@ -225,10 +237,20 @@
             "mglaman/phpstan-drupal": [
                 ".github"
             ],
-            "oomphinc/composer-installers-extender": [
-                "tests"
+            "micheh/phpcs-gitlab": [
+                "tests",
+                ".github"
+            ],
+            "mikey179/vfsstream": [
+                ".github"
+            ],
+            "nyholm/psr7-server": [
+                ".github"
             ],
             "pear/archive_tar": [
+                ".github"
+            ],
+            "phar-io/manifest": [
                 ".github"
             ],
             "phootwork/collection": [
@@ -254,6 +276,9 @@
                 "docs"
             ],
             "seld/cli-prompt": [
+                ".github"
+            ],
+            "seld/phar-utils": [
                 ".github"
             ],
             "slevomat/coding-standard": [
@@ -305,9 +330,7 @@
                 "type:drupal-core"
             ],
             "web/libraries/{$name}": [
-                "type:drupal-library",
-                "vendor:npm-asset",
-                "vendor:bower-asset"
+                "type:drupal-library"
             ],
             "web/libraries/chart.js": [
                 "npm-asset/chart.js"
@@ -339,21 +362,20 @@
             "web/themes/custom/{$name}": [
                 "type:drupal-custom-theme"
             ]
-        },
-        "installer-types": [
-            "npm-asset"
-        ],
-        "scripts": {
-            "clean-chartjs": "chmod +x scripts/clean-chartjs.sh && ./scripts/clean-chartjs.sh",
-            "post-install-cmd": [
-                "@clean-chartjs"
-            ],
-            "post-package-install": [
-                "Scripts\\ComposerScripts::postPackageInstall"
-            ],
-            "post-update-cmd": [
-                "@clean-chartjs"
-            ]
         }
+    },
+    "scripts": {
+        "post-install-cmd": [
+            "@clean-chartjs"
+        ],
+        "post-update-cmd": [
+            "@clean-chartjs"
+        ],
+        "clean-chartjs": "Scripts\\ComposerScripts::cleanChartJs",
+        "hardening": "Scripts\\ComposerScripts::backfillVendorHardening"
+    },
+    "scripts-descriptions": {
+        "clean-chartjs": "Removes unneeded Chart.js library files.",
+        "hardening": "Backfills extra.drupal-core-vendor-hardening with the test/doc/CI directories of the installed packages."
     }
 }

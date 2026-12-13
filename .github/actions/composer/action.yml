@@ -1,13 +1,19 @@
 name: Composer composite
+description: Setup PHP, restore Composer cache and install dependencies
+
+inputs:
+  php-version:
+    description: 'PHP version to install'
+    required: false
+    default: '8.4'
 
 runs:
   using: "composite"
   steps:
-    - name: Checkout code
-      uses: actions/checkout@v7
-
     - name: Setup PHP
       uses: ./.github/actions/php
+      with:
+        php-version: ${{ inputs.php-version }}
 
     - name: Get Composer cache directory
       id: composer-cache
@@ -20,20 +26,18 @@ runs:
       uses: actions/cache@v6
       with:
         path: ${{ steps.composer-cache.outputs.dir }}
-        key: composer-${{ runner.os }}-${{ matrix.php-version }}-${{ hashFiles('**/composer.*') }}-${{ matrix.composer-flags }}
+        key: composer-${{ runner.os }}-${{ inputs.php-version }}-${{ hashFiles('composer.lock') }}
         restore-keys: |
-          composer-${{ runner.os }}-${{ matrix.php-version }}-${{ hashFiles('**/composer.*') }}-
-          composer-${{ runner.os }}-${{ matrix.php-version }}-
+          composer-${{ runner.os }}-${{ inputs.php-version }}-
           composer-${{ runner.os }}-
           composer-
 
     - name: Install dependencies
-      uses: nick-invision/retry@v4
+      uses: nick-fields/retry@v4
       with:
         timeout_minutes: 5
         max_attempts: 5
         retry_wait_seconds: 30
         shell: bash
         command: |
-          composer update --optimize-autoloader --no-interaction --no-progress ${{ matrix.composer-flags }}
-          composer info -D
+          composer install --optimize-autoloader --no-interaction --no-progress

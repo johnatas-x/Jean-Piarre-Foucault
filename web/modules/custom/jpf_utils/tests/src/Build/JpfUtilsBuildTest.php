@@ -21,10 +21,9 @@ final class JpfUtilsBuildTest extends JpfBuildTestBase {
     $info = $this->parseYaml('jpf_utils.info.yml');
 
     $this->assertSame('JPF : Utils', $info['name'] ?? NULL);
-    $this->assertSame('module', $info['type'] ?? NULL);
-    $this->assertSame('^11.1', $info['core_version_requirement'] ?? NULL);
-    $this->assertSame('Custom', $info['package'] ?? NULL);
+    $this->assertCommonModuleInfo($info);
     $this->assertTrue($info['required'] ?? FALSE);
+    $this->assertSame(['potx:potx'], $info['dependencies'] ?? NULL);
   }
 
   #[Test]
@@ -32,7 +31,7 @@ final class JpfUtilsBuildTest extends JpfBuildTestBase {
   public function servicesDefinitionHasSkipParameter(): void {
     $services = $this->parseYaml('jpf_utils.services.yml');
 
-    $this->assertTrue($services['parameters']['jpf_utils.skip_procedural_hook_scan'] ?? NULL);
+    $this->assertCommonServices($services);
   }
 
 }

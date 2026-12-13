@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_utils\Enum;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\jpf_utils\Traits\EnumToArrayTrait;
 
 /**
@@ -43,6 +44,24 @@ enum Days: string {
     }
 
     return NULL;
+  }
+
+  /**
+   * Translatable label.
+   *
+   * @return \Drupal\Core\StringTranslation\TranslatableMarkup
+   *   The label.
+   */
+  public function label(): TranslatableMarkup {
+    return match ($this) {
+      self::Monday => new TranslatableMarkup('Monday'),
+      self::Tuesday => new TranslatableMarkup('Tuesday'),
+      self::Wednesday => new TranslatableMarkup('Wednesday'),
+      self::Thursday => new TranslatableMarkup('Thursday'),
+      self::Friday => new TranslatableMarkup('Friday'),
+      self::Saturday => new TranslatableMarkup('Saturday'),
+      self::Sunday => new TranslatableMarkup('Sunday'),
+    };
   }
 
   /**

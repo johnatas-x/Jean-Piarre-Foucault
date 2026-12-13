@@ -5,57 +5,64 @@ on:
     - cron: '0 4 * * *'
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   update-data:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # Push is authenticated by the GITHUB_TOKEN persisted by actions/checkout.
+    permissions:
+      contents: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-
-      - name: Setup PHP
-        uses: ./.github/actions/php
 
       - name: Setup DDEV
         uses: ddev/github-action-setup-ddev@v1.12.1
 
       - name: Setup project
         run: |
-          ddev composer install --no-dev --no-progress --optimize-autoloader --no-scripts
+          ddev composer install --no-dev --no-progress --optimize-autoloader
           ddev drush site:install 'minimal' --existing-config --account-name=admin --account-pass=admin -y
-          ddev update
+          ddev drush deploy -y
 
       - name: Test data fill
         run: |
           ddev drush fill-lotto-draws-data --all
-          ddev drush cr
+          ddev dr cr
 
-      - name: Get ZIP file URL from PHP
-        id: get_zip_url
+      - name: Get current version data from PHP
         run: |
-          URL=$(ddev drush php:eval "echo \Drupal\jpf_import\Api\Sto::buildDownloadUrl(\Drupal\jpf_store\Enum\Versions::currentVersion());")
-          echo "ZIP_URL=$URL" >> $GITHUB_ENV
+          # shellcheck disable=SC2016 # PHP code, no shell expansion wanted.
+          ddev drush php:eval '$v = \Drupal\jpf_store\Enum\Versions::currentVersion(); echo "CSV_VERSION=" . $v->value . PHP_EOL . "CSV_FILENAME=" . $v->filename() . PHP_EOL . "ZIP_URL=" . \Drupal\jpf_import\Api\Sto::buildDownloadUrl($v) . PHP_EOL;' | tr -d '\r' > /tmp/version.env
+          cat /tmp/version.env
+          grep -q '^CSV_FILENAME=.\+' /tmp/version.env
+          cat /tmp/version.env >> "$GITHUB_ENV"
 
       - name: Download ZIP & extract CSV file
         run: |
-          wget -O /tmp/loto_201911.zip "$ZIP_URL"
-          unzip -o /tmp/loto_201911.zip -d /tmp/
+          wget -O "/tmp/$CSV_FILENAME.zip" "$ZIP_URL"
+          unzip -o "/tmp/$CSV_FILENAME.zip" -d /tmp/
 
       - name: Count lines in old and new CSV
-        id: check_lines
         run: |
-          OLD_FILE="web/modules/custom/jpf_store/assets/doc/v5/loto_201911.csv"
-          NEW_FILE="/tmp/loto_201911.csv"
-          OLD_LINES=$(wc -l < "$OLD_FILE" || echo 0)
-          NEW_LINES=$(wc -l < "$NEW_FILE" || echo 0)
+          OLD_FILE="web/modules/custom/jpf_store/assets/doc/$CSV_VERSION/$CSV_FILENAME.csv"
+          NEW_FILE="/tmp/$CSV_FILENAME.csv"
+          OLD_LINES=$(wc -l < "$OLD_FILE")
+          NEW_LINES=$(wc -l < "$NEW_FILE")
 
           if [ "$NEW_LINES" -gt "$OLD_LINES" ]; then
             mv "$NEW_FILE" "$OLD_FILE"
-            echo "update_needed=true" >> $GITHUB_ENV
+            echo "update_needed=true" >> "$GITHUB_ENV"
           else
-            echo "update_needed=false" >> $GITHUB_ENV
+            echo "update_needed=false" >> "$GITHUB_ENV"
           fi
 
       - name: Push diff
@@ -67,4 +74,4 @@ jobs:
           author_email: 203315439+jpf-update-data@users.noreply.github.com
           commit: --signoff -n
           message: 'Update data'
-          push: 'https://x-access-token:${{ secrets.UPDATE_BOT_TOKEN }}@github.com/johnatas-x/Jean-Piarre-Foucault.git main --set-upstream'
+          push: true

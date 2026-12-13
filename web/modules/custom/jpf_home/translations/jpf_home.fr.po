@@ -1,18 +1,15 @@
-# $Id$
-#
-# French translation of Drupal (general)
+# French translation of Drupal (jpf_home.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
-#  modules/custom/jpf_home/jpf_home.info.yml: n/a
-#  modules/custom/jpf_home/src/Controller/HomepageController.php: n/a
-#  modules/custom/jpf_home/templates/homepage.html.twig: n/a
+#  modules/custom/jpf_home/jpf_home.info.yml
+#  modules/custom/jpf_home/templates/homepage.html.twig
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-08-08 18:35+0200\n"
-"PO-Revision-Date: 2026-08-08 18:35+0200\n"
+"POT-Creation-Date: 2026-12-13 21:35+0100\n"
+"PO-Revision-Date: 2026-12-13 21:35+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -32,10 +29,6 @@ msgstr "Contient les fonctionnalités nécessaires pour la page d'accueil."
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_home/src/Controller/HomepageController.php:47
-msgid "Jean-Piarre Foucault"
-msgstr "Jean-Piarre Foucault"
-
 #: modules/custom/jpf_home/templates/homepage.html.twig:3
 msgid "Lucky ball @ball"
 msgstr "Boule chance @ball"
@@ -44,15 +37,19 @@ msgstr "Boule chance @ball"
 msgid "Ball @ball"
 msgstr "Boule @ball"
 
-#: modules/custom/jpf_home/templates/homepage.html.twig:34
+#: modules/custom/jpf_home/templates/homepage.html.twig:32
 msgid "Next prediction"
 msgstr "Prochaine prédiction"
 
-#: modules/custom/jpf_home/templates/homepage.html.twig:35
+#: modules/custom/jpf_home/templates/homepage.html.twig:33
 msgid "Last draw"
 msgstr "Dernier tirage"
 
-#: modules/custom/jpf_home/templates/homepage.html.twig:36
+#: modules/custom/jpf_home/templates/homepage.html.twig:34
 msgid "Last prediction"
 msgstr "Dernière prédiction"
+
+#: modules/custom/jpf_home/templates/homepage.html.twig:41
+msgid "Balls"
+msgstr "Boules"
 

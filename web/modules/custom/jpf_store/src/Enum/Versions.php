@@ -47,17 +47,14 @@ enum Versions: string {
    *   The version.
    */
   public static function currentVersion(): ?self {
-    $current_month = DateTimePlus::createFromFormat(
+    $today = DateTimePlus::createFromFormat(
       'U',
       (string) time(),
     )->format('Ymd');
 
     return array_find(
       self::cases(),
-      static fn ($version) => (
-        $version->begin() <= $current_month
-        && ($version->end() === '' || $version->end() > $current_month)
-      ),
+      static fn ($version) => $version->begin() <= $today && ($version->end() === '' || $version->end() >= $today),
     );
   }
 

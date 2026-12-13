@@ -39,6 +39,16 @@ final class JpfUtilsHooksTest extends UnitTestCase {
   }
 
   #[Test]
+  #[TestDox('toolbarAlter() leaves items untouched when admin_toolbar_tools is missing')]
+  public function toolbarAlterIgnoresMissingAdminToolbarTools(): void {
+    $items = ['other' => ['#weight' => 1]];
+
+    $this->hooks->toolbarAlter($items);
+
+    $this->assertSame(['other' => ['#weight' => 1]], $items);
+  }
+
+  #[Test]
   #[TestDox('formUserLoginFormAlter() appends afterUserLogin callable to form #submit')]
   public function formUserLoginFormAlterAppendsSubmitCallback(): void {
     $form = ['#submit' => []];

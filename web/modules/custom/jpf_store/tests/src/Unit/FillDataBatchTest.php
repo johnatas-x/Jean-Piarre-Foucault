@@ -4,21 +4,28 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\jpf_store\Unit;
 
-use Drupal\Core\DependencyInjection\ContainerBuilder;
+use Drupal\Core\Utility\Error;
 use Drupal\jpf_store\Batch\FillDataBatch;
+use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\Database;
 use Drupal\jpf_store\Services\DatabaseInterface;
-use Drupal\jpf_store\Enum\Versions;
+use Drupal\Tests\jpf_utils\Unit\BatchContainerTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\MockObject\MockObject;
+use Psr\Log\LogLevel;
 
 #[CoversClass(FillDataBatch::class)]
 #[Group('Custom')]
 #[TestDox('Store: FillDataBatch unit')]
 final class FillDataBatchTest extends UnitTestCase {
+
+  use BatchContainerTrait;
+
+  private DatabaseInterface&MockObject $database;
 
   /**
    * {@inheritdoc}
@@ -26,18 +33,13 @@ final class FillDataBatchTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $database = $this->createMock(DatabaseInterface::class);
-    $container = new ContainerBuilder();
-    $container->set(Database::class, $database);
-    \Drupal::setContainer($container);
+    $this->database = $this->createMock(DatabaseInterface::class);
   }
 
   #[Test]
   #[TestDox('operations() returns one operation per version string')]
   public function operationsReturnsOneOperationPerVersion(): void {
-    $versions = ['v1', 'v2', 'v5'];
-
-    $operations = FillDataBatch::operations($versions);
+    $operations = FillDataBatch::operations(['v1', 'v2', 'v5']);
 
     $this->assertCount(3, $operations);
   }
@@ -55,27 +57,33 @@ final class FillDataBatchTest extends UnitTestCase {
     [$callable, $args] = $operations[0];
 
     $this->assertSame([FillDataBatch::class, 'process'], $callable);
-    $this->assertSame(Versions::Fifth, $args[0]);
+    $this->assertSame([Versions::Fifth], $args);
   }
 
   #[Test]
-  #[TestDox('process() on success increments success counter in context')]
-  public function processOnSuccessIncrementsSuccessCounter(): void {
+  #[TestDox('process() on success imports the CSV of the given version and increments success counter')]
+  public function processOnSuccessImportsVersionAndIncrementsSuccessCounter(): void {
+    $this->database->expects($this->once())
+      ->method('importCsvFile')
+      ->with(Versions::Second);
+    $this->setUpBatchContainer(Database::class, $this->database);
+
     $context = [];
-    FillDataBatch::process(Versions::Fifth, $context);
+    FillDataBatch::process(Versions::Second, $context);
 
     $this->assertSame(1, $context['results']['success']);
     $this->assertSame(0, $context['results']['error']);
+    $this->assertSame('[OK] ' . Versions::Second->filename(), $context['message']);
   }
 
   #[Test]
-  #[TestDox('process() on exception increments error counter and sets message in context')]
-  public function processOnExceptionIncrementsErrorCounterAndSetsMessage(): void {
-    $database = $this->createMock(DatabaseInterface::class);
-    $database->method('importCsvFile')->willThrowException(new \RuntimeException('import error'));
-    $container = new ContainerBuilder();
-    $container->set(Database::class, $database);
-    \Drupal::setContainer($container);
+  #[TestDox('process() on exception logs it, increments error counter and sets message in context')]
+  public function processOnExceptionLogsAndIncrementsErrorCounter(): void {
+    $this->database->method('importCsvFile')->willThrowException(new \RuntimeException('import error'));
+    $logger = $this->setUpBatchContainer(Database::class, $this->database);
+    $logger->expects($this->once())
+      ->method('log')
+      ->with(LogLevel::ERROR, Error::DEFAULT_ERROR_MESSAGE, $this->anything());
 
     $context = [];
     FillDataBatch::process(Versions::Fifth, $context);

@@ -1,34 +1,24 @@
 from contextlib import closing
 from flask import Flask, render_template, Blueprint
 from pathlib import Path
-from typing import Optional, List
-import mysql.connector
+from typing import Optional
 import importlib.util
+import logging
 import sys
 
-if "--check" in sys.argv:
-    print("Check mode: application starts successfully")
-    sys.exit(0)
+from database import get_connection
+
+BASE_DIR = Path(__file__).resolve().parent
+
+logger = logging.getLogger(__name__)
 
 
 class DBManager:
-    def __init__(self) -> None:
-        self.connection_params = {
-            "database": "db",
-            "user": "db",
-            "password": "db",
-            "host": "db",
-            "auth_plugin": "mysql_native_password",
-        }
-
     def get_versions(self) -> list[str]:
-        try:
-            conn = mysql.connector.connect(**self.connection_params)
+        with closing(get_connection()) as conn:
             with closing(conn.cursor()) as cursor:
                 cursor.execute("SELECT version FROM lotto_versions")
                 return [row[0] for row in cursor.fetchall()]
-        finally:
-            conn.close()
 
 
 class VersionManager:
@@ -50,7 +40,7 @@ class VersionManager:
         return module
 
     def register_all_blueprints(self, app: Flask) -> None:
-        for file in self.versions_dir.glob("*.py"):
+        for file in sorted(self.versions_dir.glob("*.py")):
             version = file.stem
             module = self.load_module(version)
             if not module:
@@ -62,9 +52,9 @@ class VersionManager:
 
 
 def create_app() -> Flask:
-    app = Flask(__name__)
+    app = Flask(__name__, root_path=str(BASE_DIR))
     db_manager = DBManager()
-    version_manager = VersionManager("versions")
+    version_manager = VersionManager(BASE_DIR / "versions")
     version_manager.register_all_blueprints(app)
 
     def get_active_versions() -> set[str]:
@@ -73,17 +63,28 @@ def create_app() -> Flask:
     @app.route("/algo")
     def algo():
         active_versions = get_active_versions()
-        print("Active:", active_versions)
-        print("Blueprints:", app.blueprints.keys())
+        logger.debug("Active: %s", active_versions)
+        logger.debug("Blueprints: %s", list(app.blueprints.keys()))
         available_versions = [
             bp for bp in app.blueprints.keys()
             if bp.split(".")[-1] in active_versions
         ]
-        print("Available:", available_versions)
+        logger.debug("Available: %s", available_versions)
         return render_template("algo.html", versions=available_versions)
 
     return app
 
 
+def check() -> int:
+    """Build the app (no DB access) to validate imports, blueprints and templates."""
+    app = create_app()
+    for template in app.jinja_env.list_templates():
+        app.jinja_env.get_template(template)
+    print(f"Check mode: application built successfully ({', '.join(app.blueprints)})")
+    return 0
+
+
 if __name__ == "__main__":
+    if "--check" in sys.argv:
+        sys.exit(check())
     create_app().run()

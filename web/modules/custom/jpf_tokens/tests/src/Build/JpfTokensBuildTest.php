@@ -22,11 +22,8 @@ final class JpfTokensBuildTest extends JpfBuildTestBase {
     $info = $this->parseYaml('jpf_tokens.info.yml');
 
     $this->assertSame('JPF : Tokens', $info['name'] ?? NULL);
-    $this->assertSame('module', $info['type'] ?? NULL);
-    $this->assertSame('^11.1', $info['core_version_requirement'] ?? NULL);
-    $this->assertSame('Custom', $info['package'] ?? NULL);
-    $this->assertContains('token:token', $info['dependencies'] ?? []);
-    $this->assertContains('jpf_store:jpf_store', $info['dependencies'] ?? []);
+    $this->assertCommonModuleInfo($info);
+    $this->assertSame(['token:token', 'jpf_import:jpf_import', 'jpf_store:jpf_store'], $info['dependencies'] ?? NULL);
   }
 
   #[Test]
@@ -34,7 +31,7 @@ final class JpfTokensBuildTest extends JpfBuildTestBase {
   public function servicesDefinitionHasSkipParameter(): void {
     $services = $this->parseYaml('jpf_tokens.services.yml');
 
-    $this->assertTrue($services['parameters']['jpf_tokens.skip_procedural_hook_scan'] ?? NULL);
+    $this->assertCommonServices($services);
   }
 
 }

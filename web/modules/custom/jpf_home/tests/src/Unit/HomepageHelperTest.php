@@ -13,7 +13,7 @@ use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Utility\Error;
 use Drupal\jpf_home\Services\HomepageHelper;
 use Drupal\jpf_store\Services\DatabaseInterface;
-use Drupal\jpf_utils\Entity\BallEntityBase;
+use Drupal\jpf_store\Entity\BallEntityBase;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -32,6 +32,13 @@ final class HomepageHelperTest extends UnitTestCase {
   private HomepageHelper $helper;
 
   /**
+   * Entity types known by the entity type manager.
+   *
+   * @var list<string>
+   */
+  private array $definedEntityTypes = ['draw', 'prediction'];
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -39,6 +46,8 @@ final class HomepageHelperTest extends UnitTestCase {
 
     $this->jpfDatabase = $this->createMock(DatabaseInterface::class);
     $this->entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
+    $this->entityTypeManager->method('hasDefinition')
+      ->willReturnCallback(fn (string $entity_type): bool => in_array($entity_type, $this->definedEntityTypes, TRUE));
     $this->loggerFactory = $this->createMock(LoggerChannelFactoryInterface::class);
 
     $this->helper = new HomepageHelper(
@@ -73,6 +82,9 @@ final class HomepageHelperTest extends UnitTestCase {
    *   Ball numbers.
    * @param int|null $lucky
    *   Lucky ball number.
+   *
+   * @return \Drupal\jpf_store\Entity\BallEntityBase
+   *   The entity mock.
    */
   private function buildEntityMock(array $balls, ?int $lucky): BallEntityBase {
     $entity = $this->createMock(BallEntityBase::class);
@@ -84,8 +96,13 @@ final class HomepageHelperTest extends UnitTestCase {
   /**
    * Configures entityTypeManager to return a storage mock for the given entity type.
    *
+   * @param string $entity_type
+   *   The entity type ID.
    * @param array<object> $entities
    *   Entities returned by loadByProperties.
+   *
+   * @return \Drupal\Core\Entity\EntityStorageInterface
+   *   The storage mock.
    */
   private function mockStorage(string $entity_type, array $entities): EntityStorageInterface {
     $storage = $this->createMock(EntityStorageInterface::class);
@@ -216,6 +233,18 @@ final class HomepageHelperTest extends UnitTestCase {
 
     $this->assertSame([], $result['balls']);
     $this->assertNull($result['lucky']);
+  }
+
+  #[Test]
+  #[TestDox('getLastData() returns empty data without loading when the entity type is not defined')]
+  public function getLastDataReturnsEmptyDataWhenEntityTypeNotDefined(): void {
+    $this->definedEntityTypes = ['draw'];
+    $this->jpfDatabase->method('getLastRecordId')->willReturn(1);
+    $this->entityTypeManager->expects($this->never())->method('getStorage');
+
+    $result = $this->helper->getLastData('prediction', 'draw_id');
+
+    $this->assertSame(['balls' => [], 'lucky' => NULL], $result);
   }
 
 }

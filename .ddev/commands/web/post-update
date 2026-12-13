@@ -4,10 +4,13 @@
 ## Usage: post-update
 ## Example: ddev post-update
 
+set -euo pipefail
+
+composer hardening
 composer patches-relock
 composer install --no-progress
 composer update --lock
 composer normalize
 drush updatedb --no-cache-clear
-drush cr
+dr cr
 drush cex -y

@@ -15,9 +15,7 @@ timezone: Europe/Paris
 composer_version: 2.11.3
 disable_settings_management: true
 web_environment: []
-nodejs_version: "26"
-corepack_enable: false
-ddev_version_constraint: '>= 1.25.3'
+ddev_version_constraint: '>= 1.25.6'
 
 # Key features of DDEV's config.yaml:
 

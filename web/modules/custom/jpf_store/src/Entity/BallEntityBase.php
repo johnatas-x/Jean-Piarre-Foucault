@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Drupal\jpf_utils\Entity;
+namespace Drupal\jpf_store\Entity;
 
 use Drupal\Core\Entity\ContentEntityBase;
 use Drupal\Core\Entity\EntityTypeInterface;
@@ -37,7 +37,7 @@ abstract class BallEntityBase extends ContentEntityBase {
     $balls_number = Versions::from($this->get('version')->getString())->drawnBalls();
 
     for ($ball_num = 0; $ball_num < $balls_number; $ball_num++) {
-      $balls[] = $this->intValue(Balls::from(Balls::values()[$ball_num])->columnName());
+      $balls[] = $this->intValue(Balls::classicBalls()[$ball_num]->columnName());
     }
 
     sort($balls);

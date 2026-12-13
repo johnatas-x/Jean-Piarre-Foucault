@@ -20,6 +20,13 @@ final class CsvHelperTest extends UnitTestCase {
   private CsvHelper $service;
 
   /**
+   * Temporary files to delete after each test.
+   *
+   * @var list<string>
+   */
+  private array $tempFiles = [];
+
+  /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
@@ -28,20 +35,102 @@ final class CsvHelperTest extends UnitTestCase {
   }
 
   /**
-   * Writes content to a temp file and returns its path.
+   * {@inheritdoc}
+   */
+  protected function tearDown(): void {
+    foreach ($this->tempFiles as $path) {
+      if (file_exists($path)) {
+        unlink($path);
+      }
+    }
+
+    parent::tearDown();
+  }
+
+  /**
+   * Writes content to a temp file (deleted in tearDown).
+   *
+   * @param string $content
+   *   The file content.
+   *
+   * @return string
+   *   The file path.
    */
   private function writeTempCsv(string $content): string {
-    $path = tempnam(sys_get_temp_dir(), 'jpf_csv_test_');
+    $path = (string) tempnam(sys_get_temp_dir(), 'jpf_csv_test_');
     file_put_contents($path, $content);
+    $this->tempFiles[] = $path;
+
     return $path;
+  }
+
+  /**
+   * Builds a v5 CSV row (FDJ format).
+   *
+   * @param string $date
+   *   Draw date (d/m/Y).
+   * @param string $day
+   *   Uppercase French day label.
+   * @param list<string> $balls
+   *   The 5 balls.
+   * @param string $lucky
+   *   The lucky ball.
+   *
+   * @return array<string, string>
+   *   The row.
+   */
+  private function buildV5Row(string $date, string $day, array $balls, string $lucky): array {
+    return [
+      'jour_de_tirage' => $day,
+      'date_de_tirage' => $date,
+      'boule_1' => $balls[0],
+      'boule_2' => $balls[1],
+      'boule_3' => $balls[2],
+      'boule_4' => $balls[3],
+      'boule_5' => $balls[4],
+      'numero_chance' => $lucky,
+    ];
+  }
+
+  /**
+   * Builds a v1 CSV row (FDJ format, two draws per date).
+   *
+   * @param string $date
+   *   Draw date (Ymd).
+   * @param string $which_draw
+   *   Draw number of the day (1 or 2).
+   * @param string $first_ball
+   *   The first ball, other balls are fixed.
+   *
+   * @return array<string, string>
+   *   The row.
+   */
+  private function buildV1Row(string $date, string $which_draw, string $first_ball): array {
+    return [
+      '1er_ou_2eme_tirage' => $which_draw,
+      'jour_de_tirage' => 'SA',
+      'date_de_tirage' => $date,
+      'boule_1' => $first_ball,
+      'boule_2' => '2',
+      'boule_3' => '3',
+      'boule_4' => '4',
+      'boule_5' => '5',
+      'boule_6' => '6',
+      'boule_complementaire' => '7',
+    ];
   }
 
   #[Test]
   #[TestDox('csvToArray() returns empty array when file does not exist')]
   public function csvToArrayReturnsEmptyArrayWhenFileNotFound(): void {
     set_error_handler(static fn() => TRUE);
-    $result = $this->service->csvToArray('/nonexistent/path/file.csv');
-    restore_error_handler();
+
+    try {
+      $result = $this->service->csvToArray('/nonexistent/path/file.csv');
+    }
+    finally {
+      restore_error_handler();
+    }
 
     $this->assertSame([], $result);
   }
@@ -53,8 +142,6 @@ final class CsvHelperTest extends UnitTestCase {
 
     $this->expectException(\RuntimeException::class);
     $this->service->csvToArray($path);
-
-    unlink($path);
   }
 
   #[Test]
@@ -63,19 +150,14 @@ final class CsvHelperTest extends UnitTestCase {
     $path = $this->writeTempCsv("date_de_tirage;boule_1\n04/11/2023;7\n");
 
     $result = $this->service->csvToArray($path);
-    unlink($path);
 
-    $this->assertCount(1, $result);
-    $this->assertSame('04/11/2023', $result[0]['date_de_tirage']);
-    $this->assertSame('7', $result[0]['boule_1']);
+    $this->assertSame([['date_de_tirage' => '04/11/2023', 'boule_1' => '7']], $result);
   }
 
   #[Test]
   #[TestDox('arrayFilter() returns empty array when csv_data is empty')]
   public function arrayFilterReturnsEmptyArrayWhenCsvDataIsEmpty(): void {
-    $result = $this->service->arrayFilter([], Versions::Fifth, NULL);
-
-    $this->assertSame([], $result);
+    $this->assertSame([], $this->service->arrayFilter([], Versions::Fifth, NULL));
   }
 
   #[Test]
@@ -83,43 +165,54 @@ final class CsvHelperTest extends UnitTestCase {
   public function arrayFilterSkipsRowsWithNonStringDate(): void {
     $row = ['date_de_tirage' => NULL, 'boule_1' => '7'];
 
-    $result = $this->service->arrayFilter([$row], Versions::Fifth, NULL);
-
-    $this->assertSame([], $result);
+    $this->assertSame([], $this->service->arrayFilter([$row], Versions::Fifth, NULL));
   }
 
   #[Test]
-  #[TestDox('arrayFilter() maps a valid row to a record indexed by timestamp')]
+  #[TestDox('arrayFilter() maps a valid row to a record keyed by YYYYMMDD + draw number')]
   public function arrayFilterMapsValidRowToRecord(): void {
-    $row = [
-      'date_de_tirage' => '04/11/2023',
-      'jour_de_tirage' => 'SAMEDI',
-      '1er_ou_2eme_tirage' => '1',
-      'boule_1' => '7',
-      'boule_2' => '12',
-      'boule_3' => '23',
-      'boule_4' => '34',
-      'boule_5' => '45',
-      'boule_6' => '',
-      'boule_complementaire' => '3',
-      'numero_chance' => '5',
-    ];
+    $row = $this->buildV5Row('04/11/2023', 'SAMEDI', ['7', '12', '23', '34', '45'], '5');
 
     $result = $this->service->arrayFilter([$row], Versions::Fifth, NULL);
 
-    $this->assertCount(1, $result);
-    $record = reset($result);
-    $this->assertSame('v5', $record['version']);
-    $this->assertSame(2023, $record['year']);
-    $this->assertSame(11, $record['month']);
-    $this->assertSame(4, $record['day']);
-    $this->assertSame(7, $record['ball_1']);
+    $this->assertSame([
+      202311041 => [
+        'version' => 'v5',
+        'year' => 2023,
+        'month' => 11,
+        'day' => 4,
+        'which_draw' => 1,
+        'day_of_week' => 'Samedi',
+        'ball_1' => 7,
+        'ball_2' => 12,
+        'ball_3' => 23,
+        'ball_4' => 34,
+        'ball_5' => 45,
+        'ball_6' => NULL,
+        'ball_0' => 5,
+      ],
+    ], $result);
   }
 
   #[Test]
-  #[TestDox('arrayFilter() stops when a row matches last_record')]
-  public function arrayFilterStopsWhenRowMatchesLastRecord(): void {
+  #[TestDox('arrayFilter() throws UnexpectedValueException on unknown draw day')]
+  public function arrayFilterThrowsOnUnknownDay(): void {
+    $row = $this->buildV5Row('04/11/2023', 'UNKNOWN', ['7', '12', '23', '34', '45'], '5');
+
+    $this->expectException(\UnexpectedValueException::class);
+    $this->service->arrayFilter([$row], Versions::Fifth, NULL);
+  }
+
+  #[Test]
+  #[TestDox('arrayFilter() keeps only rows newer than last_record (CSV is newest-first), oldest first')]
+  public function arrayFilterKeepsOnlyRowsNewerThanLastRecord(): void {
+    $newest = $this->buildV5Row('11/11/2023', 'SAMEDI', ['1', '2', '3', '4', '5'], '6');
+    $newer = $this->buildV5Row('06/11/2023', 'LUNDI', ['8', '9', '10', '11', '13'], '2');
+    $match = $this->buildV5Row('04/11/2023', 'SAMEDI', ['7', '12', '23', '34', '45'], '3');
+    $older = $this->buildV5Row('01/11/2023', 'MERCREDI', ['14', '15', '16', '17', '18'], '4');
+    // Values as fetched from DB (strings).
     $last_record = [
+      'id' => '1234',
       'version' => 'v5',
       'year' => '2023',
       'month' => '11',
@@ -135,36 +228,30 @@ final class CsvHelperTest extends UnitTestCase {
       'ball_0' => '3',
     ];
 
-    $row1 = [
-      'date_de_tirage' => '04/11/2023',
-      'jour_de_tirage' => 'SAMEDI',
-      '1er_ou_2eme_tirage' => '1',
-      'boule_1' => '7',
-      'boule_2' => '12',
-      'boule_3' => '23',
-      'boule_4' => '34',
-      'boule_5' => '45',
-      'boule_6' => '',
-      'boule_complementaire' => '3',
-      'numero_chance' => '',
-    ];
-    $row2 = [
-      'date_de_tirage' => '05/11/2023',
-      'jour_de_tirage' => 'DIMANCHE',
-      '1er_ou_2eme_tirage' => '1',
-      'boule_1' => '1',
-      'boule_2' => '2',
-      'boule_3' => '3',
-      'boule_4' => '4',
-      'boule_5' => '5',
-      'boule_6' => '',
-      'boule_complementaire' => '6',
-      'numero_chance' => '',
+    $result = $this->service->arrayFilter([$newest, $newer, $match, $older], Versions::Fifth, $last_record);
+
+    $this->assertSame([202311061, 202311111], array_keys($result));
+    $this->assertSame(8, $result[202311061]['ball_1']);
+    $this->assertSame(1, $result[202311111]['ball_1']);
+  }
+
+  #[Test]
+  #[TestDox('arrayFilter() keeps both draws of a same date (v1), ordered by draw number')]
+  public function arrayFilterKeepsTwoDrawsOfSameDate(): void {
+    // FDJ order: newest first, second draw of the day before the first one.
+    $rows = [
+      $this->buildV1Row('20081004', '2', '33'),
+      $this->buildV1Row('20081004', '1', '36'),
+      $this->buildV1Row('20081001', '2', '41'),
     ];
 
-    $result = $this->service->arrayFilter([$row1, $row2], Versions::Fifth, $last_record);
+    $result = $this->service->arrayFilter($rows, Versions::First, NULL);
 
-    $this->assertCount(0, $result);
+    $this->assertSame([200810012, 200810041, 200810042], array_keys($result));
+    $this->assertSame([41, 36, 33], array_column($result, 'ball_1'));
+    $this->assertSame([2, 1, 2], array_column($result, 'which_draw'));
+    $this->assertSame(7, $result[200810041]['ball_0']);
+    $this->assertSame(6, $result[200810041]['ball_6']);
   }
 
 }

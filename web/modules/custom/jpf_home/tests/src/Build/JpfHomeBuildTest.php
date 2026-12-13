@@ -23,10 +23,8 @@ final class JpfHomeBuildTest extends JpfBuildTestBase {
     $info = $this->parseYaml('jpf_home.info.yml');
 
     $this->assertSame('JPF : Home', $info['name'] ?? NULL);
-    $this->assertSame('module', $info['type'] ?? NULL);
-    $this->assertSame('^11.4', $info['core_version_requirement'] ?? NULL);
-    $this->assertSame('Custom', $info['package'] ?? NULL);
-    $this->assertContains('jpf_store:jpf_store', $info['dependencies'] ?? []);
+    $this->assertCommonModuleInfo($info);
+    $this->assertSame(['jpf_store:jpf_store'], $info['dependencies'] ?? NULL);
   }
 
   #[Test]
@@ -34,10 +32,7 @@ final class JpfHomeBuildTest extends JpfBuildTestBase {
   public function servicesDefinition(): void {
     $services = $this->parseYaml('jpf_home.services.yml');
 
-    $this->assertArrayHasKey('parameters', $services);
-    $this->assertTrue($services['parameters']['jpf_home.skip_procedural_hook_scan'] ?? NULL);
-    $this->assertTrue($services['services']['_defaults']['autoconfigure'] ?? NULL);
-    $this->assertTrue($services['services']['_defaults']['autowire'] ?? NULL);
+    $this->assertCommonServices($services);
     $this->assertArrayHasKey(HomepageHelper::class, $services['services']);
   }
 

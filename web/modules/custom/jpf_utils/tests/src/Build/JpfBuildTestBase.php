@@ -42,6 +42,42 @@ abstract class JpfBuildTestBase extends TestCase {
   }
 
   /**
+   * Asserts the info keys shared by all custom modules.
+   *
+   * @param array<mixed> $info
+   *   The parsed info file.
+   */
+  protected function assertCommonModuleInfo(array $info): void {
+    $module = basename($this->extensionPath);
+
+    $this->assertSame('module', $info['type'] ?? NULL);
+    $this->assertSame('^11.4', $info['core_version_requirement'] ?? NULL);
+    $this->assertSame('Custom', $info['package'] ?? NULL);
+    $this->assertSame($module, $info['interface translation project'] ?? NULL);
+    $this->assertSame(
+      'extension://translations/%project.%language.po',
+      $info['interface translation server pattern'] ?? NULL,
+    );
+    $this->assertFileExists($this->getExtensionFile("translations/$module.fr.po"));
+  }
+
+  /**
+   * Asserts the services keys shared by all custom modules.
+   *
+   * @param array<mixed> $services
+   *   The parsed services file.
+   */
+  protected function assertCommonServices(array $services): void {
+    $module = basename($this->extensionPath);
+
+    $this->assertSame([$module . '.skip_procedural_hook_scan' => TRUE], $services['parameters'] ?? NULL);
+
+    if (array_key_exists('services', $services)) {
+      $this->assertSame(['autoconfigure' => TRUE, 'autowire' => TRUE], $services['services']['_defaults'] ?? NULL);
+    }
+  }
+
+  /**
    * Loads a YAML file and returns it as an array.
    *
    * @param string $relative

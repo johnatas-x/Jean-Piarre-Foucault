@@ -1,17 +1,15 @@
-# $Id$
-#
-# French translation of Drupal (general)
+# French translation of Drupal (jpf_tokens.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
-#  modules/custom/jpf_tokens/jpf_tokens.info.yml: n/a
-#  modules/custom/jpf_tokens/src/Hook/JpfTokensHooks.php: n/a
+#  modules/custom/jpf_tokens/jpf_tokens.info.yml
+#  modules/custom/jpf_tokens/src/Hook/JpfTokensHooks.php
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-08-08 18:35+0200\n"
-"PO-Revision-Date: 2026-08-08 18:35+0200\n"
+"POT-Creation-Date: 2026-12-13 21:35+0100\n"
+"PO-Revision-Date: 2026-12-13 21:35+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"

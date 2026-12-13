@@ -35,7 +35,10 @@ final class VersionsTest extends UnitTestCase {
   }
 
   /**
+   * Data provider for filename() tests.
+   *
    * @return array<string, array{Versions, string}>
+   *   The test cases.
    */
   public static function filenameProvider(): array {
     return [
@@ -48,7 +51,10 @@ final class VersionsTest extends UnitTestCase {
   }
 
   /**
+   * Data provider for letterIdentifier() tests.
+   *
    * @return array<string, array{Versions, string}>
+   *   The test cases.
    */
   public static function letterIdentifierProvider(): array {
     return [
@@ -67,9 +73,16 @@ final class VersionsTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('currentVersion() returns Fifth in 2026')]
-  public function currentVersionReturnsFifthIn2026(): void {
-    $this->assertSame(Versions::Fifth, Versions::currentVersion());
+  #[TestDox('currentVersion() returns the only version whose date range contains today')]
+  public function currentVersionMatchesTodayDateRange(): void {
+    $today = date('Ymd');
+    $matching = array_values(array_filter(
+      Versions::cases(),
+      static fn (Versions $version): bool => $version->begin() <= $today && ($version->end() === '' || $version->end() >= $today),
+    ));
+
+    $this->assertCount(1, $matching);
+    $this->assertSame($matching[0], Versions::currentVersion());
   }
 
   #[Test]

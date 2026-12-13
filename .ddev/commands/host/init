@@ -4,6 +4,11 @@
 ## Usage: init
 ## Example: "ddev init"
 
+set -euo pipefail
+
+source "$DDEV_APPROOT/scripts/custom-outputs.sh"
+
+# Global variables.
 WEB_PATH="$DDEV_APPROOT/web"
 EXCLUDES_PATH=(
   "$WEB_PATH/sites/default"
@@ -24,26 +29,41 @@ for e in "${EXCLUDES_PATH[@]}"; do
   fi
 done
 
-# Stop project if running.
+yellow_boxed "Stop project if running"
 ddev stop
-# Remove unversioned files if exists.
+echo_yellow "Remove unversioned files if exists"
 rm -Rf "$DDEV_APPROOT/vendor" "$DDEV_APPROOT/web/modules/contrib" "$DDEV_APPROOT/web/themes/contrib" "$DDEV_APPROOT/web/core"
 eval "find \"$WEB_PATH/sites\" -mindepth 1 ! \( $EXCLUDE_EXPR \) -exec rm -rf {} +"
-# Copy Python example files.
-cp "$DDEV_APPROOT/python/jean-pyarre/templates/v5.html.example" "$DDEV_APPROOT/python/jean-pyarre/templates/v5.html"
-cp "$DDEV_APPROOT/python/jean-pyarre/versions/v5.py.example" "$DDEV_APPROOT/python/jean-pyarre/versions/v5.py"
-# Install dependencies.
+echo_yellow "Set up git config for project"
+git -C "$DDEV_APPROOT" config --local push.autosetupremote true
+git -C "$DDEV_APPROOT" config --local core.eol lf
+git -C "$DDEV_APPROOT" config --local core.autocrlf input
+git -C "$DDEV_APPROOT" config --local rerere.enabled true
+git -C "$DDEV_APPROOT" config --local pull.rebase true
+git -C "$DDEV_APPROOT" config --local core.filemode true
+echo_yellow "Copy example files (never overwrite existing private/local files)"
+copy_if_missing() {
+  if [ ! -e "$2" ]; then
+    cp "$1" "$2"
+  fi
+}
+copy_if_missing "$DDEV_APPROOT/python/jean-pyarre/templates/v5.html.example" "$DDEV_APPROOT/python/jean-pyarre/templates/v5.html"
+copy_if_missing "$DDEV_APPROOT/python/jean-pyarre/versions/v5.py.example" "$DDEV_APPROOT/python/jean-pyarre/versions/v5.py"
+copy_if_missing "$DDEV_APPROOT/.ddev/files/development.services.example.yml" "$WEB_PATH/sites/development.services.yml"
+yellow_boxed "Start project"
+ddev start
+yellow_boxed "Install dependencies"
 ddev composer install
-# Install site.
+yellow_boxed "Install site"
 ddev drush site:install 'minimal' --existing-config --account-name=admin --account-pass=admin -y
-# Set permissions.
+yellow_boxed "Set permissions"
 ddev perm
-# Update site.
+yellow_boxed "Update site"
 ddev update
-# Init data.
+yellow_boxed "Init data"
 ddev drush fill-lotto-draws-data --all
-ddev drush cron
-# Clear caches.
-ddev drush cr
-# Launch project.
+ddev dr cron
+yellow_boxed "Clear caches"
+ddev dr cr
+yellow_boxed "Launch project"
 ddev launch || true

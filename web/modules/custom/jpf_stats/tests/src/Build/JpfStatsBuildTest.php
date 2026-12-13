@@ -23,12 +23,16 @@ final class JpfStatsBuildTest extends JpfBuildTestBase {
     $info = $this->parseYaml('jpf_stats.info.yml');
 
     $this->assertSame('JPF : Data stats', $info['name'] ?? NULL);
-    $this->assertSame('module', $info['type'] ?? NULL);
-    $this->assertSame('^11', $info['core_version_requirement'] ?? NULL);
-    $this->assertSame('Custom', $info['package'] ?? NULL);
-    $this->assertContains('jpf_import:jpf_import', $info['dependencies'] ?? []);
-    $this->assertContains('jpf_store:jpf_store', $info['dependencies'] ?? []);
-    $this->assertContains('jpf_utils:jpf_utils', $info['dependencies'] ?? []);
+    $this->assertCommonModuleInfo($info);
+    $this->assertSame(
+      [
+        'drush_batch_bar:drush_batch_bar',
+        'jpf_import:jpf_import',
+        'jpf_store:jpf_store',
+        'jpf_utils:jpf_utils',
+      ],
+      $info['dependencies'] ?? NULL,
+    );
   }
 
   #[Test]
@@ -36,10 +40,7 @@ final class JpfStatsBuildTest extends JpfBuildTestBase {
   public function servicesDefinition(): void {
     $services = $this->parseYaml('jpf_stats.services.yml');
 
-    $this->assertArrayHasKey('parameters', $services);
-    $this->assertTrue($services['parameters']['jpf_stats.skip_procedural_hook_scan'] ?? NULL);
-    $this->assertTrue($services['services']['_defaults']['autoconfigure'] ?? NULL);
-    $this->assertTrue($services['services']['_defaults']['autowire'] ?? NULL);
+    $this->assertCommonServices($services);
     $this->assertArrayHasKey(FillStats::class, $services['services']);
   }
 

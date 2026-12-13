@@ -33,10 +33,13 @@ interface DatabaseInterface {
   /**
    * Get the last record.
    *
+   * @param \Drupal\jpf_store\Enum\Versions|null $version
+   *   Restrict to the given version, NULL for all versions.
+   *
    * @return array<string, string|null>|bool|null
    *   Associative array of the last record.
    */
-  public function getLastRecord(): array|bool|null;
+  public function getLastRecord(?Versions $version = NULL): array|bool|null;
 
   /**
    * Get the ID of the last record.
@@ -45,14 +48,6 @@ interface DatabaseInterface {
    *   The ID, NULL if no record.
    */
   public function getLastRecordId(): ?int;
-
-  /**
-   * Delete table in DB.
-   *
-   * @param string $table
-   *   The table name.
-   */
-  public function deleteTable(string $table): void;
 
   /**
    * Get count of draws for the given version.
@@ -74,13 +69,5 @@ interface DatabaseInterface {
    *   Number of new records.
    */
   public function updateDrawsCount(Versions $version, int $new_records): void;
-
-  /**
-   * Archive prediction with given ID.
-   *
-   * @param string|null $record_id
-   *   The record ID to be linked to the prediction.
-   */
-  public function archivePrediction(?string $record_id): void;
 
 }

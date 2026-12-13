@@ -18,7 +18,10 @@ use PHPUnit\Framework\Attributes\TestDox;
 final class BallsTest extends UnitTestCase {
 
   /**
+   * Data provider for numeric() tests.
+   *
    * @return array<string, array{Balls, int}>
+   *   The test cases.
    */
   public static function numericProvider(): array {
     return [
@@ -34,7 +37,10 @@ final class BallsTest extends UnitTestCase {
   }
 
   /**
+   * Data provider for csvName() tests.
+   *
    * @return array<string, array{Balls, string}>
+   *   The test cases.
    */
   public static function csvNameProvider(): array {
     return [
@@ -90,6 +96,13 @@ final class BallsTest extends UnitTestCase {
     $this->assertContains('ball_1', $columns);
     $this->assertContains('ball_6', $columns);
     $this->assertNotContains('ball_0', $columns);
+  }
+
+  #[Test]
+  #[TestDox('classicNumbers() returns 1 to 49 and luckyNumbers() returns 1 to 10')]
+  public function numbersReturnRangePerBallType(): void {
+    $this->assertSame(range(1, 49), Balls::classicNumbers());
+    $this->assertSame(range(1, 10), Balls::luckyNumbers());
   }
 
   #[Test]

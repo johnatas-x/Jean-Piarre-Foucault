@@ -22,7 +22,7 @@ class CustomLastDate extends CustomFieldBase {
   protected const array QUERY_DB_FIELDS = ['last'];
 
   /**
-   * CustomLastDate constructor.
+   * The CustomLastDate constructor.
    *
    * @param array<mixed> $configuration
    *   A configuration array containing information about the plugin instance.
@@ -46,13 +46,12 @@ class CustomLastDate extends CustomFieldBase {
    * {@inheritdoc}
    */
   public function render(ResultRow $values): string {
-    return is_string($this->getCurrentValue($values, $this->single))
+    $last = $this->getCurrentValue($values, $this->single);
+
+    return is_string($last)
       ? $this->dateFormatter
         ->format(
-          DateTimePlus::createFromFormat(
-            'Y/m/d',
-            $this->getCurrentValue($values, $this->single),
-          )->getTimestamp(),
+          DateTimePlus::createFromFormat('Y/m/d', $last)->getTimestamp(),
           'custom_short_day',
         )
       : $this->t('Unknown')->render();

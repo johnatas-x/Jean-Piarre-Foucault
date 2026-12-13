@@ -1,9 +1,11 @@
 name: 'JPF : Utils'
 type: module
 description: 'Transverse features & helpers for all modules.'
-core_version_requirement: ^11.1
+core_version_requirement: ^11.4
 package: Custom
 required: true
+dependencies:
+  - potx:potx
 
 'interface translation project': jpf_utils
 'interface translation server pattern': extension://translations/%project.%language.po

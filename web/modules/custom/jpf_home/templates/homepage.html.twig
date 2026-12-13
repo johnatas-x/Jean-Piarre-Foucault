@@ -2,24 +2,8 @@
   <li>
     <svg viewBox="0 0 100 100" aria-label="{{ type == 'lucky' ? 'Lucky ball @ball'|t({'@ball': ball}) : 'Ball @ball'|t({'@ball': ball}) }}">
       {% if type == 'classic' %}
-        {% if not loop.parent.first %}
-          <defs>
-            <radialGradient id="gradient-blue" cx="50%" cy="50%" r="50%" fx="30%" fy="30%">
-              <stop offset="0%" stop-color="#0096FF" />
-              <stop offset="100%" stop-color="#005BB5" />
-            </radialGradient>
-          </defs>
-        {% endif %}
         <circle cx="50" cy="50" r="48" class="blue" />
       {% else %}
-        {% if not loop.parent.first %}
-          <defs>
-            <radialGradient id="gradient-red" cx="50%" cy="50%" r="50%" fx="30%" fy="30%">
-              <stop offset="0%" stop-color="#FF6B6B" />
-              <stop offset="100%" stop-color="#C90000" />
-            </radialGradient>
-          </defs>
-        {% endif %}
         <circle cx="50" cy="50" r="48" class="red" />
       {% endif %}
       <circle cx="50" cy="50" r="25" fill="white" />
@@ -29,6 +13,20 @@
 {% endmacro %}
 
 {% import _self as macros %}
+
+{# Gradients defined once, shared by all balls. #}
+<svg class="balls-gradients" aria-hidden="true" focusable="false">
+  <defs>
+    <radialGradient id="gradient-blue" cx="50%" cy="50%" r="50%" fx="30%" fy="30%">
+      <stop offset="0%" stop-color="#0096FF" />
+      <stop offset="100%" stop-color="#005BB5" />
+    </radialGradient>
+    <radialGradient id="gradient-red" cx="50%" cy="50%" r="50%" fx="30%" fy="30%">
+      <stop offset="0%" stop-color="#FF6B6B" />
+      <stop offset="100%" stop-color="#C90000" />
+    </radialGradient>
+  </defs>
+</svg>
 
 {% set sections = {
   next_predict: 'Next prediction'|t,
@@ -40,7 +38,7 @@
   {% if attribute(_context, key).balls is not empty %}
     <h2>{{ title }}</h2>
     <div class="balls-container">
-      <ul aria-label="balls">
+      <ul aria-label="{{ 'Balls'|t }}">
         {% for ball in attribute(_context, key).balls %}
           {{ macros.renderBall(ball, 'classic') }}
         {% endfor %}

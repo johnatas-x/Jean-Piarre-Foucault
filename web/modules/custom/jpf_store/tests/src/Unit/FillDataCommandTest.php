@@ -9,10 +9,10 @@ use Drupal\jpf_store\Drush\Commands\FillDataCommand;
 use Drupal\Tests\jpf_utils\Unit\DrushOutputFunctionsTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -25,7 +25,6 @@ final class FillDataCommandTest extends UnitTestCase {
   use DrushOutputFunctionsTrait;
 
   private FillDataCommand $command;
-  private LoggerInterface $logger;
 
   /**
    * {@inheritdoc}
@@ -45,8 +44,22 @@ final class FillDataCommandTest extends UnitTestCase {
     $container->set('string_translation', $this->getStringTranslationStub());
     \Drupal::setContainer($container);
 
-    $this->logger = $this->createMock(LoggerInterface::class);
-    $this->command = new FillDataCommand($this->logger);
+    $this->command = new FillDataCommand();
+  }
+
+  /**
+   * Invalid options and the expected CLI message.
+   *
+   * @return array<string, array{mixed, mixed, string}>
+   *   The versions option, the all option and the expected message.
+   */
+  public static function invalidOptionsProvider(): array {
+    return [
+      'both options' => ['v5', TRUE, 'Do not use "versions" and "all" options together.'],
+      'no option' => [NULL, FALSE, 'You must use at least one option between "versions" and "all".'],
+      'one unknown version' => ['v99', FALSE, 'This version is undefined or not allowed: v99'],
+      'several unknown versions' => ['v1,v98,v99', FALSE, 'These versions are undefined or not allowed: v98, v99'],
+    ];
   }
 
   /**
@@ -56,6 +69,9 @@ final class FillDataCommandTest extends UnitTestCase {
    *   Value for the loto-versions option.
    * @param mixed $all
    *   Value for the all option.
+   *
+   * @return \Symfony\Component\Console\Input\InputInterface
+   *   The input mock.
    */
   private function buildInput(mixed $versions, mixed $all): InputInterface {
     $input = $this->createMock(InputInterface::class);
@@ -63,6 +79,7 @@ final class FillDataCommandTest extends UnitTestCase {
       ['loto-versions', $versions],
       ['all', $all],
     ]);
+
     return $input;
   }
 
@@ -73,37 +90,15 @@ final class FillDataCommandTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('execute() returns FAILURE and logs error when both versions and all are provided')]
-  public function executeReturnsFailureWhenBothOptionsProvided(): void {
-    $this->logger->expects($this->once())->method('error');
-    $output = $this->createMock(OutputInterface::class);
-
-    $result = $this->command->execute($this->buildInput('v5', TRUE), $output);
-
-    $this->assertSame(Command::FAILURE, $result);
-  }
-
-  #[Test]
-  #[TestDox('execute() returns FAILURE and logs error when no option is provided')]
-  public function executeReturnsFailureWhenNoOptionProvided(): void {
-    $this->logger->expects($this->once())->method('error');
-    $output = $this->createMock(OutputInterface::class);
-
-    $result = $this->command->execute($this->buildInput(NULL, FALSE), $output);
-
-    $this->assertSame(Command::FAILURE, $result);
-  }
-
-  #[Test]
-  #[TestDox('execute() returns FAILURE and writes error when an unknown version is provided')]
-  public function executeReturnsFailureForUnknownVersion(): void {
-    $this->logger->expects($this->never())->method('error');
+  #[TestDox('execute() returns FAILURE and writes the error message for invalid options')]
+  #[DataProvider('invalidOptionsProvider')]
+  public function executeReturnsFailureForInvalidOptions(mixed $versions, mixed $all, string $message): void {
     $output = $this->createMock(OutputInterface::class);
     $output->expects($this->once())
       ->method('writeln')
-      ->with('This version is undefined or not allowed: v99');
+      ->with($message);
 
-    $result = $this->command->execute($this->buildInput('v99', FALSE), $output);
+    $result = $this->command->execute($this->buildInput($versions, $all), $output);
 
     $this->assertSame(Command::FAILURE, $result);
   }

@@ -83,7 +83,7 @@ final class JpfTokensHooks {
       };
     }
 
-    $bubbleable_metadata->setCacheTags(['custom_tokens']);
+    $bubbleable_metadata->addCacheTags(['custom_tokens']);
 
     return $replacements;
   }

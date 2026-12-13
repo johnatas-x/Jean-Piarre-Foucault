@@ -58,6 +58,7 @@
           \Drupal\jpf_store\Batch\FillDataBatch,
           \Drupal\jpf_store\Enum\Balls,
           \Drupal\jpf_store\Enum\Versions,
+          \Drupal\jpf_utils\Enum\Days,
           \Drupal\media\Entity\Media,
           \Drupal\node\Entity\Node,
           \Drupal\node\Entity\NodeType,

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_stats\Drush\Commands;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\drush_batch_bar\Commands\DrushBatchCommands;
 use Drupal\jpf_stats\Batch\FillStatsBatch;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\SchemaInterface;
 use Drush\Commands\AutowireTrait;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -33,18 +33,6 @@ final class FillStatsCommand extends Command {
   public const string NAME = 'fill-lotto-stats';
 
   /**
-   * The FillStatsCommand constructor.
-   *
-   * @param \Psr\Log\LoggerInterface $logger
-   *   The logger.
-   */
-  public function __construct(
-    private readonly LoggerInterface $logger,
-  ) {
-    parent::__construct();
-  }
-
-  /**
    * {@inheritdoc}
    */
   protected function configure(): void {
@@ -58,7 +46,9 @@ final class FillStatsCommand extends Command {
     $version = Versions::currentVersion();
 
     if (!$version instanceof Versions) {
-      $this->logger->error('Invalid current version.');
+      /** @var string $msg */
+      $msg = dt('Invalid current version.');
+      $output->writeln($msg);
 
       return Command::FAILURE;
     }
@@ -66,7 +56,9 @@ final class FillStatsCommand extends Command {
     foreach (array_keys(SchemaInterface::LOTTO_STATS_TABLES) as $type) {
       $batch = new DrushBatchCommands(
         operations: FillStatsBatch::operations($version, $type),
-        title: "Fill stats in database for $type.",
+        title: $type === 'balls'
+          ? dt('Fill stats in database for balls.')
+          : dt('Fill stats in database for lucky balls.'),
         finished: [
           FillStatsBatch::class,
           'finished',
@@ -75,6 +67,8 @@ final class FillStatsCommand extends Command {
 
       $batch->execute();
     }
+
+    Cache::invalidateTags([SchemaInterface::LOTTO_STATS_CACHE_TAG]);
 
     return Command::SUCCESS;
   }

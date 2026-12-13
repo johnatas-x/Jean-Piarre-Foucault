@@ -4,11 +4,13 @@
 # Don't ignore public files.
 !.gitignore
 !README.md
-!drush.services.yml
 !jpf_algo.info.yml
 !jpf_algo.install
+!jpf_algo.post_update.php
 !jpf_algo.services.yml
 !src/
+!src/Command/
+!src/Command/MockPredictionCommand.php
 !src/Drush/
 !src/Drush/Commands/
 !src/Drush/Commands/MockPredictionCommand.php
@@ -20,6 +22,7 @@
 !tests/src/Build/JpfAlgoBuildTest.php
 !tests/src/Kernel
 !tests/src/Kernel/JpfAlgoInstallKernelTest.php
+!tests/src/Kernel/PredictionEntityKernelTest.php
 !tests/src/Unit
 !tests/src/Unit/MockPredictionCommandTest.php
 !translations/

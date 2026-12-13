@@ -2,8 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
-    ":assignee(arg0)",
-    ":reviewer(arg0)"
+    "helpers:pinGitHubActionDigests"
   ],
   "assignees": [
     "johnatas-x"
@@ -11,10 +10,16 @@
   "prHourlyLimit": 3,
   "minimumReleaseAge": "2 days",
   "commitMessageTopic": "{{depName}}",
-  "commitMessageExtra": "from {{{currentVersion}}} to {{{newVersion}}}",
+  "commitMessageExtra": "from {{#if (equals currentValue newValue)}}{{{currentVersion}}} to {{{newVersion}}}{{else}}{{{currentValue}}} to {{{newValue}}}{{/if}}",
   "postUpdateOptions": [
     "composerWithAll"
   ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "before 6am on monday"
+    ]
+  },
   "ignoreDeps": [
     "drupal/coder"
   ],
@@ -36,9 +41,6 @@
       ],
       "matchPackageNames": [
         "drupal/**"
-      ],
-      "postUpdateOptions": [
-        "composerWithAll"
       ],
       "commitMessageTopic": "Drupal core & modules",
       "commitMessageExtra": ""
@@ -68,18 +70,12 @@
     },
     {
       "groupName": "Composer",
-      "matchPackageNames": [
-        "composer/composer"
+      "matchDepNames": [
+        "composer"
       ],
       "matchManagers": [
         "custom.regex"
       ],
-      "matchUpdateTypes": [
-        "major",
-        "minor",
-        "patch"
-      ],
-      "enabled": true,
       "commitMessageTopic": "{{depName}}"
     },
     {
@@ -95,27 +91,16 @@
       ]
     },
     {
+      "description": "Python: DDEV image (PYTHON_TAG) + CI (actions/setup-python python-version).",
       "groupName": "Python",
-      "matchPackageNames": [
+      "matchDepNames": [
         "python"
-      ]
-    },
-    {
-      "groupName": "Node",
-      "matchPackageNames": [
-        "node"
-      ],
-      "matchDatasources": [
-        "node-version"
       ]
     },
     {
       "groupName": "Angry bearded",
       "matchPackageNames": [
         "johnatas-x/angry-bearded"
-      ],
-      "postUpdateOptions": [
-        "composerWithAll"
       ]
     },
     {
@@ -149,21 +134,10 @@
         "/^\\.ddev/config\\.yaml$/"
       ],
       "matchStrings": [
-        "composer_version:\\s*(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+        "(?:^|\\n)composer_version:\\s*(?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "composer",
       "datasourceTemplate": "docker"
-    },
-    {
-      "customType": "regex",
-      "managerFilePatterns": [
-        "/^\\.ddev/config\\.yaml$/"
-      ],
-      "matchStrings": [
-        "nodejs_version:\\s*\"(?<currentValue>[\\d.]+)\""
-      ],
-      "depNameTemplate": "node",
-      "datasourceTemplate": "node-version"
     },
     {
       "customType": "regex",
@@ -182,7 +156,6 @@
         "/^\\.ddev/python/Containerfile$/"
       ],
       "matchStrings": [
-        "image:\\s*python:(?<currentValue>\\d+\\.\\d+-alpine)",
         "PYTHON_TAG[:=]\\s*(?<currentValue>\\d+\\.\\d+-alpine)"
       ],
       "depNameTemplate": "python",

@@ -4,6 +4,8 @@
 ## Usage: update
 ## Example: ddev update
 
+set -euo pipefail
+
 composer install --no-progress
 composer patches-repatch
 drush deploy

@@ -19,7 +19,6 @@ final readonly class JpfHomeHooks {
     return [
       'homepage' => [
         'variables' => [
-          'title' => NULL,
           'last_draw' => [
             'balls' => [],
             'lucky' => NULL,

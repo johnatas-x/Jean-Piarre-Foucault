@@ -8,8 +8,10 @@ on:
 
 permissions:
   contents: read
-  security-events: write
-  actions: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   composer:
@@ -31,6 +33,9 @@ jobs:
     name: Composer with ${{ matrix.php-version }} ${{ matrix.job-description }}
 
     runs-on: ${{ matrix.operating-system }}
+    timeout-minutes: 20
+    # macOS runners are sometimes never acquired: don't block the workflow.
+    continue-on-error: ${{ matrix.operating-system == 'macos-latest' }}
 
     steps:
       - name: Set git to use LF
@@ -43,9 +48,12 @@ jobs:
 
       - name: Setup composer
         uses: ./.github/actions/composer
+        with:
+          php-version: ${{ matrix.php-version }}
   php:
     name: Run quality tools (GrumPHP)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
 
     steps:
       - name: Checkout code
@@ -55,10 +63,51 @@ jobs:
         uses: ./.github/actions/composer
 
       - name: Run GrumPHP
-        run: php ./vendor/bin/grumphp run
+        run: php ./vendor/bin/grumphp run --no-interaction --no-ansi
+  phpunit:
+    name: Run PHPUnit (unit, build, kernel)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      mariadb:
+        image: mariadb:12.3
+        env:
+          MARIADB_ROOT_PASSWORD: root
+          MARIADB_DATABASE: db
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      SIMPLETEST_DB: mysql://root:root@127.0.0.1:3306/db
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup composer
+        uses: ./.github/actions/composer
+
+      - name: Prepare browser output directory
+        run: mkdir -p web/sites/simpletest/browser_output
+
+      - name: Run unit tests
+        run: ./vendor/bin/phpunit --testsuite=unit --no-progress
+
+      - name: Run build tests
+        run: ./vendor/bin/phpunit --testsuite=build --no-progress
+
+      - name: Run kernel tests
+        run: ./vendor/bin/phpunit --testsuite=kernel --no-progress
   python:
     name: Run python + security scanner
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout code
@@ -76,6 +125,6 @@ jobs:
         run: python python/jean-pyarre/jean-pyarre.py --check
 
       - name: PyCharm Python Security Scanner
-        uses: johnatas-x/pycharm-security@master
+        uses: johnatas-x/pycharm-security@c98b6c44d11ea5c2ccd4ef6e8326ec19f15765ab # master
         with:
           path: python/

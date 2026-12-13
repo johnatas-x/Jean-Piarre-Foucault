@@ -23,6 +23,8 @@ Do you *really* believe in randomness? Think again. This project’s secret sauc
 
 Voilà! You now have Jean-Piarre Foucault running locally… minus that small “predict the future” part. 😄
 
+Need dev mode (no render cache, Twig debug)? `cp .ddev/files/settings.local.example.php web/sites/default/settings.local.php` then `ddev dr cr`. It's opt-in, so caches behave like production by default.
+
 ## Quality Code? You Bet. 🔍
 Run `ddev quality` to unleash the *“very hard”* quality check tools. If your code survives this, it's ready for anything.
 
@@ -43,10 +45,13 @@ You can also pass a comma-separated list of tasks as an argument — for example
 | Init project            | `ddev init`                                   |
 | Check quality           | `ddev quality`                                |
 | Force update data       | `ddev drush crun import_dynamic_data --force` |
-| Mock predictions        | `ddev drush mockpred both`                    |
+| Mock predictions        | `ddev dr mockpred both`                       |
 
 ## Disclaimer
 This is a **fun project** – no financial advice here. And as for winning, well, *good luck*. 🎰
 
 > [!IMPORTANT]
 >**Jean-Piarre Foucault** is a work in progress, but what’s here is fully functional and already delivers *almost-beautiful* predictions. The journey to perfecting lottery insights is just beginning, and this project will keep evolving – expect continuous updates and improvements throughout 2026-2027. Stay tuned, because the best is yet to come! 🎉
+
+## License
+GPL-2.0-or-later, like Drupal itself – see [LICENSE.txt](LICENSE.txt).

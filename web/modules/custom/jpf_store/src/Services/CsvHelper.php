@@ -69,41 +69,88 @@ readonly class CsvHelper implements CsvHelperInterface {
         continue;
       }
 
-      $draw_date = DateTimePlus::createFromFormat($version->dateFormat(), $csv_date);
-      $timestamp = $draw_date->getTimestamp();
+      $record = $this->buildRecord($row, $version, $csv_date);
 
-      $data_to_insert[$timestamp] = [
-        'version' => $version->value,
-        'year' => (int) $draw_date->format('Y'),
-        'month' => (int) $draw_date->format('m'),
-        'day' => (int) $draw_date->format('d'),
-        'which_draw' => !empty($row['1er_ou_2eme_tirage'])
-          ? (int) $row['1er_ou_2eme_tirage']
-          : 1,
-        'day_of_week' => Days::fromMethod(
-          $version->dayMethod(),
-          $row['jour_de_tirage'],
-        )?->capitalizeFrenchLabel(),
-      ];
-
-      foreach (Balls::cases() as $ball) {
-        if (!empty($data_to_insert[$timestamp][$ball->columnName()])) {
-          continue;
-        }
-
-        $data_to_insert[$timestamp][$ball->columnName()] = !empty($row[$ball->csvName()])
-          ? (int) $row[$ball->csvName()]
-          : NULL;
+      if (is_array($last_record) && $this->isSameRecord($record, $last_record)) {
+        break;
       }
 
-      if (is_array($last_record) && array_diff($data_to_insert[$timestamp], $last_record) === []) {
-        unset($data_to_insert[$timestamp]);
+      // Same date can hold two draws (v1), so the draw number is in the key.
+      $key = (int) sprintf('%04d%02d%02d%d', $record['year'], $record['month'], $record['day'], $record['which_draw']);
+      $data_to_insert[$key] = $record;
+    }
 
-        break;
+    ksort($data_to_insert);
+
+    return $data_to_insert;
+  }
+
+  /**
+   * Build a DB record from a CSV row.
+   *
+   * @param array<int|string, string|null> $row
+   *   The CSV row.
+   * @param \Drupal\jpf_store\Enum\Versions $version
+   *   CSV version.
+   * @param string $csv_date
+   *   The draw date in CSV format.
+   *
+   * @return array<string, int|string|null>
+   *   The record.
+   */
+  private function buildRecord(array $row, Versions $version, string $csv_date): array {
+    // Reset time fields, so the date is deterministic.
+    $draw_date = DateTimePlus::createFromFormat($version->dateFormat(), $csv_date)->setTime(0, 0);
+    $day_of_week = Days::fromMethod($version->dayMethod(), $row['jour_de_tirage'] ?? NULL);
+
+    if (!$day_of_week instanceof Days) {
+      throw new \UnexpectedValueException(sprintf('Unknown draw day for date %s.', $csv_date));
+    }
+
+    $record = [
+      'version' => $version->value,
+      'year' => (int) $draw_date->format('Y'),
+      'month' => (int) $draw_date->format('m'),
+      'day' => (int) $draw_date->format('d'),
+      'which_draw' => !empty($row['1er_ou_2eme_tirage'])
+        ? (int) $row['1er_ou_2eme_tirage']
+        : 1,
+      'day_of_week' => $day_of_week->capitalizeFrenchLabel(),
+    ];
+
+    foreach (Balls::cases() as $ball) {
+      // Complementary and lucky balls share the same column.
+      if (!empty($record[$ball->columnName()])) {
+        continue;
+      }
+
+      $record[$ball->columnName()] = !empty($row[$ball->csvName()])
+        ? (int) $row[$ball->csvName()]
+        : NULL;
+    }
+
+    return $record;
+  }
+
+  /**
+   * Check if a record matches the last record stored in DB.
+   *
+   * @param array<string, int|string|null> $record
+   *   The record built from CSV.
+   * @param array<string, string|null> $last_record
+   *   The last record stored in DB.
+   *
+   * @return bool
+   *   TRUE if all record values match the stored ones.
+   */
+  private function isSameRecord(array $record, array $last_record): bool {
+    foreach ($record as $key => $value) {
+      if (!array_key_exists($key, $last_record) || (string) $value !== (string) $last_record[$key]) {
+        return FALSE;
       }
     }
 
-    return $data_to_insert;
+    return TRUE;
   }
 
 }

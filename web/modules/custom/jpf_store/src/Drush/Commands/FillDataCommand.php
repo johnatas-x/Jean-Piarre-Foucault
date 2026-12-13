@@ -8,7 +8,6 @@ use Drupal\drush_batch_bar\Commands\DrushBatchCommands;
 use Drupal\jpf_store\Batch\FillDataBatch;
 use Drupal\jpf_store\Enum\Versions;
 use Drush\Commands\AutowireTrait;
-use Psr\Log\LoggerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -31,18 +30,6 @@ final class FillDataCommand extends Command {
    * The command name.
    */
   public const string NAME = 'fill-lotto-draws-data';
-
-  /**
-   * The FillDataCommand constructor.
-   *
-   * @param \Psr\Log\LoggerInterface $logger
-   *   The logger.
-   */
-  public function __construct(
-    private readonly LoggerInterface $logger,
-  ) {
-    parent::__construct();
-  }
 
   /**
    * {@inheritdoc}
@@ -98,13 +85,17 @@ final class FillDataCommand extends Command {
    */
   private function optionsChecker(mixed $versions, mixed $all, OutputInterface $output): ?array {
     if (is_string($versions) && $all === TRUE) {
-      $this->logger->error('Do not use "versions" and "all" options together.');
+      /** @var string $msg */
+      $msg = dt('Do not use "versions" and "all" options together.');
+      $output->writeln($msg);
 
       return NULL;
     }
 
     if ($versions === NULL && $all === FALSE) {
-      $this->logger->error('You must use at least one option between "versions" and "all".');
+      /** @var string $msg */
+      $msg = dt('You must use at least one option between "versions" and "all".');
+      $output->writeln($msg);
 
       return NULL;
     }

@@ -30,10 +30,10 @@ trait EnumToArrayTrait {
   }
 
   /**
-   * Returns an array with all Enum's names => values.
+   * Returns an array with all Enum's values => names.
    *
    * @return array<string>
-   *   Enum's names and values mapping.
+   *   Enum's values and names mapping.
    */
   public static function array(): array {
     return array_combine(self::values(), self::names());

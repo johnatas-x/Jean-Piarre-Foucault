@@ -1,4 +1,11 @@
 name: Setup PHP
+description: Setup PHP with required extensions
+
+inputs:
+  php-version:
+    description: 'PHP version to install'
+    required: false
+    default: '8.4'
 
 runs:
   using: "composite"
@@ -6,5 +13,5 @@ runs:
     - name: Set up PHP
       uses: shivammathur/setup-php@v2
       with:
-        php-version: '8.4'
+        php-version: ${{ inputs.php-version }}
         extensions: gd, zip

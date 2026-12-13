@@ -1,7 +1,3 @@
-from flask import Blueprint, render_template
+from legacy import create_legacy_blueprint
 
-blueprint = Blueprint("v4", __name__)
-
-@blueprint.get("/")
-def index():
-  return render_template("v4.html")
+blueprint = create_legacy_blueprint("v4", "11/02/2019")

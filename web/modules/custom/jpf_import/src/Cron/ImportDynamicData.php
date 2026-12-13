@@ -4,20 +4,22 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_import\Cron;
 
-use Consolidation\SiteProcess\Util\RealtimeOutputHandler;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Utility\Error;
 use Drupal\jpf_import\Api\Sto;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\Database;
 use Drupal\ultimate_cron\CronJobInterface;
-use Drush\Drush;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Callback classe for cron jobs.
+ * Callback class for cron jobs.
  */
 final class ImportDynamicData {
+
+  /**
+   * Hook invoked after a successful import.
+   */
+  public const string POST_IMPORT_HOOK = 'jpf_import_data_imported';
 
   /**
    * The cron ID.
@@ -26,6 +28,8 @@ final class ImportDynamicData {
 
   /**
    * Cron callback.
+   *
+   * Exceptions are not caught: ultimate_cron logs them and flags the run.
    *
    * @param \Drupal\ultimate_cron\CronJobInterface $job
    *   The cron job entity.
@@ -39,44 +43,28 @@ final class ImportDynamicData {
       return;
     }
 
+    $archive_path = $current_version->archivePath();
+
     try {
-      $archive_path = $current_version->archivePath();
-      // Download archive.
-      $response = \Drupal::httpClient()->get(
+      // Download archive (Guzzle throws on HTTP errors).
+      \Drupal::httpClient()->get(
         Sto::buildDownloadUrl($current_version),
         [
           'sink' => $archive_path,
         ],
       );
 
-      if ($response->getStatusCode() !== Response::HTTP_OK) {
-        \Drupal::logger('jpf_import')->error('Cannot download file.');
-
-        return;
-      }
-
-      // Unzip archive.
-      $zip = new \ZipArchive();
-
-      if ($zip->open($archive_path, \ZipArchive::CREATE) === TRUE) {
-        $zip->extractTo(
-          $current_version->versionPath(),
-          [$current_version->filename() . Versions::FILE_EXTENSION],
-        );
-        $zip->close();
-      }
-
-      // Delete archive.
-      unlink($archive_path);
+      self::extractCsv($current_version, $archive_path);
 
       \Drupal::service(Database::class)->importCsvFile($current_version);
-
-      self::drushFls();
+      \Drupal::moduleHandler()->invokeAll(self::POST_IMPORT_HOOK, [$current_version]);
+    }
+    finally {
+      if (file_exists($archive_path)) {
+        unlink($archive_path);
+      }
 
       Cache::invalidateTags(['custom_tokens', 'homepage_data']);
-    }
-    catch (\Throwable $exception) {
-      Error::logException(\Drupal::logger('jpf_import'), $exception);
     }
   }
 
@@ -98,7 +86,7 @@ final class ImportDynamicData {
 
       $log_entry = $ultimate_cron_entity->loadLatestLogEntry();
 
-      return is_numeric($log_entry->end_time)
+      return is_numeric($log_entry->end_time) && (float) $log_entry->end_time > 0
         ? \Drupal::service('date.formatter')->format((int) $log_entry->end_time, 'long')
         : t('Never')->render();
     }
@@ -110,29 +98,30 @@ final class ImportDynamicData {
   }
 
   /**
-   * Run the 'drush fls' command.
+   * Extract the CSV file of the given version from the downloaded archive.
+   *
+   * @param \Drupal\jpf_store\Enum\Versions $version
+   *   The version.
+   * @param string $archive_path
+   *   The archive path.
    */
-  private static function drushFls(): void {
-    $process = Drush::drush(
-      Drush::aliasManager()->getSelf(),
-      'fill-lotto-stats',
-      [],
-      Drush::redispatchOptions() + ['strict' => 0],
+  private static function extractCsv(Versions $version, string $archive_path): void {
+    $zip = new \ZipArchive();
+    $open = $zip->open($archive_path, \ZipArchive::RDONLY);
+
+    if ($open !== TRUE) {
+      throw new \RuntimeException(sprintf('Cannot open archive %s (error %d).', $archive_path, $open));
+    }
+
+    $extracted = $zip->extractTo(
+      $version->versionPath(),
+      [$version->filename() . Versions::FILE_EXTENSION],
     );
-    $process->setTimeout(NULL);
-    $real_time = $process->showRealtime();
+    $zip->close();
 
-    if (!$real_time instanceof RealtimeOutputHandler) {
-      return;
+    if (!$extracted) {
+      throw new \RuntimeException(sprintf('Cannot extract CSV from archive %s.', $archive_path));
     }
-
-    $hide_stdout = $real_time->hideStdout();
-
-    if (!$hide_stdout instanceof RealtimeOutputHandler) {
-      return;
-    }
-
-    $process->run($hide_stdout);
   }
 
 }

@@ -6,8 +6,6 @@ namespace Drupal\jpf_store\Services;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Query\SelectInterface;
-use Drupal\Core\Extension\ModuleHandlerInterface;
-use Drupal\jpf_algo\Entity\Prediction;
 use Drupal\jpf_store\Enum\Versions;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -25,8 +23,6 @@ readonly class Database implements DatabaseInterface {
    *   The database connection.
    * @param \Drupal\jpf_store\Services\SchemaInterface $schema
    *   The custom schema service.
-   * @param \Drupal\Core\Extension\ModuleHandlerInterface $moduleHandler
-   *   The module handler service.
    */
   public function __construct(
     #[Autowire(service: CsvHelper::class)]
@@ -34,7 +30,6 @@ readonly class Database implements DatabaseInterface {
     private Connection $databaseConnection,
     #[Autowire(service: Schema::class)]
     private SchemaInterface $schema,
-    private ModuleHandlerInterface $moduleHandler,
   ) {}
 
   /**
@@ -49,9 +44,8 @@ readonly class Database implements DatabaseInterface {
    */
   public function importCsvFile(Versions $version): void {
     $data = $this->csvHelper->csvToArray($version->filePath());
-    $last_record = $this->getLastRecord();
+    $last_record = $this->getLastRecord($version);
     $needed_data = $this->csvHelper->arrayFilter($data, $version, $last_record);
-    sort($needed_data);
 
     if (count($needed_data) === 0) {
       return;
@@ -71,16 +65,20 @@ readonly class Database implements DatabaseInterface {
     $query->execute();
 
     $this->updateDrawsCount($version, count($needed_data));
-    $this->archivePrediction($last_record['id'] ?? NULL);
   }
 
   /**
    * {@inheritdoc}
    */
-  public function getLastRecord(): array|bool|null {
-    $record = $this->selectLotto()
-      ->fields(SchemaInterface::LOTTO_TABLE_ALIAS)
-      ->orderBy('id', 'DESC')
+  public function getLastRecord(?Versions $version = NULL): array|bool|null {
+    $query = $this->selectLotto()
+      ->fields(SchemaInterface::LOTTO_TABLE_ALIAS);
+
+    if ($version instanceof Versions) {
+      $query->condition('version', $version->value);
+    }
+
+    $record = $query->orderBy('id', 'DESC')
       ->range(0, 1)
       ->execute()
       ?->fetchAssoc();
@@ -89,17 +87,17 @@ readonly class Database implements DatabaseInterface {
       return $record;
     }
 
-    $validatedRecord = [];
+    $validated_record = [];
 
     foreach ($record as $key => $value) {
       if (!is_string($key) || !is_string($value) && !is_null($value)) {
         throw new \UnexpectedValueException('Bad type.');
       }
 
-      $validatedRecord[$key] = $value;
+      $validated_record[$key] = $value;
     }
 
-    return $validatedRecord;
+    return $validated_record;
   }
 
   /**
@@ -116,19 +114,6 @@ readonly class Database implements DatabaseInterface {
     return is_numeric($record)
       ? (int) $record
       : NULL;
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function deleteTable(string $table): void {
-    $schema = $this->databaseConnection->schema();
-
-    if (!$schema->tableExists($table)) {
-      return;
-    }
-
-    $schema->dropTable($table);
   }
 
   /**
@@ -153,23 +138,8 @@ readonly class Database implements DatabaseInterface {
   public function updateDrawsCount(Versions $version, int $new_records): void {
     $this->databaseConnection
       ->update(SchemaInterface::LOTTO_VERSIONS)
-      ->fields(['draws_count' => $this->getCountRecords($version) + $new_records])
+      ->expression('draws_count', 'COALESCE(draws_count, 0) + :new_records', [':new_records' => $new_records])
       ->condition('version', $version->value)
-      ->execute();
-  }
-
-  /**
-   * {@inheritdoc}
-   */
-  public function archivePrediction(?string $record_id): void {
-    if ($record_id === NULL || !$this->moduleHandler->moduleExists('jpf_algo')) {
-      return;
-    }
-
-    $this->databaseConnection
-      ->update(Prediction::LOTTO_PREDICT_TABLE)
-      ->isNull('draw_id')
-      ->fields(['draw_id' => $record_id])
       ->execute();
   }
 

@@ -1,18 +1,16 @@
-# $Id$
-#
-# French translation of Drupal (general)
+# French translation of Drupal (jpf_utils.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
-#  modules/custom/jpf_utils/jpf_utils.info.yml: n/a
-#  modules/custom/jpf_utils/jpf_utils.links.menu.yml: n/a
-#  modules/custom/jpf_utils/src/Entity/BallEntityBase.php: n/a
+#  modules/custom/jpf_utils/jpf_utils.info.yml
+#  modules/custom/jpf_utils/jpf_utils.links.menu.yml
+#  modules/custom/jpf_utils/src/Enum/Days.php
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2025-08-16 18:09+0200\n"
-"PO-Revision-Date: 2025-08-16 18:09+0200\n"
+"POT-Creation-Date: 2026-12-13 22:07+0100\n"
+"PO-Revision-Date: 2026-12-13 22:07+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -38,7 +36,31 @@ msgstr "Personnalisé"
 msgid "Python"
 msgstr "Python"
 
-#: modules/custom/jpf_utils/src/Entity/BallEntityBase.php:55
-msgid "Version"
-msgstr "Version"
+#: modules/custom/jpf_utils/src/Enum/Days.php:57
+msgid "Monday"
+msgstr "Lundi"
+
+#: modules/custom/jpf_utils/src/Enum/Days.php:58
+msgid "Tuesday"
+msgstr "Mardi"
+
+#: modules/custom/jpf_utils/src/Enum/Days.php:59
+msgid "Wednesday"
+msgstr "Mercredi"
+
+#: modules/custom/jpf_utils/src/Enum/Days.php:60
+msgid "Thursday"
+msgstr "Jeudi"
+
+#: modules/custom/jpf_utils/src/Enum/Days.php:61
+msgid "Friday"
+msgstr "Vendredi"
+
+#: modules/custom/jpf_utils/src/Enum/Days.php:62
+msgid "Saturday"
+msgstr "Samedi"
+
+#: modules/custom/jpf_utils/src/Enum/Days.php:63
+msgid "Sunday"
+msgstr "Dimanche"
 

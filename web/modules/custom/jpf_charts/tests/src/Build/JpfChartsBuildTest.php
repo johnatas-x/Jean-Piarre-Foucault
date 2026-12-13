@@ -22,12 +22,8 @@ final class JpfChartsBuildTest extends JpfBuildTestBase {
     $info = $this->parseYaml('jpf_charts.info.yml');
 
     $this->assertSame('JPF : Data charts', $info['name'] ?? NULL);
-    $this->assertSame('module', $info['type'] ?? NULL);
-    $this->assertSame('^11', $info['core_version_requirement'] ?? NULL);
-    $this->assertSame('Custom', $info['package'] ?? NULL);
-    $this->assertContains('drupal:charts', $info['dependencies'] ?? []);
-    $this->assertContains('drupal:charts_chartjs', $info['dependencies'] ?? []);
-    $this->assertContains('jpf_stats:jpf_stats', $info['dependencies'] ?? []);
+    $this->assertCommonModuleInfo($info);
+    $this->assertSame(['charts:charts', 'charts:charts_chartjs', 'jpf_stats:jpf_stats'], $info['dependencies'] ?? NULL);
   }
 
   #[Test]
@@ -35,8 +31,7 @@ final class JpfChartsBuildTest extends JpfBuildTestBase {
   public function servicesDefinition(): void {
     $services = $this->parseYaml('jpf_charts.services.yml');
 
-    $this->assertArrayHasKey('parameters', $services);
-    $this->assertTrue($services['parameters']['jpf_charts.skip_procedural_hook_scan'] ?? NULL);
+    $this->assertCommonServices($services);
   }
 
 }

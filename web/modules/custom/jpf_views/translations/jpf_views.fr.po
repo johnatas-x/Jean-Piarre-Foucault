@@ -1,18 +1,17 @@
-# $Id$
-#
-# French translation of Drupal (general)
+# French translation of Drupal (jpf_views.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
-#  modules/custom/jpf_views/jpf_views.info.yml: n/a
-#  modules/custom/jpf_views/src/Hook/JpfViewsHooks.php: n/a
-#  modules/custom/jpf_views/src/Plugin/views/field/CustomLastDate.php: n/a
+#  modules/custom/jpf_views/jpf_views.info.yml
+#  modules/custom/jpf_views/src/Hook/JpfViewsHooks.php
+#  modules/custom/jpf_views/src/Plugin/views/field/CustomBestDay.php
+#  modules/custom/jpf_views/src/Plugin/views/field/CustomLastDate.php
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-08-08 18:35+0200\n"
-"PO-Revision-Date: 2026-08-08 18:35+0200\n"
+"POT-Creation-Date: 2026-12-13 21:35+0100\n"
+"PO-Revision-Date: 2026-12-13 21:35+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -60,7 +59,11 @@ msgstr "Delta"
 msgid "Delta between last and frequency."
 msgstr "Delta entre le dernier tirage et la fréquence."
 
-#: modules/custom/jpf_views/src/Plugin/views/field/CustomLastDate.php:58
+#: modules/custom/jpf_views/src/Plugin/views/field/CustomBestDay.php:38
+msgid "or"
+msgstr "ou"
+
+#: modules/custom/jpf_views/src/Plugin/views/field/CustomLastDate.php:57
 msgid "Unknown"
 msgstr "Inconnu"
 

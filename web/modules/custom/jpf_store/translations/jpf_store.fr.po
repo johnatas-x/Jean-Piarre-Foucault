@@ -1,19 +1,18 @@
-# $Id$
-#
-# French translation of Drupal (general)
+# French translation of Drupal (jpf_store.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
-#  modules/custom/jpf_store/jpf_store.info.yml: n/a
-#  modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php: n/a
-#  modules/custom/jpf_store/src/Entity/Draw.php: n/a
-#  modules/custom/jpf_store/src/Enum/Balls.php: n/a
+#  modules/custom/jpf_store/jpf_store.info.yml
+#  modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php
+#  modules/custom/jpf_store/src/Entity/BallEntityBase.php
+#  modules/custom/jpf_store/src/Entity/Draw.php
+#  modules/custom/jpf_store/src/Enum/Balls.php
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-08-08 18:35+0200\n"
-"PO-Revision-Date: 2026-08-08 18:35+0200\n"
+"POT-Creation-Date: 2026-12-13 21:35+0100\n"
+"PO-Revision-Date: 2026-12-13 21:35+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -33,31 +32,35 @@ msgstr "Contient les fonctionnalités nécessaires pour stocker les données."
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:121
-msgid "This version is undefined or not allowed: @items"
-msgstr "Cette version est indéfinie ou non autorisée : @items"
-
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:128
-msgid "These versions are undefined or not allowed: @items"
-msgstr "Ces versions sont indéfinies ou non autorisées : @items"
-
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:101
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:89
 msgid "Do not use \"versions\" and \"all\" options together."
 msgstr "N'utilisez pas les options \"versions\" et \"all\" ensemble."
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:107
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:97
 msgid "You must use at least one option between \"versions\" and \"all\"."
 msgstr "Vous devez utiliser au moins une option parmi \"versions\" et \"all\"."
 
-#: modules/custom/jpf_store/src/Entity/Draw.php:17
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:112
+msgid "This version is undefined or not allowed: @items"
+msgstr "Cette version est indéfinie ou non autorisée : @items"
+
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:119
+msgid "These versions are undefined or not allowed: @items"
+msgstr "Ces versions sont indéfinies ou non autorisées : @items"
+
+#: modules/custom/jpf_store/src/Entity/BallEntityBase.php:55
+msgid "Version"
+msgstr "Version"
+
+#: modules/custom/jpf_store/src/Entity/Draw.php:16
 msgid "Draw"
 msgstr "Tirage"
 
-#: modules/custom/jpf_store/src/Entity/Draw.php:18
+#: modules/custom/jpf_store/src/Entity/Draw.php:17
 msgid "draw"
 msgstr "tirage"
 
-#: modules/custom/jpf_store/src/Entity/Draw.php:19
+#: modules/custom/jpf_store/src/Entity/Draw.php:18
 msgid "draws"
 msgstr "tirages"
 

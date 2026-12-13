@@ -4,6 +4,18 @@
 ## Usage: html-coverage
 ## Example: "ddev html-coverage"
 
+source "$DDEV_APPROOT/scripts/custom-outputs.sh"
+
 ddev phpunit --testsuite=unit --group=Custom --coverage-html=web/coverage-html
 
-echo "=> Coverage dashboard: $DDEV_PRIMARY_URL/coverage-html/index.html"
+URL="$DDEV_PRIMARY_URL/coverage-html/index.html"
+echo_green "Coverage dashboard: $URL"
+
+# wslview first: on WSL, xdg-open may exist without a usable browser.
+if command -v wslview &>/dev/null; then
+  wslview "$URL" || true
+elif command -v xdg-open &>/dev/null; then
+  xdg-open "$URL" || true
+elif command -v open &>/dev/null; then
+  open "$URL" || true
+fi

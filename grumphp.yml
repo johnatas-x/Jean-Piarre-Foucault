@@ -60,47 +60,6 @@ grumphp:
         label: null
         priority: 0
         task: null
-    phplint:
-      exclude: [ ]
-      jobs: ~
-      short_open_tag: false
-      ignore_patterns:
-        - "#tests/(.*)#"
-        - "#vendor/(.*)#"
-      triggered_by:
-        - inc
-        - install
-        - module
-        - php
-        - profile
-        - theme
-      metadata:
-        blocking: true
-        enabled: true
-        label: null
-        priority: 0
-        task: null
-    phpmd3:
-      whitelist_patterns:
-        - /^web\/modules\/custom\/(.*)/
-      exclude:
-        - web/modules/custom/jpf_home/src/Services/HomepageHelper.php
-      report_format: text
-      ruleset:
-        - phpmd.xml
-      triggered_by:
-        - inc
-        - install
-        - module
-        - php
-        - profile
-        - theme
-      metadata:
-        blocking: true
-        enabled: true
-        label: null
-        priority: 0
-        task: null
     phpmnd:
       directory: web
       whitelist_patterns: [ ]

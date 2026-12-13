@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_stats\Batch;
 
+use Drupal\Core\Utility\Error;
 use Drupal\drush_batch_bar\Batch\DrushBatchBar;
 use Drupal\jpf_stats\Services\FillStats;
 use Drupal\jpf_store\Enum\Balls;
@@ -36,14 +37,11 @@ class FillStatsBatch extends DrushBatchBar {
   public static function operations(Versions $version, string $type): array {
     $operations = [];
 
-    $ball_min = $type === 'balls'
-      ? Balls::BALL_MIN
-      : Balls::LUCKY_MIN;
-    $ball_max = $type === 'balls'
-      ? Balls::BALL_MAX
-      : Balls::LUCKY_MAX;
+    $numbers = $type === 'balls'
+      ? Balls::classicNumbers()
+      : Balls::luckyNumbers();
 
-    for ($ball = $ball_min; $ball <= $ball_max; $ball++) {
+    foreach ($numbers as $ball) {
       $operations[] = [
         [self::class, 'process'],
         [
@@ -77,6 +75,7 @@ class FillStatsBatch extends DrushBatchBar {
       $context['results']['success']++;
     }
     catch (\Throwable $exception) {
+      Error::logException(\Drupal::logger('jpf_stats'), $exception);
       $context['results']['error']++;
       $context['message'] = '[KO] ' . $exception->getMessage();
     }

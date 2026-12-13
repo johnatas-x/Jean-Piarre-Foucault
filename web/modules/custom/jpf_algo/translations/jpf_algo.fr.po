@@ -1,18 +1,16 @@
-# $Id$
-#
-# French translation of Drupal (general)
+# French translation of Drupal (jpf_algo.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
-#  modules/custom/jpf_algo/jpf_algo.info.yml: n/a
-#  modules/custom/jpf_algo/src/Drush/Commands/MockPredictionCommand.php: n/a
-#  modules/custom/jpf_algo/src/Entity/Prediction.php: n/a
+#  modules/custom/jpf_algo/jpf_algo.info.yml
+#  modules/custom/jpf_algo/src/Command/MockPredictionCommand.php
+#  modules/custom/jpf_algo/src/Entity/Prediction.php
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-08-08 18:35+0200\n"
-"PO-Revision-Date: 2026-08-08 18:35+0200\n"
+"POT-Creation-Date: 2026-12-13 21:35+0100\n"
+"PO-Revision-Date: 2026-12-13 21:35+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -34,21 +32,21 @@ msgstr ""
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_algo/src/Drush/Commands/MockPredictionCommand.php:85
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:83
 msgid "Invalid type. Please use one of these allowed types: @types."
 msgstr "Type invalide. Veuillez utiliser l'un des types autorisés : @types."
 
-#: modules/custom/jpf_algo/src/Drush/Commands/MockPredictionCommand.php:105
-msgid "@type prediction(s) successfully mocked."
-msgstr "@type prédiction(s) simulée(s) avec succès."
-
-#: modules/custom/jpf_algo/src/Drush/Commands/MockPredictionCommand.php:124
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:95
 msgid "Invalid current version."
 msgstr "Version courante invalide."
 
-#: modules/custom/jpf_algo/src/Entity/Prediction.php:53
-msgid "Draw ID"
-msgstr "Identifiant du tirage"
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:104
+msgid "No draw in database."
+msgstr "Aucun tirage en base de données."
+
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:119
+msgid "@type prediction(s) successfully mocked."
+msgstr "@type prédiction(s) simulée(s) avec succès."
 
 #: modules/custom/jpf_algo/src/Entity/Prediction.php:19
 msgid "Prediction"
@@ -61,4 +59,8 @@ msgstr "prédiction"
 #: modules/custom/jpf_algo/src/Entity/Prediction.php:21
 msgid "predictions"
 msgstr "prédictions"
+
+#: modules/custom/jpf_algo/src/Entity/Prediction.php:44
+msgid "Draw ID"
+msgstr "Identifiant du tirage"
 

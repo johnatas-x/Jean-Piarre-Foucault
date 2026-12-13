@@ -1,3 +1,9 @@
+.balls-gradients {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
 .balls-container {
   ul {
     list-style: none;

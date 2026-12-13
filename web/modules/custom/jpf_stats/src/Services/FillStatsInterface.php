@@ -12,6 +12,11 @@ use Drupal\jpf_store\Enum\Versions;
 interface FillStatsInterface {
 
   /**
+   * Separator between days when several days are tied as best day.
+   */
+  final public const string DAYS_SEPARATOR = ' or ';
+
+  /**
    * Fill stats in database for current ball & version.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version

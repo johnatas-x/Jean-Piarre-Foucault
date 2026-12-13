@@ -22,12 +22,8 @@ final class JpfImportBuildTest extends JpfBuildTestBase {
     $info = $this->parseYaml('jpf_import.info.yml');
 
     $this->assertSame('JPF : Data import', $info['name'] ?? NULL);
-    $this->assertSame('module', $info['type'] ?? NULL);
-    $this->assertSame('^11', $info['core_version_requirement'] ?? NULL);
-    $this->assertSame('Custom', $info['package'] ?? NULL);
-    $this->assertContains('jpf_store:jpf_store', $info['dependencies'] ?? []);
-    $this->assertContains('jpf_utils:jpf_utils', $info['dependencies'] ?? []);
-    $this->assertContains('ultimate_cron:ultimate_cron', $info['dependencies'] ?? []);
+    $this->assertCommonModuleInfo($info);
+    $this->assertSame(['jpf_store:jpf_store', 'ultimate_cron:ultimate_cron'], $info['dependencies'] ?? NULL);
   }
 
   #[Test]
@@ -35,8 +31,7 @@ final class JpfImportBuildTest extends JpfBuildTestBase {
   public function servicesDefinition(): void {
     $services = $this->parseYaml('jpf_import.services.yml');
 
-    $this->assertArrayHasKey('parameters', $services);
-    $this->assertTrue($services['parameters']['jpf_import.skip_procedural_hook_scan'] ?? NULL);
+    $this->assertCommonServices($services);
   }
 
 }

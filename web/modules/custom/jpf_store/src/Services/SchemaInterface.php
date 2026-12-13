@@ -43,6 +43,11 @@ interface SchemaInterface {
   ];
 
   /**
+   * Cache tag invalidated when stats tables are refreshed.
+   */
+  final public const string LOTTO_STATS_CACHE_TAG = 'lotto_stats';
+
+  /**
    * Serial field definition.
    */
   final public const array SERIAL_DEFINITION = [
@@ -77,6 +82,14 @@ interface SchemaInterface {
    *   The fields.
    */
   public function lottoStatsFields(): array;
+
+  /**
+   * Friends schema fields (balls stats only).
+   *
+   * @return array<string, array<string, bool|int|string>>
+   *   The fields.
+   */
+  public function friendsFields(): array;
 
   /**
    * Version stats schema fields.

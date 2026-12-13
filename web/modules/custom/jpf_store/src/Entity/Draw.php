@@ -7,7 +7,6 @@ namespace Drupal\jpf_store\Entity;
 use Drupal\Core\Entity\Attribute\ContentEntityType;
 use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\jpf_utils\Entity\BallEntityBase;
 
 /**
  * Draw entity declaration.
@@ -19,14 +18,6 @@ use Drupal\jpf_utils\Entity\BallEntityBase;
   label_plural: new TranslatableMarkup('draws'),
   entity_keys: [
     'id' => 'id',
-    'version' => 'version',
-    'ball_1' => 'ball_1',
-    'ball_2' => 'ball_2',
-    'ball_3' => 'ball_3',
-    'ball_4' => 'ball_4',
-    'ball_5' => 'ball_5',
-    'ball_6' => 'ball_6',
-    'ball_0' => 'ball_0',
   ],
   handlers: [
     'storage' => SqlContentEntityStorage::class,

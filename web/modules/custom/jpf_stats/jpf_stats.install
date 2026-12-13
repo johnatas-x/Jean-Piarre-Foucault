@@ -7,7 +7,6 @@
 
 declare(strict_types=1);
 
-use Drupal\jpf_store\Services\Database;
 use Drupal\jpf_store\Services\Schema;
 use Drupal\jpf_store\Services\SchemaInterface;
 
@@ -17,62 +16,19 @@ use Drupal\jpf_store\Services\SchemaInterface;
 function jpf_stats_schema(): array {
   $schema = [];
 
+  $schema_service = \Drupal::service(Schema::class);
+
   foreach (SchemaInterface::LOTTO_STATS_TABLES as $description => $table_name) {
     $schema[$table_name] = [
       'description' => "Table which store all lotto $description stats for last version",
-      'fields' => \Drupal::service(Schema::class)->lottoStatsFields(),
+      'fields' => $schema_service->lottoStatsFields(),
       'primary key' => [
         'ball',
       ],
     ];
   }
 
+  $schema[SchemaInterface::LOTTO_STATS_BALLS_TABLE]['fields'] += $schema_service->friendsFields();
+
   return $schema;
-}
-
-/**
- * Implements hook_install().
- */
-function jpf_stats_install(): void {
-  $schema = \Drupal::database()->schema();
-  $table = SchemaInterface::LOTTO_STATS_BALLS_TABLE;
-
-  if (!$schema->tableExists($table)) {
-    return;
-  }
-
-  $friends_columns = [
-    'best' => 'most',
-    'worst' => 'least',
-  ];
-
-  foreach ($friends_columns as $column => $wording) {
-    if ($schema->fieldExists($table, $column)) {
-      continue;
-    }
-
-    $schema->addField(
-      $table,
-      "{$column}_friend",
-      [
-        'description' => "Ball(s) that comes out $wording often with the current ball",
-        'type' => 'char',
-        'length' => 32,
-        'not null' => FALSE,
-      ],
-    );
-  }
-}
-
-/**
- * Implements hook_uninstall().
- */
-function jpf_stats_uninstall(): void {
-  foreach (SchemaInterface::LOTTO_STATS_TABLES as $table_name) {
-    if (!\Drupal::database()->schema()->tableExists($table_name)) {
-      return;
-    }
-
-    \Drupal::service(Database::class)->deleteTable($table_name);
-  }
 }

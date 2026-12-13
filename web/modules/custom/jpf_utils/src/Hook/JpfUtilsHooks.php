@@ -18,6 +18,10 @@ final readonly class JpfUtilsHooks {
    */
   #[Hook('toolbar_alter')]
   public function toolbarAlter(&$items): void {
+    if (!isset($items['admin_toolbar_tools'])) {
+      return;
+    }
+
     $items['admin_toolbar_tools']['#attached']['library'][] = 'jpf_utils/toolbar';
   }
 

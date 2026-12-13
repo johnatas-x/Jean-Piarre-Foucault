@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_views\Plugin\views\field;
 
+use Drupal\jpf_stats\Services\FillStatsInterface;
 use Drupal\jpf_utils\Enum\Days;
 use Drupal\views\Attribute\ViewsField;
 use Drupal\views\ResultRow;
@@ -20,29 +21,21 @@ class CustomBestDay extends CustomFieldBase {
   protected const array QUERY_DB_FIELDS = ['best_day'];
 
   /**
-   * ID for French language.
-   */
-  private const string FR_LANG_ID = 'fr';
-
-  /**
    * {@inheritdoc}
    */
   public function render(ResultRow $values): string {
     $current_value = $this->getCurrentValue($values, $this->single);
-    $current_language = \Drupal::languageManager()->getCurrentLanguage()->getId();
 
-    if (!is_string($current_value) || $current_language !== self::FR_LANG_ID) {
-      return $current_value ?? '';
+    if (!is_string($current_value)) {
+      return '';
     }
 
-    $fr_days = [];
-    $days = explode(' or ', $current_value);
+    $days = array_map(
+      static fn (string $day) => Days::tryFrom($day)?->label()->render() ?? $day,
+      explode(FillStatsInterface::DAYS_SEPARATOR, $current_value),
+    );
 
-    foreach ($days as $day) {
-      $fr_days[] = Days::from($day)->capitalizeFrenchLabel();
-    }
-
-    return implode(' ou ', array_filter($fr_days));
+    return implode(' ' . $this->t('or')->render() . ' ', $days);
   }
 
 }

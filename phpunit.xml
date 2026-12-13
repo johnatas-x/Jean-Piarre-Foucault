@@ -11,7 +11,7 @@
          displayDetailsOnTestsThatTriggerWarnings="true"
          displayDetailsOnTestsThatTriggerDeprecations="true"
          cacheResult="false"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.4/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
          cacheDirectory=".phpunit.cache">
   <php>
     <ini name="error_reporting" value="32767" />
@@ -57,11 +57,10 @@
     Coverage source configuration.
     Exclusions rationale:
     - tests/: Test files should not be counted in coverage
-    - *HelpHooks.php: Only display help text on admin pages, no testable logic
     - *Interface.php: Interfaces contain no executable code
     - *Controller.php: Covered by Functional tests, not Unit
     - *.deploy.php: Deploy hooks with no business logic, covered by Kernel tests
-    - */Plugin/*: Plugins use parent:: or static calls (View::load, Paragraph::load)
+    - */Plugin/*: Plugins use parent:: or static calls (e.g. View::load)
       that cannot be mocked in Unit tests. They have "Testable" Unit tests that
       validate business logic, and are covered by Kernel tests for real execution.
   -->

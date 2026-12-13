@@ -11,7 +11,9 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Render\BubbleableMetadata;
+use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_tokens\Hook\JpfTokensHooks;
+use Drupal\Tests\jpf_utils\Unit\UltimateCronConstantsTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -23,6 +25,8 @@ use PHPUnit\Framework\Attributes\TestDox;
 #[TestDox('Tokens: JpfTokensHooks unit')]
 final class JpfTokensHooksTest extends UnitTestCase {
 
+  use UltimateCronConstantsTrait;
+
   private JpfTokensHooks $hooks;
 
   /**
@@ -31,13 +35,7 @@ final class JpfTokensHooksTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    if (!defined('ULTIMATE_CRON_LOG_TYPE_NORMAL')) {
-      define('ULTIMATE_CRON_LOG_TYPE_NORMAL', 0);
-    }
-
-    if (!defined('ULTIMATE_CRON_LOG_TYPE_ALL')) {
-      define('ULTIMATE_CRON_LOG_TYPE_ALL', -1);
-    }
+    self::defineUltimateCronConstants();
 
     $date_formatter = $this->createMock(DateFormatterInterface::class);
     $date_formatter->method('format')->willReturn('6 novembre 2019');
@@ -99,7 +97,7 @@ final class JpfTokensHooksTest extends UnitTestCase {
       new BubbleableMetadata(),
     );
 
-    $this->assertSame('v5', $result['[versions:current_version]']);
+    $this->assertSame(Versions::currentVersion()?->value, $result['[versions:current_version]']);
   }
 
   #[Test]
@@ -145,12 +143,14 @@ final class JpfTokensHooksTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('tokens() sets custom_tokens cache tag on BubbleableMetadata')]
-  public function tokensSetsCustomTokensCacheTag(): void {
-    $metadata = $this->createMock(BubbleableMetadata::class);
-    $metadata->expects($this->once())->method('setCacheTags')->with(['custom_tokens']);
+  #[TestDox('tokens() adds custom_tokens cache tag to BubbleableMetadata, keeping existing tags')]
+  public function tokensAddsCustomTokensCacheTag(): void {
+    $metadata = new BubbleableMetadata();
+    $metadata->addCacheTags(['existing_tag']);
 
     $this->hooks->tokens('versions', [], [], [], $metadata);
+
+    $this->assertSame(['existing_tag', 'custom_tokens'], $metadata->getCacheTags());
   }
 
 }

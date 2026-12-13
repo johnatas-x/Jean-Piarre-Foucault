@@ -286,7 +286,9 @@ $databases = [];
  *   $settings['hash_salt'] = file_get_contents('/home/example/salt.txt');
  * @endcode
  */
-$settings['hash_salt'] = '5Mxxx8MLnCfTizYWbA42oq7OaQfAI0JaKWMdi8fIuBROZQbkNXWSJmvDCA4q0vITP7WHnDd9uA';
+// Generated per environment by a DDEV post-start hook (not versioned).
+$hash_salt_file = $app_root . '/../.hash_salt';
+$settings['hash_salt'] = is_file($hash_salt_file) ? trim((string) file_get_contents($hash_salt_file)) : '';
 
 /**
  * Deployment identifier.
@@ -877,7 +879,6 @@ $settings['migrate_node_migrate_type_classic'] = FALSE;
  * Drupal configurations.
  */
 $settings['config_sync_directory'] = '../config/sync';
-$config['config_split.config_split.dev']['status'] = FALSE;
 
 /**
  * Databases
@@ -899,7 +900,7 @@ $settings['file_public_path'] = 'sites/default/files';
 /**
  * Valkey
  */
-if (getenv('VALKEY_HOST')) {
+if (getenv('VALKEY_HOST') && !\Drupal\Core\Installer\InstallerKernel::installationAttempted() && extension_loaded('redis') && class_exists('Drupal\redis\ClientFactory')) {
   // Set Redis as the default backend for any cache bin not otherwise specified.
   $settings['cache']['default'] = 'cache.backend.redis';
   $settings['redis.connection']['host'] = getenv('VALKEY_HOST');

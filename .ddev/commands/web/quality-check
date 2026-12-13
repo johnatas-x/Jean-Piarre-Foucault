@@ -1,9 +1,12 @@
 #!/usr/bin/env bash
 
-## Description: Run GrumPHP to check quality on Git diff
+## Description: Run GrumPHP to check quality on Git changes (staged, unstaged and untracked files)
 ## Usage: quality-check
 ## Example: ddev quality-check
 
 cd "$DDEV_APPROOT" || exit
 
-git -c diff.mnemonicprefix=false -c diff.noprefix=false diff --raw -r -p -m -M --full-index --no-color | php ./vendor/bin/grumphp git:pre-commit
+{
+  git diff HEAD --name-only --diff-filter=ACMR
+  git ls-files --others --exclude-standard
+} | sort -u | php ./vendor/bin/grumphp git:pre-commit --no-interaction --no-ansi

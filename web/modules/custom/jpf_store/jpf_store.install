@@ -8,7 +8,6 @@
 declare(strict_types=1);
 
 use Drupal\jpf_store\Enum\Versions;
-use Drupal\jpf_store\Services\Database;
 use Drupal\jpf_store\Services\Schema;
 use Drupal\jpf_store\Services\SchemaInterface;
 
@@ -51,11 +50,4 @@ function jpf_store_install(): void {
       ])
       ->execute();
   }
-}
-
-/**
- * Implements hook_uninstall().
- */
-function jpf_store_uninstall(): void {
-  \Drupal::service(Database::class)->deleteTable(SchemaInterface::LOTTO_DRAWS_TABLE);
 }

@@ -20,7 +20,10 @@ use PHPUnit\Framework\Attributes\TestDox;
 final class DaysTest extends UnitTestCase {
 
   /**
+   * Data provider for fromMethodUppercaseDayCode() tests.
+   *
    * @return array<string, array{string, Days|null}>
+   *   The test cases.
    */
   public static function fromMethodUppercaseDayCodeProvider(): array {
     return [
@@ -35,7 +38,10 @@ final class DaysTest extends UnitTestCase {
   }
 
   /**
+   * Data provider for fromMethodUppercaseFrenchLabel() tests.
+   *
    * @return array<string, array{string, Days|null}>
+   *   The test cases.
    */
   public static function fromMethodUppercaseFrenchLabelProvider(): array {
     return [
@@ -126,8 +132,16 @@ final class DaysTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('array() returns a name => value map for all days')]
-  public function arrayReturnsNameValueMap(): void {
+  #[TestDox('label() returns the untranslated English day name')]
+  public function labelReturnsEnglishDayName(): void {
+    foreach (Days::cases() as $day) {
+      $this->assertSame($day->name, $day->label()->getUntranslatedString(), "$day->name label.");
+    }
+  }
+
+  #[Test]
+  #[TestDox('array() returns a value => name map for all days')]
+  public function arrayReturnsValueNameMap(): void {
     $map = Days::array();
 
     $this->assertCount(7, $map);

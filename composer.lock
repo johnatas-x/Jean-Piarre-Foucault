@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c52510c0e0ced5b2aa98c1935f290ac0",
+    "content-hash": "2657d9afab4d09e36313fcf40212f669",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -1938,34 +1938,32 @@
         },
         {
             "name": "drupal/potx",
-            "version": "1.1.0",
+            "version": "3.0.0-alpha1",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/potx.git",
-                "reference": "8.x-1.1"
+                "reference": "3.0.0-alpha1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/potx-8.x-1.1.zip",
-                "reference": "8.x-1.1",
-                "shasum": "59657c40cb0427edd6644b301441625cc5a57e35"
+                "url": "https://ftp.drupal.org/files/projects/potx-3.0.0-alpha1.zip",
+                "reference": "3.0.0-alpha1",
+                "shasum": "2a9f87db19af019411b59fa74139bc38b3ec0f5f"
             },
             "require": {
-                "drupal/core": "^8 || ^9 || ^10 || ^11"
+                "drupal/core": "^10 || ^11 || ^12"
+            },
+            "conflict": {
+                "drush/drush": "<13"
             },
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "8.x-1.1",
-                    "datestamp": "1720516288",
+                    "version": "3.0.0-alpha1",
+                    "datestamp": "1791961197",
                     "security-coverage": {
-                        "status": "covered",
-                        "message": "Covered by Drupal's security advisory policy"
-                    }
-                },
-                "drush": {
-                    "services": {
-                        "drush.services.yml": "^9"
+                        "status": "not-covered",
+                        "message": "Alpha releases are not covered by Drupal security advisories."
                     }
                 }
             },
@@ -1996,7 +1994,7 @@
             "support": {
                 "source": "https://git.drupalcode.org/project/potx"
             },
-            "published-time": "2024-07-09T09:11:21+00:00"
+            "published-time": "2026-10-14T06:59:32+00:00"
         },
         {
             "name": "drupal/redis",
@@ -18188,6 +18186,7 @@
     ],
     "minimum-stability": "dev",
     "stability-flags": {
+        "drupal/potx": 15,
         "drupal/redis": 10,
         "drupal/ultimate_cron": 10
     },

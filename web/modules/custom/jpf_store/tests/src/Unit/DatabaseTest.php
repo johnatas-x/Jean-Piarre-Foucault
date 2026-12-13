@@ -9,7 +9,6 @@ use Drupal\Core\Database\Query\Insert;
 use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\Core\Database\Query\Update;
 use Drupal\Core\Database\StatementInterface;
-use Drupal\Core\Extension\ModuleHandlerInterface;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\CsvHelperInterface;
 use Drupal\jpf_store\Services\Database;
@@ -19,16 +18,16 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\MockObject\MockObject;
 
 #[CoversClass(Database::class)]
 #[Group('Custom')]
 #[TestDox('Store: Database service unit')]
 final class DatabaseTest extends UnitTestCase {
 
-  private Connection $connection;
-  private CsvHelperInterface $csvHelper;
-  private SchemaInterface $schema;
-  private ModuleHandlerInterface $moduleHandler;
+  private Connection&MockObject $connection;
+  private CsvHelperInterface&MockObject $csvHelper;
+  private SchemaInterface&MockObject $schema;
   private Database $service;
 
   /**
@@ -40,56 +39,32 @@ final class DatabaseTest extends UnitTestCase {
     $this->connection = $this->createMock(Connection::class);
     $this->csvHelper = $this->createMock(CsvHelperInterface::class);
     $this->schema = $this->createMock(SchemaInterface::class);
-    $this->moduleHandler = $this->createMock(ModuleHandlerInterface::class);
 
     $this->service = new Database(
       $this->csvHelper,
       $this->connection,
       $this->schema,
-      $this->moduleHandler,
     );
   }
 
   /**
-   * Builds a stubbed SelectInterface where all chain methods return $this and execute() returns null.
-   */
-  private function buildSelectStub(): SelectInterface {
-    $select = $this->createMock(SelectInterface::class);
-    $select->method('fields')->willReturnSelf();
-    $select->method('condition')->willReturnSelf();
-    $select->method('orderBy')->willReturnSelf();
-    $select->method('range')->willReturnSelf();
-    $select->method('execute')->willReturn(NULL);
-    return $select;
-  }
-
-  /**
-   * Builds a SelectInterface stub that returns $fetchResult from execute()->fetchAssoc().
+   * Builds a fluent select query stub.
    *
+   * @param string|null $fetchMethod
+   *   The statement fetch method, NULL to make execute() return NULL.
    * @param mixed $fetchResult
-   *   The value to return from fetchAssoc().
-   */
-  private function buildSelectStubWithFetchAssoc(mixed $fetchResult): SelectInterface {
-    $statement = $this->createMock(StatementInterface::class);
-    $statement->method('fetchAssoc')->willReturn($fetchResult);
-
-    $select = $this->createMock(SelectInterface::class);
-    $select->method('fields')->willReturnSelf();
-    $select->method('orderBy')->willReturnSelf();
-    $select->method('range')->willReturnSelf();
-    $select->method('execute')->willReturn($statement);
-    return $select;
-  }
-
-  /**
-   * Builds a SelectInterface stub that returns $fetchResult from execute()->fetchField().
+   *   The value returned by the fetch method.
    *
-   * @param mixed $fetchResult
-   *   The value to return from fetchField().
+   * @return \Drupal\Core\Database\Query\SelectInterface&\PHPUnit\Framework\MockObject\MockObject
+   *   The select stub.
    */
-  private function buildSelectStubWithFetchField(mixed $fetchResult): SelectInterface {
-    $statement = $this->createMock(StatementInterface::class);
-    $statement->method('fetchField')->willReturn($fetchResult);
+  private function buildSelectStub(?string $fetchMethod = NULL, mixed $fetchResult = NULL): SelectInterface&MockObject {
+    $statement = NULL;
+
+    if ($fetchMethod !== NULL) {
+      $statement = $this->createMock(StatementInterface::class);
+      $statement->method($fetchMethod)->willReturn($fetchResult);
+    }
 
     $select = $this->createMock(SelectInterface::class);
     $select->method('fields')->willReturnSelf();
@@ -97,7 +72,24 @@ final class DatabaseTest extends UnitTestCase {
     $select->method('orderBy')->willReturnSelf();
     $select->method('range')->willReturnSelf();
     $select->method('execute')->willReturn($statement);
+
     return $select;
+  }
+
+  /**
+   * Builds a fluent update query stub.
+   *
+   * @return \Drupal\Core\Database\Query\Update&\PHPUnit\Framework\MockObject\MockObject
+   *   The update stub.
+   */
+  private function buildUpdateStub(): Update&MockObject {
+    $update = $this->createMock(Update::class);
+    $update->method('expression')->willReturnSelf();
+    $update->method('fields')->willReturnSelf();
+    $update->method('condition')->willReturnSelf();
+    $update->method('isNull')->willReturnSelf();
+
+    return $update;
   }
 
   #[Test]
@@ -109,9 +101,7 @@ final class DatabaseTest extends UnitTestCase {
       ->with(SchemaInterface::LOTTO_DRAWS_TABLE, SchemaInterface::LOTTO_TABLE_ALIAS)
       ->willReturn($select);
 
-    $result = $this->service->selectLotto();
-
-    $this->assertSame($select, $result);
+    $this->assertSame($select, $this->service->selectLotto());
   }
 
   #[Test]
@@ -125,24 +115,38 @@ final class DatabaseTest extends UnitTestCase {
   #[Test]
   #[TestDox('getLastRecord() returns false when fetchAssoc() returns false')]
   public function getLastRecordReturnsFalseWhenFetchAssocReturnsFalse(): void {
-    $this->connection->method('select')->willReturn($this->buildSelectStubWithFetchAssoc(FALSE));
+    $this->connection->method('select')->willReturn($this->buildSelectStub('fetchAssoc', FALSE));
 
     $this->assertFalse($this->service->getLastRecord());
   }
 
   #[Test]
-  #[TestDox('getLastRecord() returns validated array when fetchAssoc() returns a valid record')]
-  public function getLastRecordReturnsValidatedArrayForValidRecord(): void {
-    $record = ['id' => '42', 'version' => 'v5'];
-    $this->connection->method('select')->willReturn($this->buildSelectStubWithFetchAssoc($record));
+  #[TestDox('getLastRecord() without version returns the last record of all versions')]
+  public function getLastRecordWithoutVersionHasNoVersionCondition(): void {
+    $record = ['id' => '42', 'version' => 'v5', 'ball_6' => NULL];
+    $select = $this->buildSelectStub('fetchAssoc', $record);
+    $select->expects($this->never())->method('condition');
+    $select->expects($this->once())->method('orderBy')->with('id', 'DESC')->willReturnSelf();
+    $this->connection->method('select')->willReturn($select);
 
     $this->assertSame($record, $this->service->getLastRecord());
   }
 
   #[Test]
+  #[TestDox('getLastRecord() with version restricts the query to that version')]
+  public function getLastRecordWithVersionAddsVersionCondition(): void {
+    $record = ['id' => '7', 'version' => 'v2'];
+    $select = $this->buildSelectStub('fetchAssoc', $record);
+    $select->expects($this->once())->method('condition')->with('version', 'v2')->willReturnSelf();
+    $this->connection->method('select')->willReturn($select);
+
+    $this->assertSame($record, $this->service->getLastRecord(Versions::Second));
+  }
+
+  #[Test]
   #[TestDox('getLastRecord() throws UnexpectedValueException when record has non-string key')]
   public function getLastRecordThrowsOnNonStringKey(): void {
-    $this->connection->method('select')->willReturn($this->buildSelectStubWithFetchAssoc([0 => 'value']));
+    $this->connection->method('select')->willReturn($this->buildSelectStub('fetchAssoc', [0 => 'value']));
 
     $this->expectException(\UnexpectedValueException::class);
     $this->service->getLastRecord();
@@ -159,31 +163,9 @@ final class DatabaseTest extends UnitTestCase {
   #[Test]
   #[TestDox('getLastRecordId() returns int when fetchField() returns a numeric string')]
   public function getLastRecordIdReturnsIntForNumericResult(): void {
-    $this->connection->method('select')->willReturn($this->buildSelectStubWithFetchField('42'));
+    $this->connection->method('select')->willReturn($this->buildSelectStub('fetchField', '42'));
 
     $this->assertSame(42, $this->service->getLastRecordId());
-  }
-
-  #[Test]
-  #[TestDox('deleteTable() does not drop when table does not exist')]
-  public function deleteTableDoesNotDropWhenTableDoesNotExist(): void {
-    $db_schema = $this->createMock(\Drupal\Core\Database\Schema::class);
-    $db_schema->method('tableExists')->willReturn(FALSE);
-    $db_schema->expects($this->never())->method('dropTable');
-    $this->connection->method('schema')->willReturn($db_schema);
-
-    $this->service->deleteTable('some_table');
-  }
-
-  #[Test]
-  #[TestDox('deleteTable() calls dropTable when table exists')]
-  public function deleteTableCallsDropTableWhenTableExists(): void {
-    $db_schema = $this->createMock(\Drupal\Core\Database\Schema::class);
-    $db_schema->method('tableExists')->willReturn(TRUE);
-    $db_schema->expects($this->once())->method('dropTable')->with('some_table');
-    $this->connection->method('schema')->willReturn($db_schema);
-
-    $this->service->deleteTable('some_table');
   }
 
   #[Test]
@@ -197,63 +179,31 @@ final class DatabaseTest extends UnitTestCase {
   #[Test]
   #[TestDox('getCountRecords() returns correct int when fetchField() returns numeric string')]
   public function getCountRecordsReturnsCorrectIntForNumericResult(): void {
-    $this->connection->method('select')->willReturn($this->buildSelectStubWithFetchField('150'));
+    $select = $this->buildSelectStub('fetchField', '150');
+    $select->expects($this->once())->method('condition')->with('version', 'v5')->willReturnSelf();
+    $this->connection->method('select')->with(SchemaInterface::LOTTO_VERSIONS)->willReturn($select);
 
     $this->assertSame(150, $this->service->getCountRecords(Versions::Fifth));
   }
 
   #[Test]
-  #[TestDox('updateDrawsCount() calls update with draws_count = existing + new_records')]
-  public function updateDrawsCountCallsUpdateWithSummedCount(): void {
-    $existing = 100;
-    $new = 5;
-
-    $select = $this->buildSelectStubWithFetchField((string) $existing);
-
-    $update = $this->createMock(Update::class);
-    $update->method('condition')->willReturnSelf();
+  #[TestDox('updateDrawsCount() increments draws_count in SQL for the given version')]
+  public function updateDrawsCountIncrementsDrawsCountInSql(): void {
+    $update = $this->buildUpdateStub();
     $update->expects($this->once())
-      ->method('fields')
-      ->with(['draws_count' => $existing + $new])
+      ->method('expression')
+      ->with('draws_count', 'COALESCE(draws_count, 0) + :new_records', [':new_records' => 5])
       ->willReturnSelf();
-    $update->method('execute')->willReturn(NULL);
+    $update->expects($this->once())->method('condition')->with('version', 'v5')->willReturnSelf();
+    $update->expects($this->once())->method('execute');
 
-    $this->connection->method('select')->willReturn($select);
-    $this->connection->method('update')->with(SchemaInterface::LOTTO_VERSIONS)->willReturn($update);
+    $this->connection->expects($this->never())->method('select');
+    $this->connection->expects($this->once())
+      ->method('update')
+      ->with(SchemaInterface::LOTTO_VERSIONS)
+      ->willReturn($update);
 
-    $this->service->updateDrawsCount(Versions::Fifth, $new);
-  }
-
-  #[Test]
-  #[TestDox('archivePrediction() returns early when record_id is null')]
-  public function archivePredictionReturnsEarlyWhenRecordIdIsNull(): void {
-    $this->moduleHandler->expects($this->never())->method('moduleExists');
-    $this->connection->expects($this->never())->method('update');
-
-    $this->service->archivePrediction(NULL);
-  }
-
-  #[Test]
-  #[TestDox('archivePrediction() returns early when jpf_algo module is not enabled')]
-  public function archivePredictionReturnsEarlyWhenModuleNotEnabled(): void {
-    $this->moduleHandler->method('moduleExists')->with('jpf_algo')->willReturn(FALSE);
-    $this->connection->expects($this->never())->method('update');
-
-    $this->service->archivePrediction('42');
-  }
-
-  #[Test]
-  #[TestDox('archivePrediction() calls update when record_id is set and module is enabled')]
-  public function archivePredictionCallsUpdateWhenModuleIsEnabled(): void {
-    $this->moduleHandler->method('moduleExists')->with('jpf_algo')->willReturn(TRUE);
-
-    $update = $this->createMock(Update::class);
-    $update->method('isNull')->willReturnSelf();
-    $update->method('fields')->willReturnSelf();
-    $update->method('execute')->willReturn(NULL);
-    $this->connection->expects($this->once())->method('update')->willReturn($update);
-
-    $this->service->archivePrediction('42');
+    $this->service->updateDrawsCount(Versions::Fifth, 5);
   }
 
   #[Test]
@@ -263,44 +213,64 @@ final class DatabaseTest extends UnitTestCase {
     $this->csvHelper->method('arrayFilter')->willReturn([]);
     $this->connection->method('select')->willReturn($this->buildSelectStub());
     $this->connection->expects($this->never())->method('insert');
+    $this->connection->expects($this->never())->method('update');
 
     $this->service->importCsvFile(Versions::Fifth);
   }
 
   #[Test]
-  #[TestDox('importCsvFile() inserts records and calls updateDrawsCount and archivePrediction')]
-  public function importCsvFileInsertsRecordsAndCallsUpdateAndArchive(): void {
-    $record = ['version' => 'v5', 'year' => '2023', 'month' => '11', 'day' => '04'];
+  #[TestDox('importCsvFile() inserts new records of the version and updates draws count')]
+  public function importCsvFileInsertsRecordsAndUpdatesDrawsCount(): void {
+    $csv_data = [['date_de_tirage' => '04/11/2023']];
+    $last_record = ['id' => '42', 'version' => 'v5'];
+    $records = [
+      202311041 => ['version' => 'v5', 'year' => 2023],
+      202311061 => ['version' => 'v5', 'year' => 2023],
+    ];
 
-    $this->csvHelper->method('csvToArray')->willReturn([$record]);
-    $this->csvHelper->method('arrayFilter')->willReturn([1699056000 => $record]);
+    $this->csvHelper->expects($this->once())
+      ->method('csvToArray')
+      ->with(Versions::Fifth->filePath())
+      ->willReturn($csv_data);
+    $this->csvHelper->expects($this->once())
+      ->method('arrayFilter')
+      ->with($csv_data, Versions::Fifth, $last_record)
+      ->willReturn($records);
     $this->schema->method('lottoDrawsFields')->willReturn(['id' => [], 'version' => [], 'year' => []]);
-    $this->moduleHandler->method('moduleExists')->willReturn(FALSE);
 
-    // select #1 → getLastRecord() (returns null via execute()->null-safe)
-    // select #2 → getCountRecords() inside updateDrawsCount()
-    $this->connection->method('select')->willReturnOnConsecutiveCalls(
-      $this->buildSelectStub(),
-      $this->buildSelectStubWithFetchField('10'),
-    );
+    // Last record is searched in the imported version only.
+    $select = $this->buildSelectStub('fetchAssoc', $last_record);
+    $select->expects($this->once())->method('condition')->with('version', 'v5')->willReturnSelf();
+    $this->connection->method('select')->willReturn($select);
 
+    $values = [];
     $insert = $this->createMock(Insert::class);
-    $insert->method('fields')->willReturnSelf();
-    $insert->method('values')->willReturnSelf();
-    $insert->method('execute')->willReturn(NULL);
+    $insert->expects($this->once())->method('fields')->with(['version', 'year'])->willReturnSelf();
+    $insert->expects($this->exactly(2))
+      ->method('values')
+      ->willReturnCallback(static function (array $record) use (&$values, $insert): Insert {
+        $values[] = $record;
+
+        return $insert;
+      });
+    $insert->expects($this->once())->method('execute');
     $this->connection->expects($this->once())->method('insert')
       ->with(SchemaInterface::LOTTO_DRAWS_TABLE)
       ->willReturn($insert);
 
-    $update = $this->createMock(Update::class);
-    $update->method('fields')->willReturnSelf();
-    $update->method('condition')->willReturnSelf();
-    $update->method('execute')->willReturn(NULL);
-    $this->connection->expects($this->once())->method('update')
+    $versions_update = $this->buildUpdateStub();
+    $versions_update->expects($this->once())
+      ->method('expression')
+      ->with('draws_count', $this->anything(), [':new_records' => 2])
+      ->willReturnSelf();
+    $this->connection->expects($this->once())
+      ->method('update')
       ->with(SchemaInterface::LOTTO_VERSIONS)
-      ->willReturn($update);
+      ->willReturn($versions_update);
 
     $this->service->importCsvFile(Versions::Fifth);
+
+    $this->assertSame(array_values($records), $values);
   }
 
 }

@@ -9,7 +9,7 @@ use Drupal\Core\Entity\EntityTypeInterface;
 use Drupal\Core\Entity\Sql\SqlContentEntityStorage;
 use Drupal\Core\Field\BaseFieldDefinition;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\jpf_utils\Entity\BallEntityBase;
+use Drupal\jpf_store\Entity\BallEntityBase;
 
 /**
  * Prediction entity declaration.
@@ -21,15 +21,6 @@ use Drupal\jpf_utils\Entity\BallEntityBase;
   label_plural: new TranslatableMarkup('predictions'),
   entity_keys: [
     'id' => 'id',
-    'draw_id' => 'draw_id',
-    'version' => 'version',
-    'ball_1' => 'ball_1',
-    'ball_2' => 'ball_2',
-    'ball_3' => 'ball_3',
-    'ball_4' => 'ball_4',
-    'ball_5' => 'ball_5',
-    'ball_6' => 'ball_6',
-    'ball_0' => 'ball_0',
   ],
   handlers: [
     'storage' => SqlContentEntityStorage::class,
@@ -50,7 +41,7 @@ class Prediction extends BallEntityBase {
     $fields = parent::baseFieldDefinitions($entity_type);
 
     $fields['draw_id'] = BaseFieldDefinition::create('integer')
-      ->setLabel(t('Draw ID'))
+      ->setLabel(new TranslatableMarkup('Draw ID'))
       ->setRequired(TRUE);
 
     return $fields;

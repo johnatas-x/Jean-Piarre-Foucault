@@ -33,6 +33,11 @@ readonly class FillStats implements FillStatsInterface {
   private const bool BEST_FRIEND = TRUE;
 
   /**
+   * Above this number of tied friends, no friend is stored.
+   */
+  private const int MAX_TIED_FRIENDS = 5;
+
+  /**
    * The FillStats constructor.
    *
    * @param \Drupal\Core\Database\Connection $databaseConnection
@@ -51,14 +56,19 @@ readonly class FillStats implements FillStatsInterface {
    */
   public function fillBallStats(Versions $version, string $type, int $ball): void {
     $total_count = $this->jpfDatabase->getCountRecords($version);
-
-    if ($total_count === 0) {
-      return;
-    }
-
     $table = $type === 'balls'
       ? SchemaInterface::LOTTO_STATS_BALLS_TABLE
       : SchemaInterface::LOTTO_STATS_LUCKY_TABLE;
+
+    if ($total_count === 0) {
+      // No draw: remove outdated stats.
+      $this->databaseConnection
+        ->delete($table)
+        ->condition('ball', $ball)
+        ->execute();
+
+      return;
+    }
 
     $count = $this->getCount($table, $ball, $version);
 
@@ -196,11 +206,11 @@ readonly class FillStats implements FillStatsInterface {
       array_keys($counts, max($counts), TRUE),
     ));
 
-    if (empty($days) || count($days) === count($counts)) {
+    if (empty($days) || count($days) === $this->getDrawDaysCount($version)) {
       return NULL;
     }
 
-    return implode(' or ', $days);
+    return implode(self::DAYS_SEPARATOR, $days);
   }
 
   /**
@@ -287,7 +297,11 @@ readonly class FillStats implements FillStatsInterface {
       return NULL;
     }
 
-    $counts = array_count_values(
+    // Balls never drawn with the current ball count as zero.
+    $counts = array_fill_keys(range(Balls::BALL_MIN, Balls::BALL_MAX), 0);
+    unset($counts[$ball]);
+
+    $drawn_friends = array_count_values(
       array_values(array_filter(
         array_merge(
           ...array_map(static fn ($friend) => (
@@ -300,6 +314,8 @@ readonly class FillStats implements FillStatsInterface {
       )),
     );
 
+    $counts = array_replace($counts, $drawn_friends);
+
     if (empty($counts)) {
       return NULL;
     }
@@ -309,13 +325,34 @@ readonly class FillStats implements FillStatsInterface {
       : min($counts);
     $needed_friends = array_keys($counts, $filter_value, TRUE);
 
-    if (count($needed_friends) >= $version->drawnBalls()) {
+    if (count($needed_friends) >= self::MAX_TIED_FRIENDS) {
       return NULL;
     }
 
     sort($needed_friends);
 
     return implode(', ', $needed_friends);
+  }
+
+  /**
+   * Number of distinct draw days for the given version.
+   *
+   * @param \Drupal\jpf_store\Enum\Versions $version
+   *   The current version.
+   *
+   * @return int
+   *   The number of draw days.
+   */
+  private function getDrawDaysCount(Versions $version): int {
+    $query = $this->jpfDatabase
+      ->selectLotto()
+      ->condition('version', $version->value);
+    $query->addExpression('COUNT(DISTINCT day_of_week)', 'days_count');
+    $count = $query->execute()?->fetchField();
+
+    return is_numeric($count)
+      ? (int) $count
+      : 0;
   }
 
   /**

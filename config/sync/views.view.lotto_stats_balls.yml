@@ -750,12 +750,13 @@ display:
       footer: {  }
       display_extenders: {  }
     cache_metadata:
-      max-age: -1
+      max-age: 86400
       contexts:
         - 'languages:language_interface'
         - url.query_args
         - user.roles
-      tags: {  }
+      tags:
+        - lotto_stats
   page:
     id: page
     display_title: Page
@@ -771,9 +772,10 @@ display:
         parent: system.admin_content
       use_admin_theme: true
     cache_metadata:
-      max-age: -1
+      max-age: 86400
       contexts:
         - 'languages:language_interface'
         - url.query_args
         - user.roles
-      tags: {  }
+      tags:
+        - lotto_stats

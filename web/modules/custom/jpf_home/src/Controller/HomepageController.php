@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Drupal\jpf_home\Controller;
 
 use Drupal\Core\Controller\ControllerBase;
-use Drupal\Core\DependencyInjection\AutowireTrait;
 use Drupal\jpf_home\Services\HomepageHelper;
 use Drupal\jpf_home\Services\HomepageHelperInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
@@ -16,10 +15,13 @@ use Symfony\Component\Routing\Attribute\Route;
  */
 class HomepageController extends ControllerBase {
 
-  use AutowireTrait;
+  /**
+   * Cache max-age in seconds.
+   */
+  private const int MAX_AGE = 3_600;
 
   /**
-   * HomepageController constructor.
+   * The HomepageController constructor.
    *
    * @param \Drupal\jpf_home\Services\HomepageHelperInterface $homepageHelper
    *   The homepage helper service.
@@ -44,7 +46,6 @@ class HomepageController extends ControllerBase {
   public function content(): array {
     return [
       '#theme' => 'homepage',
-      '#title' => $this->t('Jean-Piarre Foucault'),
       '#last_draw' => $this->homepageHelper->getLastData('draw'),
       '#last_predict' => $this->homepageHelper->getLastData('prediction', 'draw_id'),
       '#next_predict' => $this->homepageHelper->nextPrediction(),
@@ -57,6 +58,8 @@ class HomepageController extends ControllerBase {
         'tags' => [
           'homepage_data',
         ],
+        // Predictions are inserted by the Python app without invalidation.
+        'max-age' => self::MAX_AGE,
       ],
     ];
   }

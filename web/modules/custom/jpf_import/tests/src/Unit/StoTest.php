@@ -26,11 +26,13 @@ final class StoTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('buildDownloadUrl() includes the version letter identifier in the token')]
-  public function buildDownloadUrlIncludesVersionLetterInToken(): void {
-    $url = Sto::buildDownloadUrl(Versions::Fifth);
+  #[TestDox('buildDownloadUrl() ends the token with the version letter identifier followed by 6')]
+  public function buildDownloadUrlEndsTokenWithVersionLetter(): void {
+    foreach (Versions::cases() as $version) {
+      $url = Sto::buildDownloadUrl($version);
 
-    $this->assertStringContainsString(Versions::Fifth->letterIdentifier(), $url);
+      $this->assertStringEndsWith('-2c963f66af' . $version->letterIdentifier() . '6', $url, "$version->name token.");
+    }
   }
 
   #[Test]

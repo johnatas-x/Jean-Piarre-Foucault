@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_views\Plugin\views\field;
 
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\CacheableDependencyInterface;
+use Drupal\jpf_store\Services\SchemaInterface;
 use Drupal\views\Plugin\views\field\FieldPluginBase;
 use Drupal\views\Plugin\views\query\Sql;
 use Drupal\views\ResultRow;
@@ -11,7 +14,7 @@ use Drupal\views\ResultRow;
 /**
  * Base plugin for custom views fields.
  */
-abstract class CustomFieldBase extends FieldPluginBase {
+abstract class CustomFieldBase extends FieldPluginBase implements CacheableDependencyInterface {
 
   /**
    * Field DB name.
@@ -26,7 +29,7 @@ abstract class CustomFieldBase extends FieldPluginBase {
   protected readonly string $single;
 
   /**
-   * Constructs a CustomFieldBase object.
+   * The CustomFieldBase constructor.
    *
    * @param array<mixed> $configuration
    *   A configuration array containing information about the plugin instance.
@@ -52,9 +55,30 @@ abstract class CustomFieldBase extends FieldPluginBase {
     $this->ensureMyTable();
     $this->field_alias = $this->query->addField($this->tableAlias, $this->single);
 
-    foreach (static::QUERY_DB_FIELDS as $field) {
+    foreach (array_diff(static::QUERY_DB_FIELDS, [$this->single]) as $field) {
       $this->query->addField($this->tableAlias, $field);
     }
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheContexts(): array {
+    return [];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheTags(): array {
+    return [SchemaInterface::LOTTO_STATS_CACHE_TAG];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  public function getCacheMaxAge(): int {
+    return Cache::PERMANENT;
   }
 
   /**

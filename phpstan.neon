@@ -13,3 +13,7 @@ services:
     class: App\PHPStan\DrupalMemberUsageProvider
     tags:
       - shipmonk.deadCode.memberUsageProvider
+  -
+    class: App\PHPStan\ForbidMagicEntityPropertyRule
+    tags:
+      - phpstan.rules.rule

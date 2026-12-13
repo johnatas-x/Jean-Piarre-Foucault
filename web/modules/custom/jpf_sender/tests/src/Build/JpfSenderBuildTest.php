@@ -22,10 +22,8 @@ final class JpfSenderBuildTest extends JpfBuildTestBase {
     $info = $this->parseYaml('jpf_sender.info.yml');
 
     $this->assertSame('JPF : Sender', $info['name'] ?? NULL);
-    $this->assertSame('module', $info['type'] ?? NULL);
-    $this->assertSame('^11', $info['core_version_requirement'] ?? NULL);
-    $this->assertSame('Custom', $info['package'] ?? NULL);
-    $this->assertContains('jpf_algo:jpf_algo', $info['dependencies'] ?? []);
+    $this->assertCommonModuleInfo($info);
+    $this->assertSame(['jpf_algo:jpf_algo'], $info['dependencies'] ?? NULL);
   }
 
   #[Test]
@@ -33,8 +31,7 @@ final class JpfSenderBuildTest extends JpfBuildTestBase {
   public function servicesDefinition(): void {
     $services = $this->parseYaml('jpf_sender.services.yml');
 
-    $this->assertArrayHasKey('parameters', $services);
-    $this->assertTrue($services['parameters']['jpf_sender.skip_procedural_hook_scan'] ?? NULL);
+    $this->assertCommonServices($services);
   }
 
 }

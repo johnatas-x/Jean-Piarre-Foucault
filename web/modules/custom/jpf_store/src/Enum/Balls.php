@@ -139,6 +139,26 @@ enum Balls: string {
   }
 
   /**
+   * Get all possible numbers for classic balls.
+   *
+   * @return list<int>
+   *   The numbers.
+   */
+  public static function classicNumbers(): array {
+    return range(self::BALL_MIN, self::BALL_MAX);
+  }
+
+  /**
+   * Get all possible numbers for lucky balls.
+   *
+   * @return list<int>
+   *   The numbers.
+   */
+  public static function luckyNumbers(): array {
+    return range(self::LUCKY_MIN, self::LUCKY_MAX);
+  }
+
+  /**
    * Get DB column name for each classic ball.
    *
    * @return array<string>
