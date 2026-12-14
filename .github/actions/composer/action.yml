@@ -23,7 +23,7 @@ runs:
       shell: bash
 
     - name: Cache dependencies
-      uses: actions/cache@v6
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
       with:
         path: ${{ steps.composer-cache.outputs.dir }}
         key: composer-${{ runner.os }}-${{ inputs.php-version }}-${{ hashFiles('composer.lock') }}
@@ -33,7 +33,7 @@ runs:
           composer-
 
     - name: Install dependencies
-      uses: nick-fields/retry@v4
+      uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4
       with:
         timeout_minutes: 5
         max_attempts: 5
