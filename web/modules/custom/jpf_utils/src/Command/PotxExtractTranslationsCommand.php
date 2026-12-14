@@ -74,8 +74,6 @@ class PotxExtractTranslationsCommand extends Command {
    *   The language manager.
    * @param \Drupal\potx\Potx $potx
    *   The translation template extractor.
-   *
-   * @mago-expect lint:excessive-parameter-list
    */
   public function __construct(
     #[Autowire(service: 'extension.list.module')]
