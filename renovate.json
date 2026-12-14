@@ -98,6 +98,14 @@
       ]
     },
     {
+      "description": "MariaDB: DDEV (.ddev/config.yaml) + CI (service image). Draft until DDEV supports the new version (keep ISO).",
+      "groupName": "MariaDB",
+      "matchDepNames": [
+        "mariadb"
+      ],
+      "draftPR": true
+    },
+    {
       "groupName": "Angry bearded",
       "matchPackageNames": [
         "johnatas-x/angry-bearded"
@@ -161,6 +169,17 @@
       "depNameTemplate": "python",
       "datasourceTemplate": "docker",
       "versioningTemplate": "regex:^(?<major>\\d+)\\.(?<minor>\\d+)-alpine$"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^\\.ddev/config\\.yaml$/"
+      ],
+      "matchStrings": [
+        "(?:^|\\n)database:\\s*\\n\\s+type:\\s*mariadb\\s*\\n\\s+version:\\s*\"(?<currentValue>\\d+\\.\\d+)\""
+      ],
+      "depNameTemplate": "mariadb",
+      "datasourceTemplate": "docker"
     }
   ]
 }
