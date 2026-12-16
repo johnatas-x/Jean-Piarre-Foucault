@@ -25,10 +25,10 @@
         "cweagans/composer-patches": "^2.0",
         "drupal/admin_toolbar": "^3.8",
         "drupal/charts": "^5.2",
-        "drupal/core-composer-scaffold": "~11.4.0",
-        "drupal/core-project-message": "~11.4.0",
-        "drupal/core-recommended": "~11.4.0",
-        "drupal/core-vendor-hardening": "~11.4.0",
+        "drupal/core-composer-scaffold": "~11.5.0",
+        "drupal/core-project-message": "~11.5.0",
+        "drupal/core-recommended": "~11.5.0",
+        "drupal/core-vendor-hardening": "~11.5.0",
         "drupal/drush_batch_bar": "^1.1",
         "drupal/gin": "^5.0",
         "drupal/gin_toolbar": "^3.0",
@@ -45,7 +45,7 @@
     },
     "require-dev": {
         "drupal/coder": "9.0.1 as 8.3.31",
-        "drupal/core-dev": "~11.4.0",
+        "drupal/core-dev": "~11.5.0",
         "johnatas-x/angry-bearded": "3.17.1",
         "phpunit/phpunit": "~11.5.0"
     },
