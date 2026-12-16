@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "a93f4334bf59f4f0fb95c699d8d30601",
+    "content-hash": "300b296f33ba5ee8b0def64b649ad1ab",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -11216,16 +11216,16 @@
         },
         {
             "name": "johnatas-x/angry-bearded",
-            "version": "3.17.0",
+            "version": "3.17.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/johnatas-x/angry-bearded.git",
-                "reference": "3f8a4e4558ab4c008311dcf899d9bf3f4a41332f"
+                "reference": "36fa5b76f136cc8af94bae3c795811b9bd4338a1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/johnatas-x/angry-bearded/zipball/3f8a4e4558ab4c008311dcf899d9bf3f4a41332f",
-                "reference": "3f8a4e4558ab4c008311dcf899d9bf3f4a41332f",
+                "url": "https://api.github.com/repos/johnatas-x/angry-bearded/zipball/36fa5b76f136cc8af94bae3c795811b9bd4338a1",
+                "reference": "36fa5b76f136cc8af94bae3c795811b9bd4338a1",
                 "shasum": ""
             },
             "require": {
@@ -11305,8 +11305,8 @@
                 "issues": "https://github.com/johnatas-x/angry-bearded/issues",
                 "source": "https://github.com/johnatas-x/angry-bearded"
             },
-            "time": "2026-12-14T08:15:38+00:00",
-            "published-time": "2026-12-14T08:19:21+00:00"
+            "time": "2026-12-14T13:33:28+00:00",
+            "published-time": "2026-12-14T13:37:33+00:00"
         },
         {
             "name": "johnatas-x/grumphp-phpa",
