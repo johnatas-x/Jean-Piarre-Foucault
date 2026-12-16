@@ -29,7 +29,7 @@
         "drupal/core-project-message": "~11.4.0",
         "drupal/core-recommended": "~11.4.0",
         "drupal/core-vendor-hardening": "~11.4.0",
-        "drupal/drush_batch_bar": "^1.0",
+        "drupal/drush_batch_bar": "^1.1",
         "drupal/gin": "^5.0",
         "drupal/gin_toolbar": "^3.0",
         "drupal/potx": "^3.0@alpha",

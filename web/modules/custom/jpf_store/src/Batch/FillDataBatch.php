@@ -59,12 +59,12 @@ class FillDataBatch extends DrushBatchBar {
 
     try {
       \Drupal::service(Database::class)->importCsvFile($version);
-      $context['results']['success']++;
+      self::incrementSuccess($context);
       $context['message'] = '[OK] ' . $version->filename();
     }
     catch (\Throwable $exception) {
       Error::logException(\Drupal::logger('jpf_store'), $exception);
-      $context['results']['error']++;
+      self::incrementError($context);
       $context['message'] = '[KO] ' . $exception->getMessage();
     }
   }

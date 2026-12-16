@@ -72,11 +72,11 @@ class FillStatsBatch extends DrushBatchBar {
 
     try {
       \Drupal::service(FillStats::class)->fillBallStats($version, $type, $ball);
-      $context['results']['success']++;
+      self::incrementSuccess($context);
     }
     catch (\Throwable $exception) {
       Error::logException(\Drupal::logger('jpf_stats'), $exception);
-      $context['results']['error']++;
+      self::incrementError($context);
       $context['message'] = '[KO] ' . $exception->getMessage();
     }
   }

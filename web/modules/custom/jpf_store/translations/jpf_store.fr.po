@@ -11,8 +11,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-13 21:35+0100\n"
-"PO-Revision-Date: 2026-12-13 21:35+0100\n"
+"POT-Creation-Date: 2026-12-16 18:55+0100\n"
+"PO-Revision-Date: 2026-12-16 18:55+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -32,19 +32,23 @@ msgstr "Contient les fonctionnalités nécessaires pour stocker les données."
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:89
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:62
+msgid "Import data to database."
+msgstr "Import des données en base de données."
+
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:90
 msgid "Do not use \"versions\" and \"all\" options together."
 msgstr "N'utilisez pas les options \"versions\" et \"all\" ensemble."
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:97
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:98
 msgid "You must use at least one option between \"versions\" and \"all\"."
 msgstr "Vous devez utiliser au moins une option parmi \"versions\" et \"all\"."
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:112
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:113
 msgid "This version is undefined or not allowed: @items"
 msgstr "Cette version est indéfinie ou non autorisée : @items"
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:119
+#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:120
 msgid "These versions are undefined or not allowed: @items"
 msgstr "Ces versions sont indéfinies ou non autorisées : @items"
 

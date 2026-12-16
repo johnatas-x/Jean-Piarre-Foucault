@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_store\Drush\Commands;
 
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\drush_batch_bar\Commands\DrushBatchCommands;
 use Drupal\jpf_store\Batch\FillDataBatch;
 use Drupal\jpf_store\Enum\Versions;
@@ -58,16 +59,16 @@ final class FillDataCommand extends Command {
 
     $batch = new DrushBatchCommands(
       operations: FillDataBatch::operations($operations),
-      title: 'Import data to database.',
+      title: new TranslatableMarkup('Import data to database.'),
       finished: [
         FillDataBatch::class,
         'finished',
       ],
     );
 
-    $batch->execute();
-
-    return Command::SUCCESS;
+    return $batch->execute()
+      ? Command::SUCCESS
+      : Command::FAILURE;
   }
 
   /**

@@ -8,8 +8,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-13 21:35+0100\n"
-"PO-Revision-Date: 2026-12-13 21:35+0100\n"
+"POT-Creation-Date: 2026-12-16 18:55+0100\n"
+"PO-Revision-Date: 2026-12-16 18:55+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -29,15 +29,15 @@ msgstr "Contient les fonctionnalités nécessaires pour les statistiques."
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:50
-msgid "Invalid current version."
-msgstr "Version courante invalide."
-
-#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:60
+#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:63
 msgid "Fill stats in database for balls."
 msgstr "Remplissage des statistiques des boules en base de données."
 
-#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:61
+#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:64
 msgid "Fill stats in database for lucky balls."
 msgstr "Remplissage des statistiques des boules chance en base de données."
+
+#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:51
+msgid "Invalid current version."
+msgstr "Version courante invalide."
 

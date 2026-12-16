@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\jpf_stats\Drush\Commands;
 
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\drush_batch_bar\Commands\DrushBatchCommands;
 use Drupal\jpf_stats\Batch\FillStatsBatch;
 use Drupal\jpf_store\Enum\Versions;
@@ -53,24 +54,28 @@ final class FillStatsCommand extends Command {
       return Command::FAILURE;
     }
 
+    $success = TRUE;
+
     foreach (array_keys(SchemaInterface::LOTTO_STATS_TABLES) as $type) {
       $batch = new DrushBatchCommands(
         operations: FillStatsBatch::operations($version, $type),
         title: $type === 'balls'
-          ? dt('Fill stats in database for balls.')
-          : dt('Fill stats in database for lucky balls.'),
+          ? new TranslatableMarkup('Fill stats in database for balls.')
+          : new TranslatableMarkup('Fill stats in database for lucky balls.'),
         finished: [
           FillStatsBatch::class,
           'finished',
         ],
       );
 
-      $batch->execute();
+      $success = $batch->execute() && $success;
     }
 
     Cache::invalidateTags([SchemaInterface::LOTTO_STATS_CACHE_TAG]);
 
-    return Command::SUCCESS;
+    return $success
+      ? Command::SUCCESS
+      : Command::FAILURE;
   }
 
 }
