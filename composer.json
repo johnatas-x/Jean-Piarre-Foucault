@@ -15,7 +15,7 @@
         "source": "https://github.com/johnatas-x/Jean-Piarre-Foucault"
     },
     "require": {
-        "php": "^8.4",
+        "php": "^8.5",
         "ext-pdo": "*",
         "ext-simplexml": "*",
         "ext-tokenizer": "*",
@@ -88,7 +88,7 @@
         },
         "discard-changes": true,
         "platform": {
-            "php": "8.4"
+            "php": "8.5"
         },
         "preferred-install": "dist",
         "sort-packages": true
@@ -172,6 +172,10 @@
             ],
             "drupal/coder": [
                 ".github"
+            ],
+            "drupal/drush_batch_bar": [
+                "tests",
+                ".ddev"
             ],
             "drupal/gin": [
                 "tests",

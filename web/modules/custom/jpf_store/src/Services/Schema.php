@@ -16,6 +16,7 @@ readonly class Schema implements SchemaInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function lottoDrawsFields(): array {
     $fields = [
       'id' => self::SERIAL_DEFINITION,
@@ -71,6 +72,7 @@ readonly class Schema implements SchemaInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function lottoStatsFields(): array {
     return [
       'ball' => [
@@ -120,6 +122,7 @@ readonly class Schema implements SchemaInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function friendsFields(): array {
     $fields = [];
 
@@ -138,6 +141,7 @@ readonly class Schema implements SchemaInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function versionStatsFields(): array {
     return [
       'version' => self::VERSION_DEFINITION,

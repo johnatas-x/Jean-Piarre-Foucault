@@ -22,6 +22,7 @@ abstract class BallEntityBase extends ContentEntityBase {
    * @return int|null
    *   The number, NULL if empty.
    */
+  #[\NoDiscard]
   public function lucky(): ?int {
     return $this->intValue(Balls::Lucky->columnName());
   }
@@ -32,6 +33,7 @@ abstract class BallEntityBase extends ContentEntityBase {
    * @return list<int|null>
    *   The balls.
    */
+  #[\NoDiscard]
   public function balls(): array {
     $balls = [];
     $balls_number = Versions::from($this->get('version')->getString())->drawnBalls();

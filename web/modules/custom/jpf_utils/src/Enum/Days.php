@@ -33,6 +33,7 @@ enum Days: string {
    * @return self|null
    *   The enum case or NULL if no match found.
    */
+  #[\NoDiscard]
   public static function fromMethod(string $method, ?string $value): ?self {
     if (is_string($value) && method_exists(self::class, $method)) {
       foreach (self::cases() as $case) {

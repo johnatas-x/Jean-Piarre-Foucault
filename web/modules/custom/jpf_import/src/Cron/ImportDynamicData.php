@@ -74,6 +74,7 @@ final class ImportDynamicData {
    * @return string
    *   The date with long format.
    */
+  #[\NoDiscard]
   public static function lastRun(): string {
     try {
       $ultimate_cron_entity = \Drupal::entityTypeManager()

@@ -61,6 +61,7 @@ class HomepageHelper implements HomepageHelperInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function getLastData(string $data_type, string $property = 'id'): array {
     return $this->getData($data_type, $property, $this->lastRecordId);
   }
@@ -68,6 +69,7 @@ class HomepageHelper implements HomepageHelperInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function nextPrediction(): array {
     return $this->getData('prediction', 'draw_id', (int) $this->lastRecordId + 1);
   }
@@ -104,7 +106,7 @@ class HomepageHelper implements HomepageHelperInterface {
         ->getStorage($data_type)
         ->loadByProperties([$property => $value]);
 
-      $entity = reset($entities);
+      $entity = array_first($entities);
 
       if ($entity instanceof BallEntityBase) {
         $data['balls'] = $entity->balls();

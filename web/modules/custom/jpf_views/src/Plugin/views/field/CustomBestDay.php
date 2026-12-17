@@ -30,12 +30,12 @@ class CustomBestDay extends CustomFieldBase {
       return '';
     }
 
-    $days = array_map(
-      static fn (string $day) => Days::tryFrom($day)?->label()->render() ?? $day,
-      explode(FillStatsInterface::DAYS_SEPARATOR, $current_value),
-    );
-
-    return implode(' ' . $this->t('or')->render() . ' ', $days);
+    return explode(FillStatsInterface::DAYS_SEPARATOR, $current_value)
+      |> (static fn (array $days): array => array_map(
+        static fn (string $day) => Days::tryFrom($day)?->label()->render() ?? $day,
+        $days,
+      ))
+      |> (fn (array $days): string => implode(' ' . $this->t('or')->render() . ' ', $days));
   }
 
 }

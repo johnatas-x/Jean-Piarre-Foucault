@@ -141,7 +141,7 @@ final class CsvHelperTest extends UnitTestCase {
     $path = $this->writeTempCsv("date_de_tirage;boule_1\n");
 
     $this->expectException(\RuntimeException::class);
-    $this->service->csvToArray($path);
+    (void) $this->service->csvToArray($path);
   }
 
   #[Test]
@@ -200,7 +200,7 @@ final class CsvHelperTest extends UnitTestCase {
     $row = $this->buildV5Row('04/11/2023', 'UNKNOWN', ['7', '12', '23', '34', '45'], '5');
 
     $this->expectException(\UnexpectedValueException::class);
-    $this->service->arrayFilter([$row], Versions::Fifth, NULL);
+    (void) $this->service->arrayFilter([$row], Versions::Fifth, NULL);
   }
 
   #[Test]

@@ -35,6 +35,7 @@ readonly class Database implements DatabaseInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function selectLotto(): SelectInterface {
     return $this->databaseConnection->select(SchemaInterface::LOTTO_DRAWS_TABLE, SchemaInterface::LOTTO_TABLE_ALIAS);
   }
@@ -51,8 +52,10 @@ readonly class Database implements DatabaseInterface {
       return;
     }
 
-    $database_columns = array_keys($this->schema->lottoDrawsFields());
-    array_shift($database_columns);
+    // The first column (ID) is auto-incremented.
+    $database_columns = $this->schema->lottoDrawsFields()
+      |> array_keys(...)
+      |> (static fn (array $columns): array => array_slice($columns, 1));
 
     $query = $this->databaseConnection
       ->insert(SchemaInterface::LOTTO_DRAWS_TABLE)
@@ -70,6 +73,7 @@ readonly class Database implements DatabaseInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function getLastRecord(?Versions $version = NULL): array|bool|null {
     $query = $this->selectLotto()
       ->fields(SchemaInterface::LOTTO_TABLE_ALIAS);
@@ -103,6 +107,7 @@ readonly class Database implements DatabaseInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function getLastRecordId(): ?int {
     $record = $this->selectLotto()
       ->fields(SchemaInterface::LOTTO_TABLE_ALIAS, ['id'])
@@ -119,6 +124,7 @@ readonly class Database implements DatabaseInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function getCountRecords(Versions $version): int {
     $records = $this->databaseConnection
       ->select(SchemaInterface::LOTTO_VERSIONS, 'lv')

@@ -139,7 +139,7 @@ final class HomepageHelperTest extends UnitTestCase {
       ->willReturn([$entity]);
     $this->entityTypeManager->method('getStorage')->willReturn($storage);
 
-    $this->helper->getLastData('prediction', 'draw_id');
+    (void) $this->helper->getLastData('prediction', 'draw_id');
   }
 
   #[Test]
@@ -172,8 +172,8 @@ final class HomepageHelperTest extends UnitTestCase {
         'prediction' => $predict_storage,
       });
 
-    $this->helper->getLastData('draw');
-    $this->helper->getLastData('prediction', 'draw_id');
+    (void) $this->helper->getLastData('draw');
+    (void) $this->helper->getLastData('prediction', 'draw_id');
   }
 
   #[Test]
@@ -188,7 +188,7 @@ final class HomepageHelperTest extends UnitTestCase {
       ->willReturn([]);
     $this->entityTypeManager->method('getStorage')->willReturn($storage);
 
-    $this->helper->nextPrediction();
+    (void) $this->helper->nextPrediction();
   }
 
   #[Test]

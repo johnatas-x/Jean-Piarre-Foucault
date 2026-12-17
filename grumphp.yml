@@ -92,3 +92,11 @@ grumphp:
         label: null
         priority: 0
         task: null
+    phpversion:
+      project: '8.5'
+      metadata:
+        blocking: true
+        enabled: true
+        label: null
+        priority: 0
+        task: null

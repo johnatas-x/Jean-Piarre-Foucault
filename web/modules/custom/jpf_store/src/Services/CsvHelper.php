@@ -17,6 +17,7 @@ readonly class CsvHelper implements CsvHelperInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function csvToArray(string $file_path): array {
     $data = [];
 
@@ -47,7 +48,7 @@ readonly class CsvHelper implements CsvHelperInterface {
     $combined = [];
 
     /** @var non-empty-list<string> $headers */
-    $headers = $data[0];
+    $headers = array_first($data);
 
     for ($increment = 1; $increment < $count; $increment++) {
       $combined[] = array_combine($headers, $data[$increment]);
@@ -59,6 +60,7 @@ readonly class CsvHelper implements CsvHelperInterface {
   /**
    * {@inheritdoc}
    */
+  #[\NoDiscard]
   public function arrayFilter(array $csv_data, Versions $version, array|bool|null $last_record): array {
     $data_to_insert = [];
 

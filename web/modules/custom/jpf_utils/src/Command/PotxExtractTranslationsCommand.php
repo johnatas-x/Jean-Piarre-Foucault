@@ -377,9 +377,9 @@ class PotxExtractTranslationsCommand extends Command {
    *   The codes of the languages, or an empty array on error.
    */
   private function getLanguageCodes(?string $languageCode): array {
-    $language_codes = array_keys(
-      array_filter($this->languageManager->getLanguages(), $this->isValidTranslatableLanguage(...)),
-    );
+    $language_codes = $this->languageManager->getLanguages()
+      |> (fn (array $languages): array => array_filter($languages, $this->isValidTranslatableLanguage(...)))
+      |> array_keys(...);
 
     if ($languageCode === NULL && $language_codes === []) {
       $this->display('ERROR', 'Failed to load any language that is suitable for translations.');

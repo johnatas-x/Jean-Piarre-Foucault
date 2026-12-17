@@ -149,7 +149,7 @@ final class DatabaseTest extends UnitTestCase {
     $this->connection->method('select')->willReturn($this->buildSelectStub('fetchAssoc', [0 => 'value']));
 
     $this->expectException(\UnexpectedValueException::class);
-    $this->service->getLastRecord();
+    (void) $this->service->getLastRecord();
   }
 
   #[Test]

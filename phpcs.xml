@@ -14,6 +14,9 @@
   <arg name="parallel" value="75"/>
   <arg value="w"/>
 
+  <!-- PHP version (overrides base). -->
+  <config name="testVersion" value="8.5-"/>
+
   <!-- Project exclusions. -->
   <rule ref="SlevomatCodingStandard.Classes.ReadonlyClass.ClassCanBeReadonly">
     <severity>0</severity>

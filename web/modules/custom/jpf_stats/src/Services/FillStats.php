@@ -201,10 +201,12 @@ readonly class FillStats implements FillStatsInterface {
       return NULL;
     }
 
-    $days = array_filter(array_map(
-      static fn (string $value) => Days::fromMethod('capitalizeFrenchLabel', $value)?->value,
-      array_keys($counts, max($counts), TRUE),
-    ));
+    $days = array_keys($counts, max($counts), TRUE)
+      |> (static fn (array $values): array => array_map(
+        static fn (string $value) => Days::fromMethod('capitalizeFrenchLabel', $value)?->value,
+        $values,
+      ))
+      |> array_filter(...);
 
     if (empty($days) || count($days) === $this->getDrawDaysCount($version)) {
       return NULL;
@@ -301,18 +303,13 @@ readonly class FillStats implements FillStatsInterface {
     $counts = array_fill_keys(range(Balls::BALL_MIN, Balls::BALL_MAX), 0);
     unset($counts[$ball]);
 
-    $drawn_friends = array_count_values(
-      array_values(array_filter(
-        array_merge(
-          ...array_map(static fn ($friend) => (
-            is_array($friend)
-              ? $friend
-              : []
-          ), $friends),
-        ),
+    $drawn_friends = $friends
+      |> (static fn (array $rows): array => array_merge(...array_filter($rows, is_array(...))))
+      |> (static fn (array $values): array => array_filter(
+        $values,
         static fn (mixed $val): bool => is_string($val) && $val !== '' && $val !== (string) $ball,
-      )),
-    );
+      ))
+      |> array_count_values(...);
 
     $counts = array_replace($counts, $drawn_friends);
 

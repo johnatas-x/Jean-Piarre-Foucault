@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\jpf_import\Api;
 
 use Drupal\jpf_store\Enum\Versions;
+use Uri\Rfc3986\Uri;
 
 /**
  * Use of the FDJ private API "Sto" (thanks noobs !).
@@ -63,11 +64,11 @@ abstract class Sto {
    * @return string
    *   The download URL.
    */
+  #[\NoDiscard]
   public static function buildDownloadUrl(Versions $version): string {
-    return implode(
+    $path = implode(
       '/',
       [
-        self::URL,
         self::USER,
         self::SERVICE,
         self::VERSION,
@@ -75,6 +76,9 @@ abstract class Sto {
         self::buildToken($version),
       ],
     );
+
+    return new Uri(self::URL)->withPath('/' . $path)
+      ->toString();
   }
 
   /**

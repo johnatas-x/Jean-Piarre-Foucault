@@ -36,16 +36,12 @@ enum Versions: string {
   private const string MODULE_PATH = 'modules/custom/jpf_store';
 
   /**
-   * The initial default letter token identifier.
-   */
-  private const string DEFAULT_LETTER_IDENTIFIER = 'k';
-
-  /**
    * Get the current version depending on current date.
    *
    * @return self|null
    *   The version.
    */
+  #[\NoDiscard]
   public static function currentVersion(): ?self {
     $today = DateTimePlus::createFromFormat(
       'U',
@@ -169,9 +165,13 @@ enum Versions: string {
    *   The letter.
    */
   public function letterIdentifier(): string {
-    $default_ascii_code = ord(self::DEFAULT_LETTER_IDENTIFIER);
-
-    return chr($default_ascii_code + $this->versionNumber());
+    return match ($this) {
+      self::First => 'l',
+      self::Second => 'm',
+      self::Third => 'n',
+      self::Fourth => 'o',
+      self::Fifth => 'p',
+    };
   }
 
   /**
@@ -202,22 +202,6 @@ enum Versions: string {
         )->getTimestamp(),
         'custom_long_day',
       );
-  }
-
-  /**
-   * Number of file version.
-   *
-   * @return int
-   *   The number of the version.
-   */
-  private function versionNumber(): int {
-    return match ($this) {
-      self::First => 1,
-      self::Second => 2,
-      self::Third => 3,
-      self::Fourth => 4,
-      self::Fifth => 5,
-    };
   }
 
 }
