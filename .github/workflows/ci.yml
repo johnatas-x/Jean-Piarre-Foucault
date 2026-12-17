@@ -26,16 +26,10 @@ jobs:
             php-version: '8.5'
             job-description: 'on Windows'
 
-          - operating-system: 'macos-latest'
-            php-version: '8.5'
-            job-description: 'on macOS'
-
     name: Composer with ${{ matrix.php-version }} ${{ matrix.job-description }}
 
     runs-on: ${{ matrix.operating-system }}
     timeout-minutes: 20
-    # macOS runners are sometimes never acquired: don't block the workflow.
-    continue-on-error: ${{ matrix.operating-system == 'macos-latest' }}
 
     steps:
       - name: Set git to use LF
