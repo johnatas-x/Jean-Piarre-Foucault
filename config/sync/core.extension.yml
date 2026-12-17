@@ -49,6 +49,5 @@ module:
   views: 10
   minimal: 1000
 theme:
-  claro: 0
-  gin: 0
+  default_admin: 0
 profile: minimal

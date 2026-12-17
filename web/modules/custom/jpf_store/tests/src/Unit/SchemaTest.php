@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\jpf_store\Unit;
 
+use Drupal\Core\Database\SchemaDefinition\Column;
+use Drupal\Core\Database\SchemaDefinition\ColumnType;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Services\Schema;
 use Drupal\Tests\UnitTestCase;
@@ -28,49 +30,92 @@ final class SchemaTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('lottoDrawsFields() contains id, version, year, month, day, which_draw, day_of_week')]
-  public function lottoDrawsFieldsContainsBaseFields(): void {
-    $fields = $this->schema->lottoDrawsFields();
+  #[TestDox('idColumn() is a serial id column')]
+  public function idColumnIsSerial(): void {
+    $column = $this->schema->idColumn();
 
-    $this->assertArrayHasKey('id', $fields);
-    $this->assertArrayHasKey('version', $fields);
-    $this->assertArrayHasKey('year', $fields);
-    $this->assertArrayHasKey('month', $fields);
-    $this->assertArrayHasKey('day', $fields);
-    $this->assertArrayHasKey('which_draw', $fields);
-    $this->assertArrayHasKey('day_of_week', $fields);
+    $this->assertSame('id', $column->name);
+    $this->assertSame(ColumnType::Serial, $column->type);
   }
 
   #[Test]
-  #[TestDox('lottoDrawsFields() contains a column for every Balls case')]
-  public function lottoDrawsFieldsContainsAllBallColumns(): void {
-    $fields = $this->schema->lottoDrawsFields();
+  #[TestDox('versionColumn() is a not null char(2) version column')]
+  public function versionColumnIsNotNullChar(): void {
+    $column = $this->schema->versionColumn();
 
-    foreach (Balls::cases() as $ball) {
-      $this->assertArrayHasKey($ball->columnName(), $fields, "Field {$ball->columnName()} exists.");
+    $this->assertSame('version', $column->name);
+    $this->assertSame(ColumnType::Char, $column->type);
+    $this->assertTrue($column->notNull);
+    $this->assertSame(2, $column->length);
+  }
+
+  #[Test]
+  #[TestDox('ballColumns() has one unsigned int column per column name, the last ball sharing it wins')]
+  public function ballColumnsAreUniquePerColumnName(): void {
+    $columns = $this->schema->ballColumns();
+    $expected = array_unique(array_map(static fn (Balls $ball): string => $ball->columnName(), Balls::cases()));
+
+    $this->assertSame(array_values($expected), $this->names($columns));
+
+    foreach ($columns as $column) {
+      $this->assertSame(ColumnType::Int, $column->type);
+      $this->assertTrue($column->unsigned);
     }
+
+    $lucky = array_find($columns, static fn (Column $column): bool => $column->name === Balls::Lucky->columnName());
+    $this->assertSame(Balls::Lucky->value, $lucky?->description);
   }
 
   #[Test]
-  #[TestDox('lottoStatsFields() contains ball, count, percentage, last, best_day, frequency')]
-  public function lottoStatsFieldsContainsExpectedKeys(): void {
-    $fields = $this->schema->lottoStatsFields();
-
-    $this->assertArrayHasKey('ball', $fields);
-    $this->assertArrayHasKey('count', $fields);
-    $this->assertArrayHasKey('percentage', $fields);
-    $this->assertArrayHasKey('last', $fields);
-    $this->assertArrayHasKey('best_day', $fields);
-    $this->assertArrayHasKey('frequency', $fields);
+  #[TestDox('lottoDrawsColumns() contains id, version, year, month, day, which_draw, day_of_week, then the balls')]
+  public function lottoDrawsColumnsContainsExpectedColumns(): void {
+    $this->assertSame(
+      [
+        'id',
+        'version',
+        'year',
+        'month',
+        'day',
+        'which_draw',
+        'day_of_week',
+        ...$this->names($this->schema->ballColumns()),
+      ],
+      $this->names($this->schema->lottoDrawsColumns()),
+    );
   }
 
   #[Test]
-  #[TestDox('versionStatsFields() contains version and draws_count')]
-  public function versionStatsFieldsContainsExpectedKeys(): void {
-    $fields = $this->schema->versionStatsFields();
+  #[TestDox('lottoStatsColumns() contains ball, count, percentage, last, best_day, frequency')]
+  public function lottoStatsColumnsContainsExpectedColumns(): void {
+    $this->assertSame(
+      ['ball', 'count', 'percentage', 'last', 'best_day', 'frequency'],
+      $this->names($this->schema->lottoStatsColumns()),
+    );
+  }
 
-    $this->assertArrayHasKey('version', $fields);
-    $this->assertArrayHasKey('draws_count', $fields);
+  #[Test]
+  #[TestDox('friendsColumns() contains best_friend and worst_friend')]
+  public function friendsColumnsContainsExpectedColumns(): void {
+    $this->assertSame(['best_friend', 'worst_friend'], $this->names($this->schema->friendsColumns()));
+  }
+
+  #[Test]
+  #[TestDox('versionStatsColumns() contains version and draws_count')]
+  public function versionStatsColumnsContainsExpectedColumns(): void {
+    $this->assertSame(['version', 'draws_count'], $this->names($this->schema->versionStatsColumns()));
+  }
+
+  /**
+   * Gets the names of the columns.
+   *
+   * @param list<\Drupal\Core\Database\SchemaDefinition\Column> $columns
+   *   The columns.
+   *
+   * @return list<string>
+   *   The names.
+   */
+  private function names(array $columns): array {
+    return array_map(static fn (Column $column): string => $column->name, $columns);
   }
 
 }

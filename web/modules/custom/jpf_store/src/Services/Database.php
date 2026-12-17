@@ -6,6 +6,7 @@ namespace Drupal\jpf_store\Services;
 
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Query\SelectInterface;
+use Drupal\Core\Database\Query\UpsertUpdateExpression;
 use Drupal\jpf_store\Enum\Versions;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
@@ -53,8 +54,8 @@ readonly class Database implements DatabaseInterface {
     }
 
     // The first column (ID) is auto-incremented.
-    $database_columns = $this->schema->lottoDrawsFields()
-      |> array_keys(...)
+    $database_columns = $this->schema->lottoDrawsColumns()
+      |> (static fn (array $columns): array => array_column($columns, 'name'))
       |> (static fn (array $columns): array => array_slice($columns, 1));
 
     $query = $this->databaseConnection
@@ -142,10 +143,18 @@ readonly class Database implements DatabaseInterface {
    * {@inheritdoc}
    */
   public function updateDrawsCount(Versions $version, int $new_records): void {
+    // Inserts the version row if it is missing, increments its count otherwise.
     $this->databaseConnection
-      ->update(SchemaInterface::LOTTO_VERSIONS)
-      ->expression('draws_count', 'COALESCE(draws_count, 0) + :new_records', [':new_records' => $new_records])
-      ->condition('version', $version->value)
+      ->upsert(SchemaInterface::LOTTO_VERSIONS)
+      ->key('version')
+      ->fields([
+        0 => 'version',
+        'draws_count' => new UpsertUpdateExpression(
+          'COALESCE({' . SchemaInterface::LOTTO_VERSIONS . '}.[draws_count], 0) + :new_records',
+          [':new_records' => $new_records],
+        ),
+      ])
+      ->values([$version->value, $new_records])
       ->execute();
   }
 

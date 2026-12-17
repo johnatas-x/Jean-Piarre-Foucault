@@ -6,6 +6,7 @@ namespace Drupal\jpf_utils\Hook;
 
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Hook\Attribute\Hook;
+use Drupal\Core\Hook\Attribute\HookDependsOnModule;
 use Drupal\jpf_utils\LoginHelper;
 
 /**
@@ -17,6 +18,7 @@ final readonly class JpfUtilsHooks {
    * Implements hook_toolbar_alter().
    */
   #[Hook('toolbar_alter')]
+  #[HookDependsOnModule('admin_toolbar_tools')]
   public function toolbarAlter(&$items): void {
     if (!isset($items['admin_toolbar_tools'])) {
       return;

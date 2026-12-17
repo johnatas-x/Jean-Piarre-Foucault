@@ -7,7 +7,9 @@ namespace Drupal\Tests\jpf_store\Unit;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Query\Insert;
 use Drupal\Core\Database\Query\SelectInterface;
-use Drupal\Core\Database\Query\Update;
+use Drupal\Core\Database\Query\Upsert;
+use Drupal\Core\Database\Query\UpsertUpdateExpression;
+use Drupal\Core\Database\SchemaDefinition\Column;
 use Drupal\Core\Database\StatementInterface;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\CsvHelperInterface;
@@ -77,19 +79,36 @@ final class DatabaseTest extends UnitTestCase {
   }
 
   /**
-   * Builds a fluent update query stub.
+   * Expects a single upsert of the versions table and captures its fields.
    *
-   * @return \Drupal\Core\Database\Query\Update&\PHPUnit\Framework\MockObject\MockObject
-   *   The update stub.
+   * @param \ArrayObject<int|string, mixed> $fields
+   *   The upserted fields, filled when fields() is called.
+   * @param \ArrayObject<int, mixed> $values
+   *   The upserted values, filled when values() is called.
    */
-  private function buildUpdateStub(): Update&MockObject {
-    $update = $this->createMock(Update::class);
-    $update->method('expression')->willReturnSelf();
-    $update->method('fields')->willReturnSelf();
-    $update->method('condition')->willReturnSelf();
-    $update->method('isNull')->willReturnSelf();
+  private function expectVersionsUpsert(\ArrayObject $fields, \ArrayObject $values): void {
+    $upsert = $this->createMock(Upsert::class);
+    $upsert->expects($this->once())->method('key')->with('version')->willReturnSelf();
+    $upsert->expects($this->once())
+      ->method('fields')
+      ->willReturnCallback(static function (array $upsert_fields) use ($fields, $upsert): Upsert {
+        $fields->exchangeArray($upsert_fields);
 
-    return $update;
+        return $upsert;
+      });
+    $upsert->expects($this->once())
+      ->method('values')
+      ->willReturnCallback(static function (array $upsert_values) use ($values, $upsert): Upsert {
+        $values->exchangeArray($upsert_values);
+
+        return $upsert;
+      });
+    $upsert->expects($this->once())->method('execute');
+
+    $this->connection->expects($this->once())
+      ->method('upsert')
+      ->with(SchemaInterface::LOTTO_VERSIONS)
+      ->willReturn($upsert);
   }
 
   #[Test]
@@ -187,23 +206,23 @@ final class DatabaseTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('updateDrawsCount() increments draws_count in SQL for the given version')]
-  public function updateDrawsCountIncrementsDrawsCountInSql(): void {
-    $update = $this->buildUpdateStub();
-    $update->expects($this->once())
-      ->method('expression')
-      ->with('draws_count', 'COALESCE(draws_count, 0) + :new_records', [':new_records' => 5])
-      ->willReturnSelf();
-    $update->expects($this->once())->method('condition')->with('version', 'v5')->willReturnSelf();
-    $update->expects($this->once())->method('execute');
-
+  #[TestDox('updateDrawsCount() inserts the version row, or increments its draws_count in SQL')]
+  public function updateDrawsCountUpsertsVersionRow(): void {
+    $fields = new \ArrayObject();
+    $values = new \ArrayObject();
+    $this->expectVersionsUpsert($fields, $values);
     $this->connection->expects($this->never())->method('select');
-    $this->connection->expects($this->once())
-      ->method('update')
-      ->with(SchemaInterface::LOTTO_VERSIONS)
-      ->willReturn($update);
 
     $this->service->updateDrawsCount(Versions::Fifth, 5);
+
+    $this->assertSame('version', $fields[0]);
+    $this->assertInstanceOf(UpsertUpdateExpression::class, $fields['draws_count']);
+    $this->assertSame(
+      'COALESCE({' . SchemaInterface::LOTTO_VERSIONS . '}.[draws_count], 0) + :new_records',
+      $fields['draws_count']->expression,
+    );
+    $this->assertSame([':new_records' => 5], $fields['draws_count']->arguments);
+    $this->assertSame(['v5', 5], $values->getArrayCopy());
   }
 
   #[Test]
@@ -213,7 +232,7 @@ final class DatabaseTest extends UnitTestCase {
     $this->csvHelper->method('arrayFilter')->willReturn([]);
     $this->connection->method('select')->willReturn($this->buildSelectStub());
     $this->connection->expects($this->never())->method('insert');
-    $this->connection->expects($this->never())->method('update');
+    $this->connection->expects($this->never())->method('upsert');
 
     $this->service->importCsvFile(Versions::Fifth);
   }
@@ -236,7 +255,11 @@ final class DatabaseTest extends UnitTestCase {
       ->method('arrayFilter')
       ->with($csv_data, Versions::Fifth, $last_record)
       ->willReturn($records);
-    $this->schema->method('lottoDrawsFields')->willReturn(['id' => [], 'version' => [], 'year' => []]);
+    $this->schema->method('lottoDrawsColumns')->willReturn([
+      Column::serial(name: 'id'),
+      Column::char(name: 'version'),
+      Column::int(name: 'year'),
+    ]);
 
     // Last record is searched in the imported version only.
     $select = $this->buildSelectStub('fetchAssoc', $last_record);
@@ -258,19 +281,14 @@ final class DatabaseTest extends UnitTestCase {
       ->with(SchemaInterface::LOTTO_DRAWS_TABLE)
       ->willReturn($insert);
 
-    $versions_update = $this->buildUpdateStub();
-    $versions_update->expects($this->once())
-      ->method('expression')
-      ->with('draws_count', $this->anything(), [':new_records' => 2])
-      ->willReturnSelf();
-    $this->connection->expects($this->once())
-      ->method('update')
-      ->with(SchemaInterface::LOTTO_VERSIONS)
-      ->willReturn($versions_update);
+    $versions_fields = new \ArrayObject();
+    $versions_values = new \ArrayObject();
+    $this->expectVersionsUpsert($versions_fields, $versions_values);
 
     $this->service->importCsvFile(Versions::Fifth);
 
     $this->assertSame(array_values($records), $values);
+    $this->assertSame(['v5', 2], $versions_values->getArrayCopy());
   }
 
 }

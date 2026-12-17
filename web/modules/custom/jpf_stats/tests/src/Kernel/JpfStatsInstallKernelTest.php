@@ -32,8 +32,8 @@ final class JpfStatsInstallKernelTest extends KernelTestBase {
   public function schemaCreatesStatsTables(): void {
     $this->installSchema('jpf_stats', array_values(SchemaInterface::LOTTO_STATS_TABLES));
     $schema = $this->container->get(Schema::class);
-    $stats_columns = array_keys($schema->lottoStatsFields());
-    $friends_columns = array_keys($schema->friendsFields());
+    $stats_columns = array_column($schema->lottoStatsColumns(), 'name');
+    $friends_columns = array_column($schema->friendsColumns(), 'name');
 
     $this->assertSame(['best_friend', 'worst_friend'], $friends_columns);
     $this->assertTableHasColumns(SchemaInterface::LOTTO_STATS_BALLS_TABLE, [...$stats_columns, ...$friends_columns]);

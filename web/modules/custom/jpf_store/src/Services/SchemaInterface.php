@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_store\Services;
 
+use Drupal\Core\Database\SchemaDefinition\Column;
+
 /**
  * Provides an interface for all schema definitions.
  */
@@ -48,55 +50,59 @@ interface SchemaInterface {
   final public const string LOTTO_STATS_CACHE_TAG = 'lotto_stats';
 
   /**
-   * Serial field definition.
-   */
-  final public const array SERIAL_DEFINITION = [
-    'description' => 'The primary identifier.',
-    'type' => 'serial',
-    'unsigned' => TRUE,
-    'not null' => TRUE,
-  ];
-
-  /**
-   * Version field definition.
-   */
-  final public const array VERSION_DEFINITION = [
-    'description' => 'Version',
-    'type' => 'char',
-    'not null' => TRUE,
-    'length' => 2,
-  ];
-
-  /**
-   * Lotto draws schema fields.
+   * Serial primary identifier column.
    *
-   * @return array<string, array<string, bool|int|string>>
-   *   The fields.
+   * @return \Drupal\Core\Database\SchemaDefinition\Column
+   *   The column.
    */
-  public function lottoDrawsFields(): array;
+  public function idColumn(): Column;
 
   /**
-   * Lotto stats schema fields.
+   * Version column.
    *
-   * @return array<string, array<string, bool|int|string>>
-   *   The fields.
+   * @return \Drupal\Core\Database\SchemaDefinition\Column
+   *   The column.
    */
-  public function lottoStatsFields(): array;
+  public function versionColumn(): Column;
 
   /**
-   * Friends schema fields (balls stats only).
+   * Ball columns, one per column name (balls sharing a column are merged).
    *
-   * @return array<string, array<string, bool|int|string>>
-   *   The fields.
+   * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
+   *   The columns.
    */
-  public function friendsFields(): array;
+  public function ballColumns(): array;
 
   /**
-   * Version stats schema fields.
+   * Lotto draws schema columns.
    *
-   * @return array<string, array<string, bool|int|string>>
-   *   The fields.
+   * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
+   *   The columns.
    */
-  public function versionStatsFields(): array;
+  public function lottoDrawsColumns(): array;
+
+  /**
+   * Lotto stats schema columns.
+   *
+   * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
+   *   The columns.
+   */
+  public function lottoStatsColumns(): array;
+
+  /**
+   * Friends schema columns (balls stats only).
+   *
+   * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
+   *   The columns.
+   */
+  public function friendsColumns(): array;
+
+  /**
+   * Version stats schema columns.
+   *
+   * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
+   *   The columns.
+   */
+  public function versionStatsColumns(): array;
 
 }

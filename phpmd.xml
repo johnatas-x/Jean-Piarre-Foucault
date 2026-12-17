@@ -40,6 +40,7 @@
           \Drupal\Core\Access\AccessResult,
           \Drupal\Core\Annotation\Action,
           \Drupal\Core\Cache\Cache,
+          \Drupal\Core\Database\SchemaDefinition\Column,
           \Drupal\Core\Datetime\DrupalDateTime,
           \Drupal\Core\Link,
           \Drupal\Core\Render\Element,

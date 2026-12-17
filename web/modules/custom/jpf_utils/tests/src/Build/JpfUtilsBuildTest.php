@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\jpf_utils\Build;
 
+use Drupal\jpf_utils\Routing\RouteSubscriber;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -27,11 +28,12 @@ final class JpfUtilsBuildTest extends JpfBuildTestBase {
   }
 
   #[Test]
-  #[TestDox('Services definition has skip_procedural_hook_scan parameter')]
-  public function servicesDefinitionHasSkipParameter(): void {
+  #[TestDox('Services definition is correct')]
+  public function servicesDefinition(): void {
     $services = $this->parseYaml('jpf_utils.services.yml');
 
     $this->assertCommonServices($services);
+    $this->assertArrayHasKey(RouteSubscriber::class, $services['services']);
   }
 
 }

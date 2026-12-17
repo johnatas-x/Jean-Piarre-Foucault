@@ -1,13 +1,37 @@
 {
-    "_hash": "b2a77d676e770bf419f1b38f3d7bb3f7f12d64188de3bc10dcf7122c0caeaee3",
+    "_hash": "fc3b5f1e6e76bf34dd02a6c3d6236ae265c7320ff2f57b2df0075aa02df99a94",
     "patches": {
         "drupal/core": [
             {
                 "package": "drupal/core",
                 "description": "#3483087 - Allow project-relative path for included translation .po files",
                 "url": "./patches/core/3483087-10167.patch",
-                "sha256": "8a8971058bebefdfc4bf2a3f670b176faec698b5bdb1456026c7f665d4836fa9",
+                "sha256": "8e4e6f7e399a1a8ef933c67cac85898d82eee6ac43b803eaee64a34c061d2f88",
                 "depth": 2,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            }
+        ],
+        "drupal/redis": [
+            {
+                "package": "drupal/redis",
+                "description": "#3588496 - RedisBackend incorrectly leaves 'gz' flag set when data size changes to less than redis_compress_length threshold",
+                "url": "./patches/redis/3588496-96.patch",
+                "sha256": "e03685d2dbe88373515293d4ed806c827dc94c9b95e3fd5bfa3feeaf24adae56",
+                "depth": 1,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            }
+        ],
+        "drupal/ultimate_cron": [
+            {
+                "package": "drupal/ultimate_cron",
+                "description": "#3604419 - Automated Drupal 12 compatibility fixes (commit 06fa4c20, without tests and info.yml)",
+                "url": "./patches/ultimate_cron/3604419-97.patch",
+                "sha256": "485b29618eeafddf80f6e03d85e44b9533d5df333edbfafe00a70663de7c8e83",
+                "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"
                 }

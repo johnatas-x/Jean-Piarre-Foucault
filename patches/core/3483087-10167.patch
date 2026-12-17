@@ -1,4 +1,4 @@
-From edfe7087fdf56e5f49f899dfc9e5114f4f4c5949 Mon Sep 17 00:00:00 2001
+From 1f06f65e5cd490d27488aab65f5dca9c5abb4c3d Mon Sep 17 00:00:00 2001
 From: Alexey Murz Korepov <MurzNN@gmail.com>
 Date: Wed, 13 Nov 2024 14:24:15 +0400
 Subject: [PATCH 1/6] Extend the documentation
@@ -8,7 +8,7 @@ Subject: [PATCH 1/6] Extend the documentation
  1 file changed, 5 insertions(+)
 
 diff --git a/core/modules/locale/locale.api.php b/core/modules/locale/locale.api.php
-index c4aa81c223c5..d92b54cbfb7d 100644
+index 52496a083456..7ea7d4fbeaf3 100644
 --- a/core/modules/locale/locale.api.php
 +++ b/core/modules/locale/locale.api.php
 @@ -41,6 +41,11 @@
@@ -27,7 +27,7 @@ index c4aa81c223c5..d92b54cbfb7d 100644
 GitLab
 
 
-From 0a0fe25bc8ce40d2b7c95d14cf5a074e5cb2ccb8 Mon Sep 17 00:00:00 2001
+From dd5f16c282ab700103cc7345f15f3e2faf1d08fa Mon Sep 17 00:00:00 2001
 From: Liam Morland <liam@openplus.ca>
 Date: Mon, 16 Jun 2025 12:21:09 -0400
 Subject: [PATCH 2/6] Improve addition to the documentation
@@ -37,7 +37,7 @@ Subject: [PATCH 2/6] Improve addition to the documentation
  1 file changed, 1 insertion(+), 2 deletions(-)
 
 diff --git a/core/modules/locale/locale.api.php b/core/modules/locale/locale.api.php
-index d92b54cbfb7d..6d949ff9dc2a 100644
+index 7ea7d4fbeaf3..a9b3a9ee5227 100644
 --- a/core/modules/locale/locale.api.php
 +++ b/core/modules/locale/locale.api.php
 @@ -41,8 +41,7 @@
@@ -54,7 +54,7 @@ index d92b54cbfb7d..6d949ff9dc2a 100644
 GitLab
 
 
-From a5c78e5a88e2c378ab132c6d310261ba880a3ad1 Mon Sep 17 00:00:00 2001
+From 4e5bda1e42c3f57bdcb390866c5b15ee657026a9 Mon Sep 17 00:00:00 2001
 From: Liam Morland <liam@openplus.ca>
 Date: Mon, 16 Jun 2025 12:21:29 -0400
 Subject: [PATCH 3/6] Improve documentation for existing relative paths
@@ -64,7 +64,7 @@ Subject: [PATCH 3/6] Improve documentation for existing relative paths
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/core/modules/locale/locale.api.php b/core/modules/locale/locale.api.php
-index 6d949ff9dc2a..6092a73ffe69 100644
+index a9b3a9ee5227..ea7af1357ddb 100644
 --- a/core/modules/locale/locale.api.php
 +++ b/core/modules/locale/locale.api.php
 @@ -73,8 +73,8 @@
@@ -82,7 +82,7 @@ index 6d949ff9dc2a..6092a73ffe69 100644
 GitLab
 
 
-From 62407b2291fe2b801c34babce4b836899d6b7a8d Mon Sep 17 00:00:00 2001
+From 65caa85f968e314ce48e09ff94e02d5710842c0b Mon Sep 17 00:00:00 2001
 From: Sylvain VANEL <sylvain.vanel@kleegroup.com>
 Date: Wed, 16 Jul 2025 15:09:35 +0200
 Subject: [PATCH 4/6] Check the `extension://` prefix in the translation server
@@ -93,7 +93,7 @@ Subject: [PATCH 4/6] Check the `extension://` prefix in the translation server
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/core/modules/locale/locale.api.php b/core/modules/locale/locale.api.php
-index 6092a73ffe69..63a69919e02c 100644
+index ea7af1357ddb..1b438c3c5511 100644
 --- a/core/modules/locale/locale.api.php
 +++ b/core/modules/locale/locale.api.php
 @@ -41,9 +41,9 @@
@@ -112,7 +112,7 @@ index 6092a73ffe69..63a69919e02c 100644
 GitLab
 
 
-From a7b1050d09d4aa0d73c130739ed53703daf6d4ca Mon Sep 17 00:00:00 2001
+From d240fb75b25cd48a83c285328185fff3d9210b28 Mon Sep 17 00:00:00 2001
 From: Sylvain VANEL <sylvain.vanel@kleegroup.com>
 Date: Sat, 4 Jul 2026 13:37:52 +0200
 Subject: [PATCH 5/6] Re-apply module:// and extension:// server pattern
@@ -124,12 +124,12 @@ Co-authored-by: Alexey Murz Korepov <MurzNN@gmail.com>
  1 file changed, 17 insertions(+)
 
 diff --git a/core/modules/locale/src/LocaleProjectRepository.php b/core/modules/locale/src/LocaleProjectRepository.php
-index b8416d2076d3..eca25bc3a1c8 100644
+index 483cce7ef90c..315ff88aa542 100644
 --- a/core/modules/locale/src/LocaleProjectRepository.php
 +++ b/core/modules/locale/src/LocaleProjectRepository.php
 @@ -7,6 +7,7 @@
  use Drupal\Core\Cache\Cache;
- use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Cache\MemoryCache\MemoryCacheInterface;
  use Drupal\Core\Config\ConfigFactoryInterface;
 +use Drupal\Core\Extension\ExtensionPathResolver;
  use Drupal\Core\Extension\ModuleExtensionList;
@@ -143,7 +143,7 @@ index b8416d2076d3..eca25bc3a1c8 100644
    ) {}
  
    /**
-@@ -155,6 +157,21 @@ public function buildProjects(): array {
+@@ -152,6 +154,21 @@ public function buildProjects(): array {
          }
        }
  
@@ -169,7 +169,7 @@ index b8416d2076d3..eca25bc3a1c8 100644
 GitLab
 
 
-From a4d33e82d755175ca4ec1fc35e8f52978bc44dc8 Mon Sep 17 00:00:00 2001
+From ba21ba638a24e9826f374db540f23205e3faca1f Mon Sep 17 00:00:00 2001
 From: Sylvain VANEL <sylvain.vanel@kleegroup.com>
 Date: Sat, 4 Jul 2026 13:57:58 +0200
 Subject: [PATCH 6/6] Fix PHPCS and PhpUnit
@@ -180,10 +180,10 @@ Subject: [PATCH 6/6] Fix PHPCS and PhpUnit
  2 files changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/core/modules/locale/src/LocaleProjectRepository.php b/core/modules/locale/src/LocaleProjectRepository.php
-index eca25bc3a1c8..f6ba0267d3f0 100644
+index 315ff88aa542..2b766ac10d15 100644
 --- a/core/modules/locale/src/LocaleProjectRepository.php
 +++ b/core/modules/locale/src/LocaleProjectRepository.php
-@@ -157,8 +157,8 @@ public function buildProjects(): array {
+@@ -154,8 +154,8 @@ public function buildProjects(): array {
          }
        }
  
@@ -195,18 +195,18 @@ index eca25bc3a1c8..f6ba0267d3f0 100644
          isset($data['info']['interface translation server pattern'])
          && str_starts_with($data['info']['interface translation server pattern'], 'extension://')
 diff --git a/core/modules/locale/tests/src/Unit/LocaleProjectRepositoryTest.php b/core/modules/locale/tests/src/Unit/LocaleProjectRepositoryTest.php
-index 40271b8e5e77..0b8c86999395 100644
+index 816f06eb1323..2b4aa2ffd81f 100644
 --- a/core/modules/locale/tests/src/Unit/LocaleProjectRepositoryTest.php
 +++ b/core/modules/locale/tests/src/Unit/LocaleProjectRepositoryTest.php
 @@ -6,6 +6,7 @@
  
- use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Cache\MemoryCache\MemoryCacheInterface;
  use Drupal\Core\Config\ConfigFactoryInterface;
 +use Drupal\Core\Extension\ExtensionPathResolver;
  use Drupal\Core\Extension\ModuleExtensionList;
  use Drupal\Core\Extension\ModuleHandlerInterface;
  use Drupal\Core\Extension\ThemeExtensionList;
-@@ -74,6 +75,13 @@ class LocaleProjectRepositoryTest extends UnitTestCase {
+@@ -60,6 +61,13 @@ class LocaleProjectRepositoryTest extends UnitTestCase {
     */
    private ConfigFactoryInterface $config;
  
@@ -220,7 +220,7 @@ index 40271b8e5e77..0b8c86999395 100644
    /**
     * {@inheritdoc}
     */
-@@ -85,6 +93,7 @@ protected function setUp(): void {
+@@ -71,6 +79,7 @@ protected function setUp(): void {
      $this->moduleExtensionList = $this->createStub(ModuleExtensionList::class);
      $this->themeExtensionList = $this->createStub(ThemeExtensionList::class);
      $this->config = $this->createStub(ConfigFactoryInterface::class);
@@ -228,7 +228,7 @@ index 40271b8e5e77..0b8c86999395 100644
      $this->localeProjectRepository = new LocaleProjectRepository(
        $this->cache,
        $this->keyValueMemoryFactory,
-@@ -92,6 +101,7 @@ protected function setUp(): void {
+@@ -78,6 +87,7 @@ protected function setUp(): void {
        $this->moduleExtensionList,
        $this->themeExtensionList,
        $this->config,
@@ -236,7 +236,7 @@ index 40271b8e5e77..0b8c86999395 100644
      );
    }
  
-@@ -143,6 +153,7 @@ public function testSorting(): void {
+@@ -129,6 +139,7 @@ public function testSorting(): void {
        $this->moduleExtensionList,
        $this->themeExtensionList,
        $this->config,

@@ -7,30 +7,38 @@
 
 declare(strict_types=1);
 
+use Drupal\Core\Database\SchemaDefinition\PrimaryKey;
+use Drupal\Core\Database\SchemaDefinition\Schema;
+use Drupal\Core\Database\SchemaDefinition\SchemaDefinitionType;
+use Drupal\Core\Database\SchemaDefinition\Table;
 use Drupal\jpf_store\Enum\Versions;
-use Drupal\jpf_store\Services\Schema;
+use Drupal\jpf_store\Services\Schema as SchemaService;
 use Drupal\jpf_store\Services\SchemaInterface;
 
 /**
  * Implements hook_schema().
  */
-function jpf_store_schema(): array {
-  return [
-    SchemaInterface::LOTTO_DRAWS_TABLE => [
-      'description' => 'Table which store all lotto draws',
-      'fields' => \Drupal::service(Schema::class)->lottoDrawsFields(),
-      'primary key' => [
-        'id',
-      ],
+function jpf_store_schema(): Schema {
+  $schema_service = \Drupal::service(SchemaService::class);
+
+  return new Schema(
+    type: SchemaDefinitionType::Module,
+    name: 'jpf_store',
+    tables: [
+      new Table(
+        name: SchemaInterface::LOTTO_DRAWS_TABLE,
+        columns: $schema_service->lottoDrawsColumns(),
+        description: 'Table which store all lotto draws',
+        primaryKey: new PrimaryKey(['id']),
+      ),
+      new Table(
+        name: SchemaInterface::LOTTO_VERSIONS,
+        columns: $schema_service->versionStatsColumns(),
+        description: 'Table which store all lotto version stats',
+        primaryKey: new PrimaryKey(['version']),
+      ),
     ],
-    SchemaInterface::LOTTO_VERSIONS => [
-      'description' => 'Table which store all lotto version stats',
-      'fields' => \Drupal::service(Schema::class)->versionStatsFields(),
-      'primary key' => [
-        'version',
-      ],
-    ],
-  ];
+  );
 }
 
 /**

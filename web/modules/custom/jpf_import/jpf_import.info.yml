@@ -1,7 +1,7 @@
 name: 'JPF : Data import'
 type: module
 description: 'All features for importing data.'
-core_version_requirement: ^11.4
+core_version_requirement: ^11.5
 package: Custom
 required: true
 dependencies:

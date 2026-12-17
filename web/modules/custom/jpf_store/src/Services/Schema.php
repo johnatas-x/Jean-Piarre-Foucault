@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_store\Services;
 
+use Drupal\Core\Database\SchemaDefinition\Column;
 use Drupal\jpf_store\Enum\Balls;
 
 /**
  * Schema definitions for custom store tables.
- *
- * @phpcs:disable SlevomatCodingStandard.Functions.FunctionLength.FunctionLength
  */
 readonly class Schema implements SchemaInterface {
 
@@ -17,105 +16,46 @@ readonly class Schema implements SchemaInterface {
    * {@inheritdoc}
    */
   #[\NoDiscard]
-  public function lottoDrawsFields(): array {
-    $fields = [
-      'id' => self::SERIAL_DEFINITION,
-      'version' => self::VERSION_DEFINITION,
-      'year' => [
-        'description' => 'Year',
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'not null' => TRUE,
-        'length' => 4,
-      ],
-      'month' => [
-        'description' => 'Month',
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'not null' => TRUE,
-        'length' => 2,
-      ],
-      'day' => [
-        'description' => 'Day',
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'not null' => TRUE,
-        'length' => 2,
-      ],
-      'which_draw' => [
-        'description' => 'First or second draw',
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'not null' => TRUE,
-        'length' => 1,
-      ],
-      'day_of_week' => [
-        'description' => 'Day of week',
-        'type' => 'char',
-        'length' => 8,
-        'not null' => TRUE,
-      ],
-    ];
+  public function idColumn(): Column {
+    return Column::serial(name: 'id', description: 'The primary identifier.');
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  #[\NoDiscard]
+  public function versionColumn(): Column {
+    return Column::char(name: 'version', description: 'Version', notNull: TRUE, length: 2);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  #[\NoDiscard]
+  public function ballColumns(): array {
+    $columns = [];
 
     foreach (Balls::cases() as $ball) {
-      $fields[$ball->columnName()] = [
-        'description' => $ball->value,
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'length' => 2,
-      ];
+      $columns[$ball->columnName()] = Column::int(name: $ball->columnName(), description: $ball->value, unsigned: TRUE);
     }
 
-    return $fields;
+    return array_values($columns);
   }
 
   /**
    * {@inheritdoc}
    */
   #[\NoDiscard]
-  public function lottoStatsFields(): array {
+  public function lottoDrawsColumns(): array {
     return [
-      'ball' => [
-        'description' => 'Ball',
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'not null' => TRUE,
-        'length' => 2,
-      ],
-      'count' => [
-        'description' => 'Count',
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'not null' => TRUE,
-        'length' => 4,
-      ],
-      'percentage' => [
-        'description' => 'Percentage',
-        'type' => 'numeric',
-        'unsigned' => TRUE,
-        'not null' => FALSE,
-        'precision' => 6,
-        'scale' => 4,
-      ],
-      'last' => [
-        'description' => 'Last',
-        'type' => 'char',
-        'length' => 10,
-        'not null' => FALSE,
-      ],
-      'best_day' => [
-        'description' => 'Day on which this ball is released the most',
-        'type' => 'char',
-        'length' => 64,
-        'not null' => FALSE,
-      ],
-      'frequency' => [
-        'description' => 'Average number of days between two outings',
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'not null' => FALSE,
-        'length' => 3,
-      ],
+      $this->idColumn(),
+      $this->versionColumn(),
+      Column::int(name: 'year', description: 'Year', notNull: TRUE, unsigned: TRUE),
+      Column::int(name: 'month', description: 'Month', notNull: TRUE, unsigned: TRUE),
+      Column::int(name: 'day', description: 'Day', notNull: TRUE, unsigned: TRUE),
+      Column::int(name: 'which_draw', description: 'First or second draw', notNull: TRUE, unsigned: TRUE),
+      Column::char(name: 'day_of_week', description: 'Day of week', notNull: TRUE, length: 8),
+      ...$this->ballColumns(),
     ];
   }
 
@@ -123,35 +63,61 @@ readonly class Schema implements SchemaInterface {
    * {@inheritdoc}
    */
   #[\NoDiscard]
-  public function friendsFields(): array {
-    $fields = [];
-
-    foreach (['best' => 'most', 'worst' => 'least'] as $column => $wording) {
-      $fields["{$column}_friend"] = [
-        'description' => "Ball(s) that comes out $wording often with the current ball",
-        'type' => 'char',
-        'length' => 32,
-        'not null' => FALSE,
-      ];
-    }
-
-    return $fields;
+  public function lottoStatsColumns(): array {
+    return [
+      Column::int(name: 'ball', description: 'Ball', notNull: TRUE, unsigned: TRUE),
+      Column::int(name: 'count', description: 'Count', notNull: TRUE, unsigned: TRUE),
+      Column::numeric(
+        name: 'percentage',
+        description: 'Percentage',
+        notNull: FALSE,
+        unsigned: TRUE,
+        precision: 6,
+        scale: 4,
+      ),
+      Column::char(name: 'last', description: 'Last', notNull: FALSE, length: 10),
+      Column::char(
+        name: 'best_day',
+        description: 'Day on which this ball is released the most',
+        notNull: FALSE,
+        length: 64,
+      ),
+      Column::int(
+        name: 'frequency',
+        description: 'Average number of days between two outings',
+        notNull: FALSE,
+        unsigned: TRUE,
+      ),
+    ];
   }
 
   /**
    * {@inheritdoc}
    */
   #[\NoDiscard]
-  public function versionStatsFields(): array {
+  public function friendsColumns(): array {
+    $columns = [];
+
+    foreach (['best' => 'most', 'worst' => 'least'] as $column => $wording) {
+      $columns[] = Column::char(
+        name: "{$column}_friend",
+        description: "Ball(s) that comes out $wording often with the current ball",
+        notNull: FALSE,
+        length: 32,
+      );
+    }
+
+    return $columns;
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  #[\NoDiscard]
+  public function versionStatsColumns(): array {
     return [
-      'version' => self::VERSION_DEFINITION,
-      'draws_count' => [
-        'description' => 'Draws count',
-        'type' => 'int',
-        'unsigned' => TRUE,
-        'not null' => FALSE,
-        'length' => 5,
-      ],
+      $this->versionColumn(),
+      Column::int(name: 'draws_count', description: 'Draws count', notNull: FALSE, unsigned: TRUE),
     ];
   }
 

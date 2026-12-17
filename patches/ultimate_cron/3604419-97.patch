@@ -1,0 +1,987 @@
+diff --git a/src/Attribute/LauncherPlugin.php b/src/Attribute/LauncherPlugin.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..2bbc100d7c3c33414755f1e0ff495641a549f9f7
+--- /dev/null
++++ b/src/Attribute/LauncherPlugin.php
+@@ -0,0 +1,42 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Launcher plugin attribute for plugin discovery.
++ *
++ * Plugin Namespace: Plugin\ultimate_cron\Launcher
++ *
++ * @see \Drupal\ultimate_cron\Launcher\LauncherManager
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class LauncherPlugin extends Plugin {
++
++  /**
++   * Constructs a LauncherPlugin attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $title
++   *   The title of the plugin.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   (optional) A description of the plugin.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   * @param int $weight
++   *   The weight.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $title,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++    public readonly int $weight = 0,
++  ) {}
++
++}
+diff --git a/src/Attribute/LoggerPlugin.php b/src/Attribute/LoggerPlugin.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..6a35d4a97008315f03e7546fe3a41568e6b0317a
+--- /dev/null
++++ b/src/Attribute/LoggerPlugin.php
+@@ -0,0 +1,42 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Logger plugin attribute for plugin discovery.
++ *
++ * Plugin Namespace: Plugin\ultimate_cron\Logger
++ *
++ * @see \Drupal\ultimate_cron\Logger\LoggerManager
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class LoggerPlugin extends Plugin {
++
++  /**
++   * Constructs a LauncherPlugin attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $title
++   *   The title of the plugin.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   (optional) A description of the plugin.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   * @param bool $default
++   *   The default flag.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $title,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++    public readonly bool $default = FALSE,
++  ) {}
++
++}
+diff --git a/src/Attribute/SchedulerPlugin.php b/src/Attribute/SchedulerPlugin.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..57dc7172ed8325548fccceca09cd5ef1a1d71e3c
+--- /dev/null
++++ b/src/Attribute/SchedulerPlugin.php
+@@ -0,0 +1,39 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Attribute;
++
++use Drupal\Component\Plugin\Attribute\Plugin;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++
++/**
++ * Defines a Scheduler plugin attribute for plugin discovery.
++ *
++ * Plugin Namespace: Plugin\ultimate_cron\Scheduler
++ *
++ * @see \Drupal\ultimate_cron\Scheduler\SchedulerManager
++ */
++#[\Attribute(\Attribute::TARGET_CLASS)]
++class SchedulerPlugin extends Plugin {
++
++  /**
++   * Constructs a SchedulerPlugin attribute.
++   *
++   * @param string $id
++   *   The plugin ID.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup $title
++   *   The title of the plugin.
++   * @param \Drupal\Core\StringTranslation\TranslatableMarkup|null $description
++   *   (optional) A description of the plugin.
++   * @param class-string|null $deriver
++   *   (optional) The deriver class.
++   */
++  public function __construct(
++    public readonly string $id,
++    public readonly TranslatableMarkup $title,
++    public readonly ?TranslatableMarkup $description = NULL,
++    public readonly ?string $deriver = NULL,
++  ) {}
++
++}
+diff --git a/src/Entity/CronJob.php b/src/Entity/CronJob.php
+index 9480b9d7774df99c2ab625e8e6cb1952ea4c64f3..b9cc6d3a1bece2ecf34f3ed252ac461fb4f6f166 100644
+--- a/src/Entity/CronJob.php
++++ b/src/Entity/CronJob.php
+@@ -3,10 +3,12 @@
+ namespace Drupal\ultimate_cron\Entity;
+ 
+ use Drupal\Core\Config\Entity\ConfigEntityBase;
++use Drupal\Core\Entity\Attribute\ConfigEntityType;
+ use Drupal\Core\Entity\EntityStorageInterface;
+ use Drupal\Core\Logger\RfcLogLevel;
+ use Drupal\Core\Session\AnonymousUserSession;
+ use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
+ use Drupal\Core\Utility\Error;
+ use Drupal\ultimate_cron\CronJobInterface;
+ 
+@@ -59,6 +61,49 @@ use Drupal\ultimate_cron\CronJobInterface;
+  *   }
+  * )
+  */
++#[ConfigEntityType(
++  id: 'ultimate_cron_job',
++  label: new TranslatableMarkup('Cron Job'),
++  config_prefix: 'job',
++  entity_keys: [
++    'id' => 'id',
++    'label' => 'title',
++    'status' => 'status',
++    'weight' => 'weight',
++  ],
++  handlers: [
++  'access' => 'Drupal\ultimate_cron\CronJobAccessControlHandler',
++  'list_builder' => 'Drupal\ultimate_cron\CronJobListBuilder',
++  'form' => [
++  'default' => 'Drupal\ultimate_cron\Form\CronJobForm',
++    'delete' => '\Drupal\Core\Entity\EntityDeleteForm',
++    'disable' => 'Drupal\ultimate_cron\Form\CronJobDisableForm',
++    'enable' => 'Drupal\ultimate_cron\Form\CronJobEnableForm',
++  ],
++],
++  links: [
++    'edit-form' => '/admin/config/system/cron/jobs/manage/{ultimate_cron_job}',
++    'delete-form' => '/admin/config/system/cron/jobs/manage/{ultimate_cron_job}/delete',
++    'collection' => '/admin/config/system/cron/jobs',
++    'run' => '/admin/config/system/cron/jobs/{ultimate_cron_job}/run',
++    'disable' => '/admin/config/system/cron/jobs/manage/{ultimate_cron_job}/disable',
++    'enable' => '/admin/config/system/cron/jobs/manage/{ultimate_cron_job}/enable',
++    'logs' => '/admin/config/system/cron/jobs/logs/{ultimate_cron_job}',
++    'unlock' => '/admin/config/system/cron/jobs/{ultimate_cron_job}/unlock',
++  ],
++  admin_permission: 'administer ultimate cron',
++  config_export: [
++    'title',
++    'id',
++    'status',
++    'weight',
++    'module',
++    'callback',
++    'scheduler',
++    'launcher',
++    'logger',
++  ]
++)]
+ class CronJob extends ConfigEntityBase implements CronJobInterface {
+ 
+   use StringTranslationTrait;
+diff --git a/src/Hook/UltimateCronFormHooks.php b/src/Hook/UltimateCronFormHooks.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..321c200e0ad766698a6418d37e06719d801352c4
+--- /dev/null
++++ b/src/Hook/UltimateCronFormHooks.php
+@@ -0,0 +1,43 @@
++<?php
++
++namespace Drupal\ultimate_cron\Hook;
++
++use Drupal\Core\Datetime\DateFormatterInterface;
++use Drupal\Core\Form\FormStateInterface;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++
++/**
++ * Form hook implementations for ultimate_cron.
++ */
++class UltimateCronFormHooks {
++  use StringTranslationTrait;
++
++  public function __construct(
++    protected DateFormatterInterface $dateFormatter,
++  ) {}
++
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for the system_cron_settings() form.
++   */
++  #[Hook('form_system_cron_settings_alter')]
++  public function formSystemCronSettingsAlter(array &$form, FormStateInterface $form_state): void {
++    $options = [
++      60,
++      300,
++      900,
++      1800,
++      3600,
++      10800,
++      21600,
++      43200,
++      86400,
++      604800,
++    ];
++    $form['cron']['interval']['#options'] = [
++      0 => $this->t('Never'),
++    ] + array_map($this->dateFormatter->formatInterval(...), array_combine($options, $options));
++  }
++
++}
+diff --git a/src/Hook/UltimateCronHooks.php b/src/Hook/UltimateCronHooks.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..17e86cfa83eda335276c5f3df35987a4436232d5
+--- /dev/null
++++ b/src/Hook/UltimateCronHooks.php
+@@ -0,0 +1,72 @@
++<?php
++
++namespace Drupal\ultimate_cron\Hook;
++
++use Drupal\Core\Form\FormStateInterface;
++use Drupal\ultimate_cron\PluginCleanupInterface;
++use Drupal\ultimate_cron\CronPlugin;
++use Drupal\Core\Routing\RouteMatchInterface;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++
++/**
++ * Hook implementations for ultimate_cron.
++ */
++class UltimateCronHooks {
++  use StringTranslationTrait;
++
++  /**
++   * Implements hook_help().
++   */
++  #[Hook('help')]
++  public function help($route_name, RouteMatchInterface $route_match) {
++    switch ($route_name) {
++      case 'help.page.ultimate_cron':
++        // Return a line-break version of the module README.
++        return '<pre>' . file_get_contents(dirname(__FILE__) . '/README.md') . '</pre>';
++    }
++  }
++
++  /**
++   * Implements hook_cron().
++   *
++   * Adds clean up jobs for plugins.
++   * */
++  #[Hook('cron')]
++  public function cron(): void {
++    $plugin_types = CronPlugin::getPluginTypes();
++    foreach ($plugin_types as $plugin_type => $info) {
++      foreach (ultimate_cron_plugin_load_all($plugin_type) as $name => $plugin) {
++        if ($plugin->isValid() && $plugin instanceof PluginCleanupInterface) {
++          $plugin->cleanup();
++        }
++      }
++    }
++  }
++
++  /**
++   * Implements hook_form_FORM_ID_alter() for the system_cron_settings() form.
++   */
++  #[Hook('form_system_cron_settings_alter')]
++  public function formSystemCronSettingsAlter(array &$form, FormStateInterface $form_state): void {
++    $options = [
++      60,
++      300,
++      900,
++      1800,
++      3600,
++      10800,
++      21600,
++      43200,
++      86400,
++      604800,
++    ];
++    $form['automated_cron']['interval']['#options'] = [
++      0 => $this->t('Never'),
++    ] + array_map([
++      \Drupal::service('date.formatter'),
++      'formatInterval',
++    ], array_combine($options, $options));
++  }
++
++}
+diff --git a/src/Hook/UltimateCronRequirementsHooks.php b/src/Hook/UltimateCronRequirementsHooks.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..030e273506afb3b9ae1748c388955476772d19ea
+--- /dev/null
++++ b/src/Hook/UltimateCronRequirementsHooks.php
+@@ -0,0 +1,59 @@
++<?php
++
++namespace Drupal\ultimate_cron\Hook;
++
++/**
++ * Requirements hooks.
++ */
++
++use Drupal\Component\Utility\DeprecationHelper;
++use Drupal\Core\Extension\Requirement\RequirementSeverity;
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\Core\Url;
++use Drupal\ultimate_cron\Entity\CronJob;
++
++/**
++ * Requirements hooks for ultimate_cron.
++ */
++class UltimateCronRequirementsHooks {
++  use StringTranslationTrait;
++
++  /**
++   * Implements hook_runtime_requirements().
++   */
++  #[Hook('runtime_requirements')]
++  public function runtimeRequirements() {
++    $requirements['cron_jobs']['title'] = 'Ultimate Cron';
++    $requirements['cron_jobs']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::OK, fn() => REQUIREMENT_OK);
++
++    // Check if any jobs are behind.
++    $jobs_behind = 0;
++    $jobs = CronJob::loadMultiple();
++
++    foreach ($jobs as $job) {
++      if ($job->isBehindSchedule()) {
++        $jobs_behind++;
++      }
++    }
++
++    if ($jobs_behind) {
++      $requirements['cron_jobs']['severity'] = DeprecationHelper::backwardsCompatibleCall(\Drupal::VERSION, '11.2.0', fn() => RequirementSeverity::Warning, fn() => REQUIREMENT_WARNING);
++      $requirements['cron_jobs']['value'] = \Drupal::translation()->formatPlural(
++        $jobs_behind,
++        '@count job is behind schedule',
++        '@count jobs are behind schedule'
++      );
++      $requirements['cron_jobs']['description'] = [
++        '#markup' => t('Some jobs are behind their schedule. Please check if <a href=":system_cron_url">Cron</a> is running properly.', [
++          ':system_cron_url' => Url::fromRoute('system.cron', ['key' => \Drupal::state()->get('system.cron_key')])->toString(),
++        ]),
++      ];
++    }
++    else {
++      $requirements['cron_jobs']['value'] = t('Cron is running properly.');
++    }
++    return $requirements;
++  }
++
++}
+diff --git a/src/Hook/UltimateCronSystemHooks.php b/src/Hook/UltimateCronSystemHooks.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..3200aa92e9b167467bcf7ab927f422f8962bd791
+--- /dev/null
++++ b/src/Hook/UltimateCronSystemHooks.php
+@@ -0,0 +1,35 @@
++<?php
++
++namespace Drupal\ultimate_cron\Hook;
++
++use Drupal\Core\Hook\Attribute\Hook;
++use Drupal\ultimate_cron\CronJobDiscovery;
++
++/**
++ * Module install/cache clear hooks for ultimate cron module.
++ */
++class UltimateCronSystemHooks {
++
++  public function __construct(
++    protected CronJobDiscovery $cronJobDiscovery,
++  ) {}
++
++  /**
++   * Implements hook_modules_installed().
++   */
++  #[Hook('modules_installed')]
++  public function modulesInstalled(array $modules, $is_syncing): void {
++    if (!$is_syncing) {
++      $this->cronJobDiscovery->discoverCronJobs();
++    }
++  }
++
++  /**
++   * Implements hook_rebuild().
++   */
++  #[Hook('rebuild')]
++  public function rebuild(): void {
++    $this->cronJobDiscovery->discoverCronJobs();
++  }
++
++}
+diff --git a/src/Launcher/LauncherManager.php b/src/Launcher/LauncherManager.php
+index bea3cb46c5b6ce9b30e07af5bcc4b7e1087a638e..a9ac582daf1e09e619bc9f5fcb79d7f19be0d894 100644
+--- a/src/Launcher/LauncherManager.php
++++ b/src/Launcher/LauncherManager.php
+@@ -5,6 +5,7 @@ namespace Drupal\ultimate_cron\Launcher;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\ultimate_cron\Attribute\LauncherPlugin;
+ 
+ /**
+  * A plugin manager for launcher plugins.
+@@ -23,7 +24,7 @@ class LauncherManager extends DefaultPluginManager {
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/ultimate_cron/Launcher', $namespaces, $module_handler, '\Drupal\ultimate_cron\Launcher\LauncherInterface', 'Drupal\ultimate_cron\Annotation\LauncherPlugin');
++    parent::__construct('Plugin/ultimate_cron/Launcher', $namespaces, $module_handler, '\Drupal\ultimate_cron\Launcher\LauncherInterface', LauncherPlugin::class, 'Drupal\ultimate_cron\Annotation\LauncherPlugin');
+     $this->alterInfo('ultimate_cron_launcher_info');
+     $this->setCacheBackend($cache_backend, 'ultimate_cron_launcher');
+   }
+diff --git a/src/Logger/LoggerManager.php b/src/Logger/LoggerManager.php
+index 0ac89d9c467585fe4d56355464940224a8379fb1..81b6610cd12c47540fa1b802e7d8f1582b9467c3 100644
+--- a/src/Logger/LoggerManager.php
++++ b/src/Logger/LoggerManager.php
+@@ -6,6 +6,8 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Language\LanguageManager;
+ use Drupal\Core\Plugin\DefaultPluginManager;
++use Drupal\ultimate_cron\Attribute\LauncherPlugin;
++use Drupal\ultimate_cron\Attribute\LoggerPlugin;
+ 
+ /**
+  * A plugin manager for logger plugins.
+@@ -24,7 +26,7 @@ class LoggerManager extends DefaultPluginManager {
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/ultimate_cron/Logger', $namespaces, $module_handler, '\Drupal\ultimate_cron\Logger\LoggerInterface', 'Drupal\ultimate_cron\Annotation\LoggerPlugin');
++    parent::__construct('Plugin/ultimate_cron/Logger', $namespaces, $module_handler, '\Drupal\ultimate_cron\Logger\LoggerInterface', LoggerPlugin::class, 'Drupal\ultimate_cron\Annotation\LoggerPlugin');
+     $this->alterInfo('ultimate_cron_logger_info');
+     $this->setCacheBackend($cache_backend, 'ultimate_cron_logger');
+   }
+diff --git a/src/Plugin/ultimate_cron/Launcher/SerialLauncher.php b/src/Plugin/ultimate_cron/Launcher/SerialLauncher.php
+index 709d8045adb41afbf0a13ad7f0abfa23476f3f4d..79d585af3be3f6114cfd29c036464c1b01d7bd2e 100644
+--- a/src/Plugin/ultimate_cron/Launcher/SerialLauncher.php
++++ b/src/Plugin/ultimate_cron/Launcher/SerialLauncher.php
+@@ -3,19 +3,20 @@
+ namespace Drupal\ultimate_cron\Plugin\ultimate_cron\Launcher;
+ 
+ use Drupal\Core\Form\FormStateInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\ultimate_cron\Attribute\LauncherPlugin;
+ use Drupal\ultimate_cron\CronJobInterface;
+ use Drupal\ultimate_cron\Launcher\LauncherBase;
+ use Drupal\ultimate_cron\PluginCleanupInterface;
+ 
+ /**
+  * Ultimate Cron launcher plugin class.
+- *
+- * @LauncherPlugin(
+- *   id = "serial",
+- *   title = @Translation("Serial"),
+- *   description = @Translation("Launches scheduled jobs in the same thread and runs them consecutively."),
+- * )
+  */
++#[LauncherPlugin(
++  id: 'serial',
++  title: new TranslatableMarkup('Serial'),
++  description: new TranslatableMarkup('Launches scheduled jobs in the same thread and runs them consecutively.'),
++)]
+ class SerialLauncher extends LauncherBase implements PluginCleanupInterface {
+ 
+   public $currentThread = NULL;
+@@ -131,7 +132,7 @@ class SerialLauncher extends LauncherBase implements PluginCleanupInterface {
+    * {@inheritdoc}
+    */
+   public function unlock($lock_id, $manual = FALSE) {
+-    list($launcher, $lock_id) = explode('-', $lock_id, 2);
++    [$launcher, $lock_id] = explode('-', $lock_id, 2);
+     $lock = \Drupal::service('ultimate_cron.lock');
+     return $lock->unlock($lock_id);
+   }
+@@ -268,7 +269,7 @@ class SerialLauncher extends LauncherBase implements PluginCleanupInterface {
+     }
+     else {
+       $timeout = 1;
+-      list($thread, $lock_id) = $this->findFreeThread(TRUE, $lock_timeout, $timeout);
++      [$thread, $lock_id] = $this->findFreeThread(TRUE, $lock_timeout, $timeout);
+     }
+     $this->currentThread = $thread;
+ 
+diff --git a/src/Plugin/ultimate_cron/Logger/CacheLogger.php b/src/Plugin/ultimate_cron/Logger/CacheLogger.php
+index 9e850850037b4cfb5b3174d02d80bde6174f464f..51afa69c68a182b108194919bc2a6339a6bf5f75 100644
+--- a/src/Plugin/ultimate_cron/Logger/CacheLogger.php
++++ b/src/Plugin/ultimate_cron/Logger/CacheLogger.php
+@@ -6,6 +6,8 @@ use Drupal\Core\Cache\Cache;
+ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\ultimate_cron\Attribute\LoggerPlugin;
+ use Drupal\ultimate_cron\Logger\LogEntry;
+ use Drupal\ultimate_cron\Logger\LoggerBase;
+ use Symfony\Component\DependencyInjection\ContainerInterface;
+@@ -19,6 +21,11 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
+  *   description = @Translation("Stores the last log entry (and only the last) in the cache."),
+  * )
+  */
++#[LoggerPlugin(
++  id: 'cache',
++  title: new TranslatableMarkup('Cache'),
++  description: new TranslatableMarkup('Stores the last log entry (and only the last) in the cache.'),
++)]
+ class CacheLogger extends LoggerBase implements ContainerFactoryPluginInterface {
+ 
+   /**
+diff --git a/src/Plugin/ultimate_cron/Logger/DatabaseLogger.php b/src/Plugin/ultimate_cron/Logger/DatabaseLogger.php
+index f5a864f2965700f09075da2606b45a3c589b80a3..f62bb5a3f7495e3d3366c4437971bda5e401a49e 100644
+--- a/src/Plugin/ultimate_cron/Logger/DatabaseLogger.php
++++ b/src/Plugin/ultimate_cron/Logger/DatabaseLogger.php
+@@ -10,6 +10,8 @@ use Drupal\Core\Database\IntegrityConstraintViolationException;
+ use Drupal\Core\Form\FormStateInterface;
+ use Drupal\Core\Logger\RfcLogLevel;
+ use Drupal\Core\Plugin\ContainerFactoryPluginInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\ultimate_cron\Attribute\LoggerPlugin;
+ use Drupal\ultimate_cron\CronJobInterface;
+ use Drupal\ultimate_cron\Entity\CronJob;
+ use Drupal\ultimate_cron\Logger\LogEntry;
+@@ -19,14 +21,14 @@ use Symfony\Component\DependencyInjection\ContainerInterface;
+ 
+ /**
+  * Database logger.
+- *
+- * @LoggerPlugin(
+- *   id = "database",
+- *   title = @Translation("Database"),
+- *   description = @Translation("Stores logs in the database."),
+- *   default = TRUE,
+- * )
+  */
++#[LoggerPlugin(
++  id: 'database',
++  title: new TranslatableMarkup('Database'),
++  description: new TranslatableMarkup('Stores logs in the database.'),
++  default: true
++)]
++
+ class DatabaseLogger extends LoggerBase implements PluginCleanupInterface, ContainerFactoryPluginInterface {
+ 
+   const CLEANUP_METHOD_DISABLED = 1;
+diff --git a/src/Plugin/ultimate_cron/Scheduler/Crontab.php b/src/Plugin/ultimate_cron/Scheduler/Crontab.php
+index d94cc02ed4a10730ff12806ab0d030f84cc312bb..44291e24b5db6d9f1a1aee8245d56f10496134c1 100644
+--- a/src/Plugin/ultimate_cron/Scheduler/Crontab.php
++++ b/src/Plugin/ultimate_cron/Scheduler/Crontab.php
+@@ -3,19 +3,20 @@
+ namespace Drupal\ultimate_cron\Plugin\ultimate_cron\Scheduler;
+ 
+ use Drupal\Core\Form\FormStateInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\ultimate_cron\Attribute\SchedulerPlugin;
+ use Drupal\ultimate_cron\CronJobInterface;
+ use Drupal\ultimate_cron\CronRule;
+ use Drupal\ultimate_cron\Entity\CronJob;
+ 
+ /**
+  * Crontab scheduler.
+- *
+- * @SchedulerPlugin(
+- *   id = "crontab",
+- *   title = @Translation("Crontab"),
+- *   description = @Translation("Use crontab rules for scheduling jobs."),
+- * )
+  */
++#[SchedulerPlugin(
++  id: 'crontab',
++  title: new TranslatableMarkup('Crontab'),
++  description: new TranslatableMarkup('Use crontab rules for scheduling jobs.'),
++)]
+ class Crontab extends SchedulerBase {
+   /**
+    * Default settings.
+diff --git a/src/Plugin/ultimate_cron/Scheduler/Simple.php b/src/Plugin/ultimate_cron/Scheduler/Simple.php
+index 98cef852a78f28b08381b0788b92c9630541ff24..442d07c3f0eb927bdde685ad5a411d2c88c85dc1 100644
+--- a/src/Plugin/ultimate_cron/Scheduler/Simple.php
++++ b/src/Plugin/ultimate_cron/Scheduler/Simple.php
+@@ -2,18 +2,19 @@
+ 
+ namespace Drupal\ultimate_cron\Plugin\ultimate_cron\Scheduler;
+ use Drupal\Core\Form\FormStateInterface;
++use Drupal\Core\StringTranslation\TranslatableMarkup;
++use Drupal\ultimate_cron\Attribute\SchedulerPlugin;
+ use Drupal\ultimate_cron\CronRule;
+ use Drupal\ultimate_cron\Entity\CronJob;
+ 
+ /**
+  * Simple scheduler.
+- *
+- * @SchedulerPlugin(
+- *   id = "simple",
+- *   title = @Translation("Simple"),
+- *   description = @Translation("Provides a set of predefined intervals for scheduling."),
+- * )
+  */
++#[SchedulerPlugin(
++  id: 'simple',
++  title: new TranslatableMarkup('Simple'),
++  description: new TranslatableMarkup('Provides a set of predefined intervals for scheduling.'),
++)]
+ class Simple extends Crontab {
+ 
+   public $presets = [
+diff --git a/src/QueueWorker.php b/src/QueueWorker.php
+index 4d0237157796a01df534d6f1d953fa86c142553f..7c681999d01e973e9816c38cf4b16d4555cce3e2 100644
+--- a/src/QueueWorker.php
++++ b/src/QueueWorker.php
+@@ -42,7 +42,7 @@ class QueueWorker {
+ 
+     /** @var \Drupal\Core\Queue\QueueWorkerInterface $queue_worker */
+     $queue_worker = $queue_manager->createInstance($queue_name);
+-    $end = microtime(TRUE) + (isset($info['cron']['time']) ? $info['cron']['time'] : $config->get('queue.timeouts.time'));
++    $end = microtime(TRUE) + ($info['cron']['time'] ?? $config->get('queue.timeouts.time'));
+ 
+     /** @var \Drupal\Core\Queue\QueueInterface $queue */
+     $queue = $queue_factory->get($queue_name);
+@@ -107,7 +107,7 @@ class QueueWorker {
+         }
+         else {
+           // @phpstan-ignore-next-line
+-          watchdog_exception('cron', $e);
++          Error::logException(\Drupal::logger('cron'), $e);
+         }
+ 
+         // Rethrow the SuspendQueueException, so that the queue is correctly
+@@ -123,7 +123,7 @@ class QueueWorker {
+         }
+         else {
+           // @phpstan-ignore-next-line
+-          watchdog_exception('cron', $e);
++          Error::logException(\Drupal::logger('cron'), $e);
+         }
+       }
+     }
+diff --git a/src/Scheduler/SchedulerManager.php b/src/Scheduler/SchedulerManager.php
+index a115234d2b09e0e8695f98da60c2d389dfdf5983..41b66179b5ccfe2bf14ba4360328e577840e3e7d 100644
+--- a/src/Scheduler/SchedulerManager.php
++++ b/src/Scheduler/SchedulerManager.php
+@@ -6,6 +6,7 @@ use Drupal\Core\Cache\CacheBackendInterface;
+ use Drupal\Core\Extension\ModuleHandlerInterface;
+ use Drupal\Core\Plugin\DefaultPluginManager;
+ use Drupal\payment\Plugin\Payment\OperationsProviderPluginManagerTrait;
++use Drupal\ultimate_cron\Attribute\SchedulerPlugin;
+ 
+ /**
+  * A plugin manager for scheduler plugins.
+@@ -26,7 +27,7 @@ class SchedulerManager extends DefaultPluginManager {
+    *   The module handler to invoke the alter hook with.
+    */
+   public function __construct(\Traversable $namespaces, CacheBackendInterface $cache_backend, ModuleHandlerInterface $module_handler) {
+-    parent::__construct('Plugin/ultimate_cron/Scheduler', $namespaces, $module_handler, '\Drupal\ultimate_cron\Scheduler\SchedulerInterface', 'Drupal\ultimate_cron\Annotation\SchedulerPlugin');
++    parent::__construct('Plugin/ultimate_cron/Scheduler', $namespaces, $module_handler, '\Drupal\ultimate_cron\Scheduler\SchedulerInterface', SchedulerPlugin::class, 'Drupal\ultimate_cron\Annotation\SchedulerPlugin');
+     $this->alterInfo('ultimate_cron_scheduler_info');
+     $this->setCacheBackend($cache_backend, 'ultimate_cron_scheduler');
+   }
+diff --git a/ultimate_cron.install b/ultimate_cron.install
+index 0bbf7803f155ad450b3d5c2d3ca7029067018e7b..3545ea1fc8336150d8df511f262df2d821c2a8b8 100644
+--- a/ultimate_cron.install
++++ b/ultimate_cron.install
+@@ -1,11 +1,16 @@
+ <?php
++
+ /**
+  * @file
+- * Installation file for Ultimate Cron
++ * Installation file for Ultimate Cron.
+  */
+ 
++use Drupal\Component\Utility\DeprecationHelper;
++use Drupal\Core\Extension\Requirement\RequirementSeverity;
++use Drupal\Core\Hook\Attribute\LegacyRequirementsHook;
+ use Drupal\Core\Url;
+ use Drupal\ultimate_cron\Entity\CronJob;
++use Drupal\ultimate_cron\Hook\UltimateCronRequirementsHooks;
+ 
+ /**
+  * Implements hook_schema().
+@@ -150,44 +155,16 @@ function ultimate_cron_schema() {
+   return $schema;
+ }
+ 
+-
+ /**
+  * Implements hook_requirements().
+  */
++#[LegacyRequirementsHook]
+ function ultimate_cron_requirements($phase) {
+   $requirements = [];
+ 
+   switch ($phase) {
+     case 'runtime':
+-      $requirements['cron_jobs']['title'] = 'Ultimate Cron';
+-      $requirements['cron_jobs']['severity'] = REQUIREMENT_OK;
+-
+-      // Check if any jobs are behind.
+-      $jobs_behind = 0;
+-      $jobs = CronJob::loadMultiple();
+-
+-      foreach ($jobs as $job) {
+-        if ($job->isBehindSchedule()) {
+-          $jobs_behind++;
+-        }
+-      }
+-
+-      if ($jobs_behind) {
+-        $requirements['cron_jobs']['severity'] = REQUIREMENT_WARNING;
+-        $requirements['cron_jobs']['value'] = \Drupal::translation()->formatPlural(
+-          $jobs_behind,
+-          '@count job is behind schedule',
+-          '@count jobs are behind schedule'
+-        );
+-        $requirements['cron_jobs']['description'] = [
+-          '#markup' => t('Some jobs are behind their schedule. Please check if <a href=":system_cron_url">Cron</a> is running properly.', [
+-            ':system_cron_url' => Url::fromRoute('system.cron', ['key' => \Drupal::state()->get('system.cron_key')])->toString(),
+-          ]),
+-        ];
+-      }
+-      else {
+-        $requirements['cron_jobs']['value'] = t('Cron is running properly.');
+-      }
++      return \Drupal::service(UltimateCronRequirementsHooks::class)->runtimeRequirements();
+   }
+ 
+   return $requirements;
+diff --git a/ultimate_cron.module b/ultimate_cron.module
+index f7658ce6684af7df0bdc13887763a4cee3e67461..819066df22c3bc9a5b4675c81a8d7951896c3523 100644
+--- a/ultimate_cron.module
++++ b/ultimate_cron.module
+@@ -1,16 +1,21 @@
+ <?php
+ 
++/**
++ * @file
++ */
++
++use Drupal\Core\Hook\Attribute\LegacyHook;
++use Drupal\ultimate_cron\Hook\UltimateCronFormHooks;
++use Drupal\ultimate_cron\Hook\UltimateCronHooks;
+ use Drupal\Core\Routing\RouteMatchInterface;
+ use Drupal\Core\Database\Database;
++use Drupal\ultimate_cron\Hook\UltimateCronSystemHooks;
+ 
+ /**
+  * @file
+  * Ultimate Cron. Extend cron functionality in Drupal.
+  */
+ 
+-use Drupal\Core\Queue\RequeueException;
+-use Drupal\ultimate_cron\CronPlugin;
+-use Drupal\ultimate_cron\PluginCleanupInterface;
+ 
+ define('ULTIMATE_CRON_LOG_TYPE_NORMAL', 0);
+ define('ULTIMATE_CRON_LOG_TYPE_ADMIN', 1);
+@@ -33,24 +38,24 @@ $GLOBALS['ultimate_cron_shutdown_functions'] = [];
+  * If the function exists, we assume that the register_shutdown_handler() has
+  * also been setup correctly.
+  *
+- * @todo: Move _ultimate_cron_out_of_memory_protection() to a service.
++ * @todo Move _ultimate_cron_out_of_memory_protection() to a service.
+  */
+ if (!function_exists('_ultimate_cron_out_of_memory_protection')) {
++
+   /**
+    * Shutdown handler that unleash the memory reserved.
+    */
+   function _ultimate_cron_out_of_memory_protection() {
+     if (isset($GLOBALS['ultimate_cron_shutdown_functions']) && is_array($GLOBALS['ultimate_cron_shutdown_functions'])) {
+-        // error_log("RELEASING MEMORY");
+-        unset($GLOBALS['__RESERVED_MEMORY']);
+-        // error_log(print_r($GLOBALS['ultimate_cron_shutdown_functions'], TRUE));
+-        foreach ($GLOBALS['ultimate_cron_shutdown_functions'] as $function) {
+-            call_user_func_array($function['callback'], $function['arguments']);
+-        }
++      // error_log("RELEASING MEMORY");.
++      unset($GLOBALS['__RESERVED_MEMORY']);
++      // error_log(print_r($GLOBALS['ultimate_cron_shutdown_functions'], TRUE));.
++      foreach ($GLOBALS['ultimate_cron_shutdown_functions'] as $function) {
++        call_user_func_array($function['callback'], $function['arguments']);
++      }
+     }
+   }
+ 
+-
+   // The minor overhead in _drupal_shutdown_function() can mean the
+   // difference between life and death for our shutdown handlers in
+   // a memory exhaust situation. We want our shutdown handler to be
+@@ -71,6 +76,7 @@ if (!function_exists('_ultimate_cron_out_of_memory_protection')) {
+     reset($callbacks);
+   }
+ }
++
+ /**
+  * Registers a function for execution on shutdown.
+  *
+@@ -113,12 +119,14 @@ function ultimate_cron_plugin_load($type, $name) {
+   $cache = &drupal_static('ultimate_cron_plugin_load_all', []);
+   if (!isset($cache[$type][$name])) {
+     ultimate_cron_plugin_load_all($type);
+-    $cache[$type][$name] = isset($cache[$type][$name]) ? $cache[$type][$name] : FALSE;
++    $cache[$type][$name] = $cache[$type][$name] ?? FALSE;
+   }
+   return $cache[$type][$name];
+ }
+ 
+-
++/**
++ *
++ */
+ function ultimate_cron_fake_cron() {
+   $counter = \Drupal::state()->get('ultimate_cron.cron_run_counter', 0);
+   $counter++;
+@@ -139,11 +147,10 @@ function ultimate_cron_plugin_load_all($type, $reset = FALSE) {
+   if (!$reset && isset($cache[$type])) {
+     return $cache[$type];
+   }
+-  /* @var \Drupal\Core\Plugin\DefaultPluginManager $manager */
++  /** @var \Drupal\Core\Plugin\DefaultPluginManager $manager */
+   $manager = \Drupal::service('plugin.manager.ultimate_cron.' . $type);
+   $plugins = $manager->getDefinitions();
+ 
+-
+   foreach ($plugins as $plugin_id => $definition) {
+     if ($object = $manager->createInstance($plugin_id)) {
+       $plugins[$plugin_id] = $object;
+@@ -152,7 +159,9 @@ function ultimate_cron_plugin_load_all($type, $reset = FALSE) {
+   $cache[$type] = $plugins;
+   return $cache[$type];
+ }
++
+ // ---------- HOOKS ----------
++
+ /**
+  * Implements hook_hook_info().
+  */
+@@ -166,14 +175,10 @@ function ultimate_cron_hook_info() {
+ 
+ /**
+  * Implements hook_help().
+- *
+  */
++#[LegacyHook]
+ function ultimate_cron_help($route_name, RouteMatchInterface $route_match) {
+-  switch ($route_name) {
+-    case 'help.page.ultimate_cron':
+-      // Return a line-break version of the module README.
+-      return '<pre>' . file_get_contents(dirname(__FILE__) . '/README.md') . '</pre>';
+-  }
++  return \Drupal::service(UltimateCronHooks::class)->help($route_name, $route_match);
+ }
+ 
+ /**
+@@ -181,39 +186,29 @@ function ultimate_cron_help($route_name, RouteMatchInterface $route_match) {
+  *
+  * Adds clean up jobs for plugins.
+  * */
++#[LegacyHook]
+ function ultimate_cron_cron() {
+-  $plugin_types = CronPlugin::getPluginTypes();
+-  foreach ($plugin_types as $plugin_type => $info) {
+-    foreach (ultimate_cron_plugin_load_all($plugin_type) as $name => $plugin) {
+-      if ($plugin->isValid() && ($plugin instanceof PluginCleanupInterface)) {
+-        $plugin->cleanup();
+-      }
+-    }
+-  }
++  \Drupal::service(UltimateCronHooks::class)->cron();
+ }
+ 
+ /**
+  * Implements hook_modules_installed().
+  */
++#[LegacyHook]
+ function ultimate_cron_modules_installed($modules, $is_syncing) {
+-  if (!$is_syncing) {
+-    \Drupal::service('ultimate_cron.discovery')->discoverCronJobs();
+-  }
++  \Drupal::service(UltimateCronSystemHooks::class)->modulesInstalled($modules, $is_syncing);
+ }
+ 
+ /**
+  * Implements hook_form_FORM_ID_alter() for the system_cron_settings() form.
+  */
++#[LegacyHook]
+ function ultimate_cron_form_system_cron_settings_alter(&$form, &$form_state) {
+-  $options = [60, 300, 900, 1800, 3600, 10800, 21600, 43200, 86400, 604800];
+-  $form['automated_cron']['interval']['#options'] = [0 => t('Never')] + array_map([
+-      \Drupal::service('date.formatter'),
+-      'formatInterval',
+-    ], array_combine($options, $options));
+-
++  \Drupal::service(UltimateCronFormHooks::class)->formSystemCronSettingsAlter($form, $form_state);
+ }
+ 
+ // ---------- CRON RULE FUNCTIONS ----------
++
+ /**
+  * Return blank values for all keys in an array.
+  *
+@@ -273,6 +268,7 @@ function _ultimate_cron_get_transactional_safe_connection() {
+ /**
+  * Implements hook_rebuild().
+  */
++#[LegacyHook]
+ function ultimate_cron_rebuild() {
+-  \Drupal::service('ultimate_cron.discovery')->discoverCronJobs();
++  \Drupal::service(UltimateCronSystemHooks::class)->rebuild();
+ }
+diff --git a/ultimate_cron.services.yml b/ultimate_cron.services.yml
+index 5ec2a3096b3a10a57b0e5b0d7449788585fc944f..a00ac058183d2fa5730c2e0baf4e1e6824e39246 100644
+--- a/ultimate_cron.services.yml
++++ b/ultimate_cron.services.yml
+@@ -32,6 +32,7 @@ services:
+   ultimate_cron.discovery:
+     class: Drupal\ultimate_cron\CronJobDiscovery
+     arguments: ['@module_handler', '@plugin.manager.queue_worker', '@config.factory', '@extension.list.module']
++  Drupal\ultimate_cron\CronJobDiscovery: '@ultimate_cron.discovery'
+   logger.ultimate_cron:
+     class: Drupal\ultimate_cron\Logger\WatchdogLogger
+     arguments: ['@logger.log_message_parser']
+@@ -43,3 +44,16 @@ services:
+   ultimate_cron.database_factory:
+     class: Drupal\Core\Database\Connection
+     factory: Drupal\ultimate_cron\UltimateCronDatabaseFactory::getConnection
++
++  Drupal\ultimate_cron\Hook\UltimateCronHooks:
++    class: Drupal\ultimate_cron\Hook\UltimateCronHooks
++    autowire: true
++  Drupal\ultimate_cron\Hook\UltimateCronRequirementsHooks:
++    class: Drupal\ultimate_cron\Hook\UltimateCronRequirementsHooks
++    autowire: true
++  Drupal\ultimate_cron\Hook\UltimateCronFormHooks:
++    class: Drupal\ultimate_cron\Hook\UltimateCronFormHooks
++    autowire: true
++  Drupal\ultimate_cron\Hook\UltimateCronSystemHooks:
++    class: Drupal\ultimate_cron\Hook\UltimateCronSystemHooks
++    autowire: true

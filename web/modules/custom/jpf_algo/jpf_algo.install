@@ -7,47 +7,40 @@
 
 declare(strict_types=1);
 
+use Drupal\Core\Database\SchemaDefinition\Column;
+use Drupal\Core\Database\SchemaDefinition\PrimaryKey;
+use Drupal\Core\Database\SchemaDefinition\Schema;
+use Drupal\Core\Database\SchemaDefinition\SchemaDefinitionType;
+use Drupal\Core\Database\SchemaDefinition\Table;
+use Drupal\Core\Database\SchemaDefinition\UniqueKey;
 use Drupal\jpf_algo\Entity\Prediction;
-use Drupal\jpf_store\Enum\Balls;
-use Drupal\jpf_store\Services\SchemaInterface;
+use Drupal\jpf_store\Services\Schema as SchemaService;
 
 /**
  * Implements hook_schema().
  */
-function jpf_algo_schema(): array {
-  $schema = [
-    Prediction::LOTTO_PREDICT_TABLE => [
-      'description' => 'Table which store lotto predictions',
-      'fields' => [
-        'id' => SchemaInterface::SERIAL_DEFINITION,
-        'draw_id' => [
-          'description' => 'Draw ID',
-          'type' => 'int',
-          'unsigned' => TRUE,
-          'length' => 5,
+function jpf_algo_schema(): Schema {
+  $schema_service = \Drupal::service(SchemaService::class);
+  $ball_columns = $schema_service->ballColumns();
+
+  return new Schema(
+    type: SchemaDefinitionType::Module,
+    name: 'jpf_algo',
+    tables: [
+      new Table(
+        name: Prediction::LOTTO_PREDICT_TABLE,
+        columns: [
+          $schema_service->idColumn(),
+          Column::int(name: 'draw_id', description: 'Draw ID', unsigned: TRUE),
+          $schema_service->versionColumn(),
+          ...$ball_columns,
         ],
-        'version' => SchemaInterface::VERSION_DEFINITION,
-      ],
-      'primary key' => ['id'],
-      'unique keys' => [
-        'unique_cols' => ['draw_id'],
-      ],
+        description: 'Table which store lotto predictions',
+        primaryKey: new PrimaryKey(['id']),
+        uniqueKeys: [
+          new UniqueKey('unique_cols', ['draw_id', ...array_column($ball_columns, 'name')]),
+        ],
+      ),
     ],
-  ];
-
-  foreach (Balls::cases() as $ball) {
-    $schema[Prediction::LOTTO_PREDICT_TABLE]['fields'][$ball->columnName()] = [
-      'description' => $ball->value,
-      'type' => 'int',
-      'unsigned' => TRUE,
-      'length' => 2,
-    ];
-    $schema[Prediction::LOTTO_PREDICT_TABLE]['unique keys']['unique_cols'][] = $ball->columnName();
-  }
-
-  $schema[Prediction::LOTTO_PREDICT_TABLE]['unique keys']['unique_cols'] = array_unique(
-    $schema[Prediction::LOTTO_PREDICT_TABLE]['unique keys']['unique_cols'],
   );
-
-  return $schema;
 }

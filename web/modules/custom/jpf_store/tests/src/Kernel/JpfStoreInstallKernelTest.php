@@ -43,8 +43,8 @@ final class JpfStoreInstallKernelTest extends KernelTestBase {
   public function schemaCreatesTablesWithAllColumns(): void {
     $schema = $this->container->get(Schema::class);
 
-    $this->assertTableHasColumns(SchemaInterface::LOTTO_DRAWS_TABLE, array_keys($schema->lottoDrawsFields()));
-    $this->assertTableHasColumns(SchemaInterface::LOTTO_VERSIONS, array_keys($schema->versionStatsFields()));
+    $this->assertTableHasColumns(SchemaInterface::LOTTO_DRAWS_TABLE, array_column($schema->lottoDrawsColumns(), 'name'));
+    $this->assertTableHasColumns(SchemaInterface::LOTTO_VERSIONS, array_column($schema->versionStatsColumns(), 'name'));
   }
 
   #[Test]

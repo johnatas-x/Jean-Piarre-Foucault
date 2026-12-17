@@ -7,28 +7,34 @@
 
 declare(strict_types=1);
 
-use Drupal\jpf_store\Services\Schema;
+use Drupal\Core\Database\SchemaDefinition\PrimaryKey;
+use Drupal\Core\Database\SchemaDefinition\Schema;
+use Drupal\Core\Database\SchemaDefinition\SchemaDefinitionType;
+use Drupal\Core\Database\SchemaDefinition\Table;
+use Drupal\jpf_store\Services\Schema as SchemaService;
 use Drupal\jpf_store\Services\SchemaInterface;
 
 /**
  * Implements hook_schema().
  */
-function jpf_stats_schema(): array {
-  $schema = [];
-
-  $schema_service = \Drupal::service(Schema::class);
+function jpf_stats_schema(): Schema {
+  $schema_service = \Drupal::service(SchemaService::class);
+  $tables = [];
 
   foreach (SchemaInterface::LOTTO_STATS_TABLES as $description => $table_name) {
-    $schema[$table_name] = [
-      'description' => "Table which store all lotto $description stats for last version",
-      'fields' => $schema_service->lottoStatsFields(),
-      'primary key' => [
-        'ball',
-      ],
-    ];
+    $columns = $schema_service->lottoStatsColumns();
+
+    if ($table_name === SchemaInterface::LOTTO_STATS_BALLS_TABLE) {
+      $columns = [...$columns, ...$schema_service->friendsColumns()];
+    }
+
+    $tables[] = new Table(
+      name: $table_name,
+      columns: $columns,
+      description: "Table which store all lotto $description stats for last version",
+      primaryKey: new PrimaryKey(['ball']),
+    );
   }
 
-  $schema[SchemaInterface::LOTTO_STATS_BALLS_TABLE]['fields'] += $schema_service->friendsFields();
-
-  return $schema;
+  return new Schema(type: SchemaDefinitionType::Module, name: 'jpf_stats', tables: $tables);
 }

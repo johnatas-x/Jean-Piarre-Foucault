@@ -1,2 +1,7 @@
 parameters:
   jpf_utils.skip_procedural_hook_scan: true
+services:
+  _defaults:
+    autoconfigure: true
+    autowire: true
+  Drupal\jpf_utils\Routing\RouteSubscriber: ~

@@ -6,10 +6,14 @@ namespace Drupal\Tests\jpf_utils\Kernel;
 
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ExtensionList;
+use Drupal\Core\Language\Language;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\jpf_utils\Command\PotxExtractTranslationsCommand;
 use Drupal\jpf_utils\Drush\Commands\PotxExtractTranslationsCommand as DrushPotxExtractTranslationsCommand;
 use Drupal\language\Entity\ConfigurableLanguage;
+use Drupal\locale\LocaleLanguages;
 use Drupal\potx\Potx;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -26,6 +30,7 @@ use Symfony\Component\Console\Tester\CommandTester;
 #[Group('Custom')]
 #[TestDox('Utils: PotxExtractTranslationsCommand kernel')]
 #[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
 final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
 
   /**
@@ -49,12 +54,17 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
   /**
    * {@inheritdoc}
    */
-  protected function setUp(): void {
-    parent::setUp();
-
+  protected function setUpEnvironment(): void {
     $this->installSchema('locale', ['locales_source', 'locales_target', 'locales_location', 'locale_file']);
     $this->installConfig(['language', 'locale']);
     ConfigurableLanguage::createFromLangcode('fr')->save();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    parent::setUp();
 
     // The extensions require a real directory, relative to the Drupal root.
     $this->fixturesDirectory = 'sites/simpletest/jpf_potx_' . $this->randomMachineName();
@@ -179,9 +189,12 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
   #[Test]
   #[TestDox('Fails without a translatable language')]
   public function failsWithoutTranslatableLanguage(): void {
-    ConfigurableLanguage::load('fr')?->delete();
+    // Only English, not translatable by default, without altering the shared
+    // environment.
+    $language_manager = $this->createStub(LanguageManagerInterface::class);
+    $language_manager->method('getLanguages')->willReturn(['en' => new Language(['id' => 'en'])]);
 
-    $tester = $this->executeCommand([]);
+    $tester = $this->executeCommand([], languageManager: $language_manager);
 
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertStringContainsString(
@@ -270,18 +283,26 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
    *   The modules.
    * @param \Drupal\Core\Extension\Extension[] $themes
    *   The themes.
+   * @param \Drupal\Core\Language\LanguageManagerInterface|null $languageManager
+   *   The language manager, the container one if NULL.
    *
    * @return \Symfony\Component\Console\Tester\CommandTester
    *   The command tester, after the execution.
    */
-  private function executeCommand(array $input, array $modules = [], array $themes = []): CommandTester {
+  private function executeCommand(
+    array $input,
+    array $modules = [],
+    array $themes = [],
+    ?LanguageManagerInterface $languageManager = NULL,
+  ): CommandTester {
     $command = new PotxExtractTranslationsCommand(
       $this->createExtensionList($modules),
       $this->createExtensionList($themes),
       $this->createExtensionList([]),
       $this->container->get('file_system'),
-      $this->container->get('language_manager'),
+      $languageManager ?? $this->container->get('language_manager'),
       $this->container->get(Potx::class),
+      $this->container->get(LocaleLanguages::class),
     );
     $tester = new CommandTester($command);
     $tester->execute($input);

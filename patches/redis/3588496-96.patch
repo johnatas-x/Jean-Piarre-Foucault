@@ -1,0 +1,14 @@
+diff --git a/src/Cache/RedisBackend.php b/src/Cache/RedisBackend.php
+index ecd71bc59e255734761d5c4ff64004c7b497abbc..567628381a4567c5c2c8e67aa2d5cd21469f56be 100644
+--- a/src/Cache/RedisBackend.php
++++ b/src/Cache/RedisBackend.php
+@@ -527,6 +527,9 @@ class RedisBackend implements CacheBackendInterface {
+       $hash['data'] = @gzcompress($hash['data'], Settings::get('redis_compress_level', 1));
+       $hash['gz'] = TRUE;
+     }
++    else {
++      $hash['gz'] = FALSE;
++    }
+ 
+     return $hash;
+   }

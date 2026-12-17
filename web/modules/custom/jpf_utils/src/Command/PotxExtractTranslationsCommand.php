@@ -9,6 +9,7 @@ use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\locale\LocaleLanguages;
 use Drupal\potx\ApiVersion;
 use Drupal\potx\Diagnostic\DiagnosticFormatter;
 use Drupal\potx\Extraction\Catalog;
@@ -74,6 +75,8 @@ class PotxExtractTranslationsCommand extends Command {
    *   The language manager.
    * @param \Drupal\potx\Potx $potx
    *   The translation template extractor.
+   * @param \Drupal\locale\LocaleLanguages $localeLanguages
+   *   The locale languages helper.
    */
   public function __construct(
     #[Autowire(service: 'extension.list.module')]
@@ -85,6 +88,7 @@ class PotxExtractTranslationsCommand extends Command {
     private readonly FileSystemInterface $fileSystem,
     private readonly LanguageManagerInterface $languageManager,
     private readonly Potx $potx,
+    private readonly LocaleLanguages $localeLanguages,
   ) {
     parent::__construct();
   }
@@ -411,7 +415,7 @@ class PotxExtractTranslationsCommand extends Command {
    *   TRUE if the language is translatable, FALSE otherwise.
    */
   private function isValidTranslatableLanguage(LanguageInterface $language): bool {
-    return !$language->isLocked() && locale_is_translatable($language->getId());
+    return !$language->isLocked() && $this->localeLanguages->isTranslatable($language->getId());
   }
 
   /**
