@@ -11,14 +11,14 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-16 18:55+0100\n"
-"PO-Revision-Date: 2026-12-16 18:55+0100\n"
+"POT-Creation-Date: 2026-12-18 11:08+0100\n"
+"PO-Revision-Date: 2026-12-18 11:08+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
 #: modules/custom/jpf_store/jpf_store.info.yml:0
 msgid "JPF: Data store"
@@ -52,7 +52,7 @@ msgstr "Cette version est indéfinie ou non autorisée : @items"
 msgid "These versions are undefined or not allowed: @items"
 msgstr "Ces versions sont indéfinies ou non autorisées : @items"
 
-#: modules/custom/jpf_store/src/Entity/BallEntityBase.php:55
+#: modules/custom/jpf_store/src/Entity/BallEntityBase.php:57
 msgid "Version"
 msgstr "Version"
 
