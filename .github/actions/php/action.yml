@@ -15,3 +15,4 @@ runs:
       with:
         php-version: ${{ inputs.php-version }}
         extensions: gd, zip
+        ini-values: zend.assertions=1
