@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "34b91f4aa0de8ae8e1722b195f8d9500",
+    "content-hash": "aa388bfb4a7f762d02aa81619caa05f8",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -1595,28 +1595,27 @@
         },
         {
             "name": "drupal/drush_batch_bar",
-            "version": "1.1.0",
+            "version": "2.0.0-alpha1",
             "source": {
                 "type": "git",
                 "url": "https://git.drupalcode.org/project/drush_batch_bar.git",
-                "reference": "1.1.0"
+                "reference": "2.0.0-alpha1"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://ftp.drupal.org/files/projects/drush_batch_bar-1.1.0.zip",
-                "reference": "1.1.0",
-                "shasum": "9f40838f6ab009f98f9c64b3bc8035e6cac55663"
+                "url": "https://ftp.drupal.org/files/projects/drush_batch_bar-2.0.0-alpha1.zip",
+                "reference": "2.0.0-alpha1",
+                "shasum": "7e22be4ecd7ddfd51eeee4f8d2f6cbedbc86552d"
             },
             "require": {
-                "drupal/core": "^10.4 || ^11.1",
-                "drush/drush": "^13",
+                "drupal/core": "^11.5 || ^12",
                 "php": ">=8.3"
             },
             "type": "drupal-module",
             "extra": {
                 "drupal": {
-                    "version": "1.1.0",
-                    "datestamp": "1797441758",
+                    "version": "2.0.0-alpha1",
+                    "datestamp": "1797441837",
                     "security-coverage": {
                         "status": "not-covered",
                         "message": "Project has not opted into security advisory coverage!"
@@ -1634,7 +1633,7 @@
                     "role": "Maintainer"
                 }
             ],
-            "description": "Displays a beautiful CLI progress bar for batch processes executed via Drush.",
+            "description": "Displays a beautiful CLI progress bar for batch processes executed from the Drupal command line tool dr or Drush.",
             "homepage": "https://www.drupal.org/project/drush_batch_bar",
             "keywords": [
                 "Actively maintained",
@@ -1644,7 +1643,7 @@
                 "source": "https://git.drupalcode.org/project/drush_batch_bar",
                 "issues": "https://git.drupalcode.org/project/drush_batch_bar/-/work_items"
             },
-            "published-time": "2026-12-16T17:22:17+00:00"
+            "published-time": "2026-12-16T17:23:36+00:00"
         },
         {
             "name": "drupal/navigation_extra",
@@ -3125,16 +3124,16 @@
         },
         {
             "name": "mck89/peast",
-            "version": "v1.18.3",
+            "version": "v1.18.4",
             "source": {
                 "type": "git",
                 "url": "https://github.com/mck89/peast.git",
-                "reference": "53b82702c25d709b4d51d10709412e090f6eb878"
+                "reference": "2fd11feda82a8ba9af6fb5723f1da1c3f5792eac"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/mck89/peast/zipball/53b82702c25d709b4d51d10709412e090f6eb878",
-                "reference": "53b82702c25d709b4d51d10709412e090f6eb878",
+                "url": "https://api.github.com/repos/mck89/peast/zipball/2fd11feda82a8ba9af6fb5723f1da1c3f5792eac",
+                "reference": "2fd11feda82a8ba9af6fb5723f1da1c3f5792eac",
                 "shasum": ""
             },
             "require": {
@@ -3148,7 +3147,7 @@
             "type": "library",
             "extra": {
                 "branch-alias": {
-                    "dev-master": "1.18.3-dev"
+                    "dev-master": "1.18.4-dev"
                 }
             },
             "autoload": {
@@ -3169,10 +3168,10 @@
             "description": "Peast is PHP library that generates AST for JavaScript code",
             "support": {
                 "issues": "https://github.com/mck89/peast/issues",
-                "source": "https://github.com/mck89/peast/tree/v1.18.3"
+                "source": "https://github.com/mck89/peast/tree/v1.18.4"
             },
-            "time": "2026-11-25T12:29:06+00:00",
-            "published-time": "2026-11-25T12:30:02+00:00"
+            "time": "2026-12-18T07:27:59+00:00",
+            "published-time": "2026-12-18T07:30:04+00:00"
         },
         {
             "name": "mnsami/composer-custom-directory-installer",
@@ -17846,6 +17845,7 @@
     "aliases": [],
     "minimum-stability": "dev",
     "stability-flags": {
+        "drupal/drush_batch_bar": 15,
         "drupal/potx": 15,
         "drupal/redis": 10,
         "drupal/ultimate_cron": 10

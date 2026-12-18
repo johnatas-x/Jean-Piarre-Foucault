@@ -35,7 +35,7 @@ jobs:
 
       - name: Test data fill
         run: |
-          ddev drush fill-lotto-draws-data --all
+          ddev dr fill-lotto-draws-data --all
           ddev dr cr
 
       - name: Get current version data from PHP

@@ -11,9 +11,6 @@
 !src/
 !src/Command/
 !src/Command/MockPredictionCommand.php
-!src/Drush/
-!src/Drush/Commands/
-!src/Drush/Commands/MockPredictionCommand.php
 !src/Entity/
 !src/Entity/Prediction.php
 !tests/

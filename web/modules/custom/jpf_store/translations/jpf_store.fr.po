@@ -2,7 +2,7 @@
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
 #  modules/custom/jpf_store/jpf_store.info.yml
-#  modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php
+#  modules/custom/jpf_store/src/Command/FillDataCommand.php
 #  modules/custom/jpf_store/src/Entity/BallEntityBase.php
 #  modules/custom/jpf_store/src/Entity/Draw.php
 #  modules/custom/jpf_store/src/Enum/Balls.php
@@ -11,8 +11,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-18 11:08+0100\n"
-"PO-Revision-Date: 2026-12-18 11:08+0100\n"
+"POT-Creation-Date: 2026-12-18 11:25+0100\n"
+"PO-Revision-Date: 2026-12-18 11:25+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -32,25 +32,25 @@ msgstr "Contient les fonctionnalités nécessaires pour stocker les données."
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:62
-msgid "Import data to database."
-msgstr "Import des données en base de données."
-
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:90
+#: modules/custom/jpf_store/src/Command/FillDataCommand.php:103
 msgid "Do not use \"versions\" and \"all\" options together."
 msgstr "N'utilisez pas les options \"versions\" et \"all\" ensemble."
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:98
+#: modules/custom/jpf_store/src/Command/FillDataCommand.php:110
 msgid "You must use at least one option between \"versions\" and \"all\"."
 msgstr "Vous devez utiliser au moins une option parmi \"versions\" et \"all\"."
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:113
+#: modules/custom/jpf_store/src/Command/FillDataCommand.php:124
 msgid "This version is undefined or not allowed: @items"
 msgstr "Cette version est indéfinie ou non autorisée : @items"
 
-#: modules/custom/jpf_store/src/Drush/Commands/FillDataCommand.php:120
+#: modules/custom/jpf_store/src/Command/FillDataCommand.php:130
 msgid "These versions are undefined or not allowed: @items"
 msgstr "Ces versions sont indéfinies ou non autorisées : @items"
+
+#: modules/custom/jpf_store/src/Command/FillDataCommand.php:76
+msgid "Import data to database."
+msgstr "Import des données en base de données."
 
 #: modules/custom/jpf_store/src/Entity/BallEntityBase.php:57
 msgid "Version"

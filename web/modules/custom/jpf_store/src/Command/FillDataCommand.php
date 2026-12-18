@@ -2,13 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Drupal\jpf_store\Drush\Commands;
+namespace Drupal\jpf_store\Command;
 
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\drush_batch_bar\Commands\DrushBatchCommands;
+use Drupal\drush_batch_bar\BatchBarFactory;
 use Drupal\jpf_store\Batch\FillDataBatch;
 use Drupal\jpf_store\Enum\Versions;
-use Drush\Commands\AutowireTrait;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -17,6 +17,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Fill data from CSV to DB.
+ *
+ * A Symfony Console command of the Drupal command line tool (vendor/bin/dr).
  */
 #[AsCommand(
   name: self::NAME,
@@ -25,12 +27,24 @@ use Symfony\Component\Console\Output\OutputInterface;
 )]
 final class FillDataCommand extends Command {
 
-  use AutowireTrait;
+  use StringTranslationTrait;
 
   /**
    * The command name.
    */
   public const string NAME = 'fill-lotto-draws-data';
+
+  /**
+   * The FillDataCommand constructor.
+   *
+   * @param \Drupal\drush_batch_bar\BatchBarFactory $batchBarFactory
+   *   The batch bar factory.
+   */
+  public function __construct(
+    private readonly BatchBarFactory $batchBarFactory,
+  ) {
+    parent::__construct();
+  }
 
   /**
    * {@inheritdoc}
@@ -57,7 +71,7 @@ final class FillDataCommand extends Command {
       return Command::FAILURE;
     }
 
-    $batch = new DrushBatchCommands(
+    $batch = $this->batchBarFactory->create(
       operations: FillDataBatch::operations($operations),
       title: new TranslatableMarkup('Import data to database.'),
       finished: [
@@ -66,7 +80,7 @@ final class FillDataCommand extends Command {
       ],
     );
 
-    return $batch->execute()
+    return $batch->execute($output)
       ? Command::SUCCESS
       : Command::FAILURE;
   }
@@ -86,17 +100,15 @@ final class FillDataCommand extends Command {
    */
   private function optionsChecker(mixed $versions, mixed $all, OutputInterface $output): ?array {
     if (is_string($versions) && $all === TRUE) {
-      /** @var string $msg */
-      $msg = dt('Do not use "versions" and "all" options together.');
-      $output->writeln($msg);
+      $msg = $this->t('Do not use "versions" and "all" options together.');
+      $output->writeln($msg->render());
 
       return NULL;
     }
 
     if ($versions === NULL && $all === FALSE) {
-      /** @var string $msg */
-      $msg = dt('You must use at least one option between "versions" and "all".');
-      $output->writeln($msg);
+      $msg = $this->t('You must use at least one option between "versions" and "all".');
+      $output->writeln($msg->render());
 
       return NULL;
     }
@@ -109,16 +121,14 @@ final class FillDataCommand extends Command {
         $items = implode(', ', $not_allowed_versions);
 
         if (count($not_allowed_versions) === 1) {
-          /** @var string $msg */
-          $msg = dt('This version is undefined or not allowed: @items', ['@items' => $items]);
-          $output->writeln($msg);
+          $msg = $this->t('This version is undefined or not allowed: @items', ['@items' => $items]);
+          $output->writeln($msg->render());
 
           return NULL;
         }
 
-        /** @var string $msg */
-        $msg = dt('These versions are undefined or not allowed: @items', ['@items' => $items]);
-        $output->writeln($msg);
+        $msg = $this->t('These versions are undefined or not allowed: @items', ['@items' => $items]);
+        $output->writeln($msg->render());
 
         return NULL;
       }

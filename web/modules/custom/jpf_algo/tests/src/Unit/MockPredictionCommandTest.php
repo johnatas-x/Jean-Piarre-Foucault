@@ -10,7 +10,6 @@ use Drupal\Core\Database\Query\Delete;
 use Drupal\Core\Database\Query\Insert;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\jpf_algo\Command\MockPredictionCommand;
-use Drupal\jpf_algo\Drush\Commands\MockPredictionCommand as DrushMockPredictionCommand;
 use Drupal\jpf_algo\Entity\Prediction;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
@@ -27,7 +26,6 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 #[CoversClass(MockPredictionCommand::class)]
-#[CoversClass(DrushMockPredictionCommand::class)]
 #[Group('Custom')]
 #[TestDox('Algo: MockPredictionCommand unit')]
 final class MockPredictionCommandTest extends UnitTestCase {
@@ -205,17 +203,6 @@ final class MockPredictionCommandTest extends UnitTestCase {
    */
   private function classicBalls(array $fields): array {
     return array_values(array_intersect_key($fields, array_flip(Balls::classicBallsColumn())));
-  }
-
-  #[Test]
-  #[TestDox('Drush subclass repeats the dr command name and aliases')]
-  public function drushSubclassRepeatsCommandDefinition(): void {
-    $drush_command = new DrushMockPredictionCommand($this->jpfDatabase, $this->databaseConnection);
-
-    $this->assertInstanceOf(MockPredictionCommand::class, $drush_command);
-    $this->assertSame($this->command->getName(), $drush_command->getName());
-    $this->assertSame($this->command->getAliases(), $drush_command->getAliases());
-    $this->assertSame($this->command->getDescription(), $drush_command->getDescription());
   }
 
   #[Test]

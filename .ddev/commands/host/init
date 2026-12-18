@@ -61,7 +61,7 @@ ddev perm
 yellow_boxed "Update site"
 ddev update
 yellow_boxed "Init data"
-ddev drush fill-lotto-draws-data --all
+ddev dr fill-lotto-draws-data --all
 ddev dr cron
 yellow_boxed "Clear caches"
 ddev dr cr

@@ -9,8 +9,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-18 11:08+0100\n"
-"PO-Revision-Date: 2026-12-18 11:08+0100\n"
+"POT-Creation-Date: 2026-12-18 11:26+0100\n"
+"PO-Revision-Date: 2026-12-18 11:26+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -32,27 +32,27 @@ msgstr ""
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:100
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:99
 msgid "Invalid type. Please use one of these allowed types: @types."
 msgstr "Type invalide. Veuillez utiliser l'un des types autorisés : @types."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:112
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:111
 msgid "Invalid current version."
 msgstr "Version courante invalide."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:127
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:126
 msgid "No draw in database."
 msgstr "Aucun tirage en base de données."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:142
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:141
 msgid "@type prediction(s) successfully mocked."
 msgstr "@type prédiction(s) simulée(s) avec succès."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:169
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:168
 msgid "Invalid matches. Please use a number between 0 and @max."
 msgstr "Nombre de bons numéros invalide. Utilisez un nombre entre 0 et @max."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:182
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:181
 msgid "Invalid lucky. Please use 0 or 1."
 msgstr "Boule chance invalide. Utilisez 0 ou 1."
 

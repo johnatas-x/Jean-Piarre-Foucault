@@ -24,8 +24,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Mock a prediction in the DB.
  *
- * A plain Symfony Console command, found by vendor/bin/dr. Drush 13 runs it
- * through \Drupal\jpf_algo\Drush\Commands\MockPredictionCommand.
+ * A Symfony Console command of the Drupal command line tool (vendor/bin/dr).
  *
  * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
@@ -34,7 +33,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
   description: 'Mock a prediction in the DB.',
   aliases: ['mockpred'],
 )]
-class MockPredictionCommand extends Command {
+final class MockPredictionCommand extends Command {
 
   use StringTranslationTrait;
 

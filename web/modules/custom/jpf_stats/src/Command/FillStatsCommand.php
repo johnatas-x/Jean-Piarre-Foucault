@@ -2,15 +2,15 @@
 
 declare(strict_types=1);
 
-namespace Drupal\jpf_stats\Drush\Commands;
+namespace Drupal\jpf_stats\Command;
 
 use Drupal\Core\Cache\Cache;
+use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\Core\StringTranslation\TranslatableMarkup;
-use Drupal\drush_batch_bar\Commands\DrushBatchCommands;
+use Drupal\drush_batch_bar\BatchBarFactory;
 use Drupal\jpf_stats\Batch\FillStatsBatch;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\SchemaInterface;
-use Drush\Commands\AutowireTrait;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
@@ -18,6 +18,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 
 /**
  * Fill stats in DB.
+ *
+ * A Symfony Console command of the Drupal command line tool (vendor/bin/dr).
  */
 #[AsCommand(
   name: self::NAME,
@@ -26,12 +28,24 @@ use Symfony\Component\Console\Output\OutputInterface;
 )]
 final class FillStatsCommand extends Command {
 
-  use AutowireTrait;
+  use StringTranslationTrait;
 
   /**
    * The command name.
    */
   public const string NAME = 'fill-lotto-stats';
+
+  /**
+   * The FillStatsCommand constructor.
+   *
+   * @param \Drupal\drush_batch_bar\BatchBarFactory $batchBarFactory
+   *   The batch bar factory.
+   */
+  public function __construct(
+    private readonly BatchBarFactory $batchBarFactory,
+  ) {
+    parent::__construct();
+  }
 
   /**
    * {@inheritdoc}
@@ -47,9 +61,8 @@ final class FillStatsCommand extends Command {
     $version = Versions::currentVersion();
 
     if (!$version instanceof Versions) {
-      /** @var string $msg */
-      $msg = dt('Invalid current version.');
-      $output->writeln($msg);
+      $msg = $this->t('Invalid current version.');
+      $output->writeln($msg->render());
 
       return Command::FAILURE;
     }
@@ -57,7 +70,7 @@ final class FillStatsCommand extends Command {
     $success = TRUE;
 
     foreach (array_keys(SchemaInterface::LOTTO_STATS_TABLES) as $type) {
-      $batch = new DrushBatchCommands(
+      $batch = $this->batchBarFactory->create(
         operations: FillStatsBatch::operations($version, $type),
         title: $type === 'balls'
           ? new TranslatableMarkup('Fill stats in database for balls.')
@@ -68,7 +81,7 @@ final class FillStatsCommand extends Command {
         ],
       );
 
-      $success = $batch->execute() && $success;
+      $success = $batch->execute($output) && $success;
     }
 
     Cache::invalidateTags([SchemaInterface::LOTTO_STATS_CACHE_TAG]);

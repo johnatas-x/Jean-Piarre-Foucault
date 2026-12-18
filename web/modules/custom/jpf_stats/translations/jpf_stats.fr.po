@@ -2,14 +2,14 @@
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
 #  modules/custom/jpf_stats/jpf_stats.info.yml
-#  modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php
+#  modules/custom/jpf_stats/src/Command/FillStatsCommand.php
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-18 11:08+0100\n"
-"PO-Revision-Date: 2026-12-18 11:08+0100\n"
+"POT-Creation-Date: 2026-12-18 11:26+0100\n"
+"PO-Revision-Date: 2026-12-18 11:26+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -29,15 +29,15 @@ msgstr "Contient les fonctionnalités nécessaires pour les statistiques."
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:63
+#: modules/custom/jpf_stats/src/Command/FillStatsCommand.php:64
+msgid "Invalid current version."
+msgstr "Version courante invalide."
+
+#: modules/custom/jpf_stats/src/Command/FillStatsCommand.php:76
 msgid "Fill stats in database for balls."
 msgstr "Remplissage des statistiques des boules en base de données."
 
-#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:64
+#: modules/custom/jpf_stats/src/Command/FillStatsCommand.php:77
 msgid "Fill stats in database for lucky balls."
 msgstr "Remplissage des statistiques des boules chance en base de données."
-
-#: modules/custom/jpf_stats/src/Drush/Commands/FillStatsCommand.php:51
-msgid "Invalid current version."
-msgstr "Version courante invalide."
 

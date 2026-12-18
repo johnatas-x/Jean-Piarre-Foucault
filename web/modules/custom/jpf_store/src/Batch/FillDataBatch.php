@@ -5,14 +5,14 @@ declare(strict_types=1);
 namespace Drupal\jpf_store\Batch;
 
 use Drupal\Core\Utility\Error;
-use Drupal\drush_batch_bar\Batch\DrushBatchBar;
+use Drupal\drush_batch_bar\Batch\BatchBarBase;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\Database;
 
 /**
  * Batch methods for FillCommands.
  */
-class FillDataBatch extends DrushBatchBar {
+class FillDataBatch extends BatchBarBase {
 
   /**
    * The finished success message.

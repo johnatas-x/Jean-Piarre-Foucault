@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Drupal\jpf_stats\Batch;
 
 use Drupal\Core\Utility\Error;
-use Drupal\drush_batch_bar\Batch\DrushBatchBar;
+use Drupal\drush_batch_bar\Batch\BatchBarBase;
 use Drupal\jpf_stats\Services\FillStats;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
@@ -13,7 +13,7 @@ use Drupal\jpf_store\Enum\Versions;
 /**
  * Batch methods for FillCommands.
  */
-class FillStatsBatch extends DrushBatchBar {
+class FillStatsBatch extends BatchBarBase {
 
   /**
    * The finished success message.

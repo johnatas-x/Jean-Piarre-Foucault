@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Drupal\Tests\jpf_store\Unit;
 
 use Drupal\Core\DependencyInjection\ContainerBuilder;
-use Drupal\jpf_store\Drush\Commands\FillDataCommand;
-use Drupal\Tests\jpf_utils\Unit\DrushOutputFunctionsTrait;
+use Drupal\drush_batch_bar\BatchBar;
+use Drupal\drush_batch_bar\BatchBarFactory;
+use Drupal\jpf_store\Command\FillDataCommand;
+use Drupal\jpf_store\Enum\Versions;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -22,17 +25,8 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[TestDox('Store: FillDataCommand unit')]
 final class FillDataCommandTest extends UnitTestCase {
 
-  use DrushOutputFunctionsTrait;
-
   private FillDataCommand $command;
-
-  /**
-   * {@inheritdoc}
-   */
-  public static function setUpBeforeClass(): void {
-    parent::setUpBeforeClass();
-    self::loadDrushOutputFunctions();
-  }
+  private BatchBarFactory&MockObject $batchBarFactory;
 
   /**
    * {@inheritdoc}
@@ -44,7 +38,8 @@ final class FillDataCommandTest extends UnitTestCase {
     $container->set('string_translation', $this->getStringTranslationStub());
     \Drupal::setContainer($container);
 
-    $this->command = new FillDataCommand();
+    $this->batchBarFactory = $this->createMock(BatchBarFactory::class);
+    $this->command = new FillDataCommand($this->batchBarFactory);
   }
 
   /**
@@ -89,6 +84,40 @@ final class FillDataCommandTest extends UnitTestCase {
     $this->assertSame('fill-lotto-draws-data', FillDataCommand::NAME);
   }
 
+  /**
+   * Valid options, the expected versions and batch result.
+   *
+   * @return array<string, array{mixed, mixed, int, bool, int}>
+   *   The versions option, the all option, the expected operations count,
+   *   the batch result and the expected command result.
+   */
+  public static function validOptionsProvider(): array {
+    return [
+      'some versions' => ['v1,v2', FALSE, 2, TRUE, Command::SUCCESS],
+      'all versions' => [NULL, TRUE, count(Versions::cases()), TRUE, Command::SUCCESS],
+      'batch fails' => ['v5', FALSE, 1, FALSE, Command::FAILURE],
+    ];
+  }
+
+  #[Test]
+  #[TestDox('execute() runs a batch with one operation per version and returns its result')]
+  #[DataProvider('validOptionsProvider')]
+  public function executeRunsBatchForValidOptions(mixed $versions, mixed $all, int $count, bool $result, int $expected): void {
+    $output = $this->createMock(OutputInterface::class);
+    $batch = $this->createMock(BatchBar::class);
+    $batch->expects($this->once())
+      ->method('execute')
+      ->with($output)
+      ->willReturn($result);
+
+    $this->batchBarFactory->expects($this->once())
+      ->method('create')
+      ->with($this->callback(static fn (array $operations): bool => count($operations) === $count))
+      ->willReturn($batch);
+
+    $this->assertSame($expected, $this->command->execute($this->buildInput($versions, $all), $output));
+  }
+
   #[Test]
   #[TestDox('execute() returns FAILURE and writes the error message for invalid options')]
   #[DataProvider('invalidOptionsProvider')]
@@ -97,6 +126,7 @@ final class FillDataCommandTest extends UnitTestCase {
     $output->expects($this->once())
       ->method('writeln')
       ->with($message);
+    $this->batchBarFactory->expects($this->never())->method('create');
 
     $result = $this->command->execute($this->buildInput($versions, $all), $output);
 
