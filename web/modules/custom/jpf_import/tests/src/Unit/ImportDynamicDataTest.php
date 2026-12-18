@@ -10,6 +10,7 @@ use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\Core\Entity\EntityStorageInterface;
 use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Extension\ModuleHandlerInterface;
+use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Utility\Error;
@@ -43,6 +44,7 @@ final class ImportDynamicDataTest extends UnitTestCase {
   private DateFormatterInterface&MockObject $dateFormatter;
   private LoggerChannelInterface&MockObject $loggerChannel;
   private EntityStorageInterface&MockObject $cronStorage;
+  private string $tempDirectory;
 
   /**
    * {@inheritdoc}
@@ -69,7 +71,37 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $this->testContainer->set('entity_type.manager', $entity_type_manager);
     $this->testContainer->set('date.formatter', $this->dateFormatter);
     $this->testContainer->set('logger.factory', $logger_factory);
+
+    $this->tempDirectory = sys_get_temp_dir() . '/' . uniqid('jpf_import_test_', TRUE);
+    mkdir($this->tempDirectory);
+    $file_system = $this->createMock(FileSystemInterface::class);
+    $file_system->method('getTempDirectory')->willReturn($this->tempDirectory);
+    $this->testContainer->set('file_system', $file_system);
+
     \Drupal::setContainer($this->testContainer);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function tearDown(): void {
+    array_map(unlink(...), glob($this->tempDirectory . '/*') ?: []);
+    rmdir($this->tempDirectory);
+
+    parent::tearDown();
+  }
+
+  /**
+   * Gets a temporary file path of the current version.
+   *
+   * @param string $extension
+   *   The file extension.
+   *
+   * @return string
+   *   The file path in the temporary directory.
+   */
+  private function tempFilePath(string $extension): string {
+    return $this->tempDirectory . '/' . $this->currentVersion()->filename() . $extension;
   }
 
   /**
@@ -94,11 +126,13 @@ final class ImportDynamicDataTest extends UnitTestCase {
    *   The downloaded archive content.
    * @param bool $imported
    *   Whether the import and the post import hook are expected.
+   * @param string|null $imported_content
+   *   Collects the content of the imported CSV file.
    *
    * @return \GuzzleHttp\Handler\MockHandler
    *   The HTTP mock handler.
    */
-  private function setUpImportServices(string $body, bool $imported): MockHandler {
+  private function setUpImportServices(string $body, bool $imported, ?string &$imported_content = NULL): MockHandler {
     $version = $this->currentVersion();
     $http_handler = new MockHandler([new Response(200, [], $body)]);
     $this->testContainer->set('http_client', new Client(['handler' => HandlerStack::create($http_handler)]));
@@ -106,7 +140,10 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $database = $this->createMock(DatabaseInterface::class);
     $database->expects($imported ? $this->once() : $this->never())
       ->method('importCsvFile')
-      ->with($version);
+      ->with($version, $this->tempFilePath(Versions::FILE_EXTENSION))
+      ->willReturnCallback(static function (Versions $version, string $file_path) use (&$imported_content): void {
+        $imported_content = file_get_contents($file_path);
+      });
     $this->testContainer->set(Database::class, $database);
 
     $module_handler = $this->createMock(ModuleHandlerInterface::class);
@@ -195,7 +232,6 @@ final class ImportDynamicDataTest extends UnitTestCase {
   #[TestDox('import() throws when the archive cannot be opened, deletes it and still invalidates cache tags')]
   public function importThrowsWhenArchiveCannotBeOpened(): void {
     $version = $this->currentVersion();
-    $this->assertFileDoesNotExist($version->archivePath());
     $http_handler = $this->setUpImportServices('not a zip archive', FALSE);
 
     try {
@@ -207,34 +243,32 @@ final class ImportDynamicDataTest extends UnitTestCase {
     }
 
     $this->assertSame(Sto::buildDownloadUrl($version), (string) $http_handler->getLastRequest()?->getUri());
-    $this->assertFileDoesNotExist($version->archivePath());
+    $this->assertFileDoesNotExist($this->tempFilePath(Versions::ARCHIVE_EXTENSION));
   }
 
   #[Test]
-  #[TestDox('import() extracts the CSV, imports it, invokes the post import hook and deletes the archive')]
+  #[TestDox('import() extracts the CSV in the temporary directory, imports it, invokes the post import hook and deletes temporary files')]
   public function importExtractsImportsAndInvokesHook(): void {
     $version = $this->currentVersion();
-    $this->assertFileDoesNotExist($version->archivePath());
+    $versioned_csv_hash = md5_file($version->filePath());
+    $csv_content = "date_de_tirage;boule_1\n04/11/2023;1\n";
+    $zip_path = $this->tempDirectory . '/test.zip';
 
-    // The archive holds the current CSV content: extraction leaves it as is.
-    $csv_content = (string) file_get_contents($version->filePath());
-    $zip_path = (string) tempnam(sys_get_temp_dir(), 'jpf_zip_test_');
+    $zip = new \ZipArchive();
+    $zip->open($zip_path, \ZipArchive::CREATE);
+    $zip->addFromString($version->filename() . Versions::FILE_EXTENSION, $csv_content);
+    $zip->close();
+    $imported_content = NULL;
+    $this->setUpImportServices((string) file_get_contents($zip_path), TRUE, $imported_content);
+    unlink($zip_path);
 
-    try {
-      $zip = new \ZipArchive();
-      $zip->open($zip_path, \ZipArchive::OVERWRITE);
-      $zip->addFromString($version->filename() . Versions::FILE_EXTENSION, $csv_content);
-      $zip->close();
-      $this->setUpImportServices((string) file_get_contents($zip_path), TRUE);
+    ImportDynamicData::import($this->createMock(CronJobInterface::class));
 
-      ImportDynamicData::import($this->createMock(CronJobInterface::class));
-    }
-    finally {
-      unlink($zip_path);
-    }
-
-    $this->assertFileDoesNotExist($version->archivePath());
-    $this->assertSame($csv_content, file_get_contents($version->filePath()));
+    $this->assertSame($csv_content, $imported_content);
+    $this->assertFileDoesNotExist($this->tempFilePath(Versions::ARCHIVE_EXTENSION));
+    $this->assertFileDoesNotExist($this->tempFilePath(Versions::FILE_EXTENSION));
+    // The versioned CSV is never modified by the cron.
+    $this->assertSame($versioned_csv_hash, md5_file($version->filePath()));
   }
 
 }

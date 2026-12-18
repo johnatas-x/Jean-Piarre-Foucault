@@ -29,6 +29,9 @@ final class ImportDynamicData {
   /**
    * Cron callback.
    *
+   * The archive is downloaded and extracted in the temporary directory: the
+   * versioned CSV is only updated by the "Update data" GitHub workflow.
+   *
    * Exceptions are not caught: ultimate_cron logs them and flags the run.
    *
    * @param \Drupal\ultimate_cron\CronJobInterface $job
@@ -43,7 +46,9 @@ final class ImportDynamicData {
       return;
     }
 
-    $archive_path = $current_version->archivePath();
+    $temp_directory = \Drupal::service('file_system')->getTempDirectory() . '/';
+    $archive_path = $temp_directory . $current_version->filename() . Versions::ARCHIVE_EXTENSION;
+    $csv_path = $temp_directory . $current_version->filename() . Versions::FILE_EXTENSION;
 
     try {
       // Download archive (Guzzle throws on HTTP errors).
@@ -54,14 +59,18 @@ final class ImportDynamicData {
         ],
       );
 
-      self::extractCsv($current_version, $archive_path);
+      self::extractCsv($current_version, $archive_path, $temp_directory);
 
-      \Drupal::service(Database::class)->importCsvFile($current_version);
+      \Drupal::service(Database::class)->importCsvFile($current_version, $csv_path);
       \Drupal::moduleHandler()->invokeAll(self::POST_IMPORT_HOOK, [$current_version]);
     }
     finally {
-      if (file_exists($archive_path)) {
-        unlink($archive_path);
+      foreach ([$archive_path, $csv_path] as $path) {
+        if (!file_exists($path)) {
+          continue;
+        }
+
+        unlink($path);
       }
 
       Cache::invalidateTags(['custom_tokens', 'homepage_data']);
@@ -105,8 +114,10 @@ final class ImportDynamicData {
    *   The version.
    * @param string $archive_path
    *   The archive path.
+   * @param string $directory
+   *   The extraction directory.
    */
-  private static function extractCsv(Versions $version, string $archive_path): void {
+  private static function extractCsv(Versions $version, string $archive_path, string $directory): void {
     $zip = new \ZipArchive();
     $open = $zip->open($archive_path, \ZipArchive::RDONLY);
 
@@ -115,7 +126,7 @@ final class ImportDynamicData {
     }
 
     $extracted = $zip->extractTo(
-      $version->versionPath(),
+      $directory,
       [$version->filename() . Versions::FILE_EXTENSION],
     );
     $zip->close();

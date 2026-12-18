@@ -31,7 +31,7 @@ enum Versions: string {
   /**
    * Archives extension.
    */
-  private const string ARCHIVE_EXTENSION = '.zip';
+  public const string ARCHIVE_EXTENSION = '.zip';
 
   /**
    * Define module path to avoid using the 'extension.list.module' service.
@@ -123,16 +123,6 @@ enum Versions: string {
    */
   public function filePath(): string {
     return $this->versionPath() . $this->filename() . self::FILE_EXTENSION;
-  }
-
-  /**
-   * Version archive path.
-   *
-   * @return string
-   *   The path of archive file.
-   */
-  public function archivePath(): string {
-    return $this->versionPath() . $this->filename() . self::ARCHIVE_EXTENSION;
   }
 
   /**

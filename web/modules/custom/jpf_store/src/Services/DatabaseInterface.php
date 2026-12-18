@@ -25,10 +25,12 @@ interface DatabaseInterface {
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The file version.
+   * @param string|null $filePath
+   *   The CSV file path, NULL for the versioned file of the version.
    *
    * @throws \Exception
    */
-  public function importCsvFile(Versions $version): void;
+  public function importCsvFile(Versions $version, ?string $filePath = NULL): void;
 
   /**
    * Get the last record.

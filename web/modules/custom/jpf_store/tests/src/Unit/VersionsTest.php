@@ -171,6 +171,12 @@ final class VersionsTest extends UnitTestCase {
   }
 
   #[Test]
+  #[TestDox('ARCHIVE_EXTENSION constant equals .zip')]
+  public function archiveExtensionConstantEqualsZip(): void {
+    $this->assertSame('.zip', Versions::ARCHIVE_EXTENSION);
+  }
+
+  #[Test]
   #[TestDox('versionPath() returns a path containing DRUPAL_ROOT and the version value')]
   public function versionPathContainsDrupalRootAndVersionValue(): void {
     $path = Versions::Fifth->versionPath();
@@ -186,15 +192,6 @@ final class VersionsTest extends UnitTestCase {
     $path = Versions::Fifth->filePath();
 
     $this->assertStringEndsWith('loto_201911.csv', $path);
-    $this->assertStringContainsString(DRUPAL_ROOT, $path);
-  }
-
-  #[Test]
-  #[TestDox('archivePath() returns versionPath concatenated with filename and .zip extension')]
-  public function archivePathEndsWithFilenameAndZipExtension(): void {
-    $path = Versions::Fifth->archivePath();
-
-    $this->assertStringEndsWith('loto_201911.zip', $path);
     $this->assertStringContainsString(DRUPAL_ROOT, $path);
   }
 

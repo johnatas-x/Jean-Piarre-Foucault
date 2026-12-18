@@ -6,6 +6,10 @@
 
 set -euo pipefail
 
+# Legacy workaround: the cron no longer writes versioned CSV files.
+git -C "$DDEV_APPROOT" ls-files -v -- web/modules/custom/jpf_store/assets/doc \
+  | awk '/^S /{print substr($0, 3)}' \
+  | xargs -r git -C "$DDEV_APPROOT" update-index --no-skip-worktree --
 composer install --no-progress
 composer patches-repatch
 drush deploy

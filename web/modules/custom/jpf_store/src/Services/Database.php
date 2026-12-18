@@ -44,8 +44,8 @@ readonly class Database implements DatabaseInterface {
   /**
    * {@inheritdoc}
    */
-  public function importCsvFile(Versions $version): void {
-    $data = $this->csvHelper->csvToArray($version->filePath());
+  public function importCsvFile(Versions $version, ?string $filePath = NULL): void {
+    $data = $this->csvHelper->csvToArray($filePath ?? $version->filePath());
     $last_record = $this->getLastRecord($version);
     $needed_data = $this->csvHelper->arrayFilter($data, $version, $last_record);
 

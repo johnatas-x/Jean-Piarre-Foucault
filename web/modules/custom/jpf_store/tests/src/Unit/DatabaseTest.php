@@ -238,6 +238,19 @@ final class DatabaseTest extends UnitTestCase {
   }
 
   #[Test]
+  #[TestDox('importCsvFile() reads the given file path instead of the versioned file')]
+  public function importCsvFileReadsGivenFilePath(): void {
+    $this->csvHelper->expects($this->once())
+      ->method('csvToArray')
+      ->with('/tmp/loto_201911.csv')
+      ->willReturn([]);
+    $this->csvHelper->method('arrayFilter')->willReturn([]);
+    $this->connection->method('select')->willReturn($this->buildSelectStub());
+
+    $this->service->importCsvFile(Versions::Fifth, '/tmp/loto_201911.csv');
+  }
+
+  #[Test]
   #[TestDox('importCsvFile() inserts new records of the version and updates draws count')]
   public function importCsvFileInsertsRecordsAndUpdatesDrawsCount(): void {
     $csv_data = [['date_de_tirage' => '04/11/2023']];
