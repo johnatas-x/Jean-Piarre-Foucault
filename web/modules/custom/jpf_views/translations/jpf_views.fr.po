@@ -2,6 +2,8 @@
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
 #  modules/custom/jpf_views/jpf_views.info.yml
+#  modules/custom/jpf_views/jpf_views.links.menu.yml
+#  modules/custom/jpf_views/jpf_views.links.task.yml
 #  modules/custom/jpf_views/src/Hook/JpfViewsHooks.php
 #  modules/custom/jpf_views/src/Plugin/views/field/CustomBestDay.php
 #  modules/custom/jpf_views/src/Plugin/views/field/CustomLastDate.php
@@ -10,8 +12,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-13 21:35+0100\n"
-"PO-Revision-Date: 2026-12-13 21:35+0100\n"
+"POT-Creation-Date: 2026-12-18 00:01+0100\n"
+"PO-Revision-Date: 2026-12-18 00:01+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -20,7 +22,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_views/jpf_views.info.yml:0
-msgid "JPF : Data views"
+msgid "JPF: Data views"
 msgstr "JPF : Vues de données"
 
 #: modules/custom/jpf_views/jpf_views.info.yml:0
@@ -30,6 +32,22 @@ msgstr "Contient les fonctionnalités nécessaires pour les vues de données."
 #: modules/custom/jpf_views/jpf_views.info.yml:0
 msgid "Custom"
 msgstr "Personnalisé"
+
+#: modules/custom/jpf_views/jpf_views.links.menu.yml:0
+msgid "Statistics"
+msgstr "Statistiques"
+
+#: modules/custom/jpf_views/jpf_views.links.menu.yml:0
+msgid "Balls statistics (logged-in users only)."
+msgstr "Statistiques des boules (utilisateurs connectés uniquement)."
+
+#: modules/custom/jpf_views/jpf_views.links.task.yml:0
+msgid "Balls"
+msgstr "Boules"
+
+#: modules/custom/jpf_views/jpf_views.links.task.yml:0
+msgid "Lucky balls"
+msgstr "Boules chance"
 
 #: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:26;29
 msgid "Custom last date"

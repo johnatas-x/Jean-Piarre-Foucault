@@ -1,0 +1,29 @@
+uuid: c7c2ffcd-8bca-4e55-8f99-9062e730b03b
+langcode: fr
+status: true
+dependencies:
+  module:
+    - layout_builder
+title: 'Remove unused inline block entity operations'
+id: layout_builder_cron
+weight: 0
+module: layout_builder
+callback: 'layout_builder#cron'
+scheduler:
+  id: simple
+  configuration:
+    rules:
+      - null
+launcher:
+  id: serial
+  configuration:
+    timeouts:
+      lock_timeout: null
+    launcher:
+      thread: 0
+logger:
+  id: database
+  configuration:
+    method: null
+    expire: null
+    retain: null

@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_import/jpf_import.info.yml:0
-msgid "JPF : Data import"
+msgid "JPF: Data import"
 msgstr "JPF : Import des données"
 
 #: modules/custom/jpf_import/jpf_import.info.yml:0

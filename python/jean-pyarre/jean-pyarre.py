@@ -1,5 +1,6 @@
 from contextlib import closing
 from flask import Flask, render_template, Blueprint
+from werkzeug.middleware.proxy_fix import ProxyFix
 from pathlib import Path
 from typing import Optional
 import importlib.util
@@ -53,6 +54,9 @@ class VersionManager:
 
 def create_app() -> Flask:
     app = Flask(__name__, root_path=str(BASE_DIR))
+    # Nginx sends the Drupal language prefix (e.g. /fr) as X-Forwarded-Prefix:
+    # generated URLs keep it.
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_for=0, x_proto=0, x_host=0, x_port=0, x_prefix=1)
     db_manager = DBManager()
     version_manager = VersionManager(BASE_DIR / "versions")
     version_manager.register_all_blueprints(app)

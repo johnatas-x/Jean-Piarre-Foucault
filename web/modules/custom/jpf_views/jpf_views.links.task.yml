@@ -1,0 +1,10 @@
+jpf_views.stats_balls:
+  title: 'Balls'
+  route_name: view.lotto_stats_balls.page
+  base_route: view.lotto_stats_balls.page
+  weight: 0
+jpf_views.stats_lucky:
+  title: 'Lucky balls'
+  route_name: view.lotto_stats_lucky.page
+  base_route: view.lotto_stats_balls.page
+  weight: 10

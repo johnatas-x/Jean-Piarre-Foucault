@@ -100,3 +100,13 @@ grumphp:
         label: null
         priority: 0
         task: null
+    shell:
+      scripts:
+        - [ '-c', 'biome ci --colors=off --error-on-warnings' ]
+      triggered_by: [ 'css', 'js' ]
+      metadata:
+        blocking: true
+        enabled: true
+        label: biome
+        priority: 0
+        task: null

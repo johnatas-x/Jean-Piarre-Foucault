@@ -1,0 +1,23 @@
+/**
+ * @file
+ * Stat bar atom.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .stat-bar {
+    display: inline-flex;
+    gap: var(--jpf-space-2);
+    align-items: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat-bar__track {
+    width: 3.5rem;
+    height: 0.4rem;
+    background: linear-gradient(90deg, var(--jpf-color-accent-light) var(--jpf-stat-ratio), var(--jpf-color-line) var(--jpf-stat-ratio));
+    border-radius: var(--jpf-radius-pill);
+  }
+}

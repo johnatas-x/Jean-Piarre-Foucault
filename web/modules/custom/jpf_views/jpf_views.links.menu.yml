@@ -1,0 +1,22 @@
+jpf_views.stats:
+  title: 'Statistics'
+  description: 'Balls statistics (logged-in users only).'
+  route_name: view.lotto_stats_balls.page
+  # Views routes carry these defaults as raw parameters (active trail match).
+  route_parameters:
+    view_id: lotto_stats_balls
+    display_id: page
+  menu_name: main
+  class: Drupal\jpf_utils\Plugin\Menu\PublicMenuLink
+  weight: 10
+# Child of "Statistics" (not displayed: first level only) so the lucky balls
+# page keeps "Statistics" in the active trail.
+jpf_views.stats_lucky:
+  title: 'Lucky balls'
+  route_name: view.lotto_stats_lucky.page
+  route_parameters:
+    view_id: lotto_stats_lucky
+    display_id: page
+  menu_name: main
+  parent: jpf_views.stats
+  class: Drupal\jpf_utils\Plugin\Menu\PublicMenuLink

@@ -1,0 +1,120 @@
+/**
+ * @file
+ * Form elements (login, exposed filters…).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .form-item,
+  .form-actions,
+  .form-wrapper {
+    margin-block: var(--jpf-space-4);
+  }
+
+  label,
+  .form-item__label,
+  legend {
+    display: block;
+    margin-block-end: var(--jpf-space-1);
+    font-size: var(--jpf-text-sm);
+    font-weight: 700;
+    color: var(--jpf-color-text-loud);
+  }
+
+  .form-required::after {
+    margin-inline-start: var(--jpf-space-1);
+    color: var(--jpf-color-negative);
+    content: "*";
+  }
+
+  input:where([type="text"], [type="email"], [type="password"], [type="search"], [type="number"], [type="url"], [type="tel"], [type="date"]),
+  select,
+  textarea {
+    width: 100%;
+    max-width: 32rem;
+    padding: var(--jpf-space-2) var(--jpf-space-3);
+    font: inherit;
+    color: var(--jpf-color-text-loud);
+    background: var(--jpf-color-bg-elevated);
+    border: 1px solid var(--jpf-color-line);
+    border-radius: var(--jpf-radius);
+    transition: border-color 0.2s;
+
+    &:hover {
+      border-color: var(--jpf-color-text-muted);
+    }
+
+    &:focus-visible {
+      border-color: var(--jpf-color-accent-light);
+    }
+
+    &.error {
+      border-color: var(--jpf-color-negative);
+    }
+  }
+
+  @supports (accent-color: red) {
+    input:where([type="checkbox"], [type="radio"]) {
+      accent-color: var(--jpf-color-accent-light);
+    }
+  }
+
+  .form-type-checkbox label,
+  .form-type-radio label {
+    display: inline;
+    font-weight: 400;
+  }
+
+  .description,
+  .form-item__description {
+    margin-block-start: var(--jpf-space-1);
+    font-size: var(--jpf-text-sm);
+    color: var(--jpf-color-text-muted);
+  }
+
+  .form-item--error-message {
+    margin-block-start: var(--jpf-space-1);
+    font-size: var(--jpf-text-sm);
+    color: var(--jpf-color-negative);
+  }
+
+  fieldset {
+    padding: var(--jpf-space-4);
+    margin: 0;
+    border: 1px solid var(--jpf-color-line);
+    border-radius: var(--jpf-radius);
+  }
+
+  input[type="submit"].button,
+  .button--primary {
+    color: #fff;
+    background: var(--jpf-color-accent);
+  }
+
+  .button--secondary,
+  input[type="submit"][value="Reset"] {
+    color: var(--jpf-color-text-loud);
+    background: var(--jpf-color-surface);
+  }
+
+  /* Exposed filters: inline from the md breakpoint. */
+  .views-exposed-form {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--jpf-space-4);
+    align-items: end;
+    margin-block-end: var(--jpf-space-6);
+
+    .form-item,
+    .form-actions {
+      margin: 0;
+    }
+
+    .form-actions {
+      display: flex;
+      gap: var(--jpf-space-2);
+    }
+  }
+}

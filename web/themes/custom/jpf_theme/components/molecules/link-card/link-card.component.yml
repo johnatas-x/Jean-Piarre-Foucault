@@ -1,0 +1,28 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Link card
+description: A whole-card link with a title and an optional description.
+status: stable
+group: Molecules
+props:
+  type: object
+  additionalProperties: false
+  required:
+    - url
+    - title
+  properties:
+    url:
+      type: string
+      title: URL
+      format: uri-reference
+    title:
+      type: string
+      title: Title
+    description:
+      type: string
+      title: Description
+    current:
+      type: boolean
+      title: Current
+      description: Highlights the card (e.g. current version).
+      default: false

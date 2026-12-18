@@ -47,8 +47,10 @@ class HomepageController extends ControllerBase {
     return [
       '#theme' => 'homepage',
       '#last_draw' => $this->homepageHelper->getLastData('draw'),
+      '#last_draw_date' => $this->homepageHelper->lastDrawTimestamp(),
       '#last_predict' => $this->homepageHelper->getLastData('prediction', 'draw_id'),
       '#next_predict' => $this->homepageHelper->nextPrediction(),
+      '#next_draw_date' => $this->homepageHelper->nextDrawTimestamp(),
       '#attached' => [
         'library' => [
           'jpf_home/jpf_home',

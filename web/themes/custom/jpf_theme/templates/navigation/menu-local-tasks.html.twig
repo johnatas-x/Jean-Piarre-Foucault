@@ -1,0 +1,12 @@
+{#
+/**
+ * @file
+ * Theme override to display primary and secondary local tasks.
+ */
+#}
+{% if primary %}
+  {{ include('jpf_theme:tabs', {label: 'Primary tabs'|t, variant: 'primary', items: primary}, with_context: false) }}
+{% endif %}
+{% if secondary %}
+  {{ include('jpf_theme:tabs', {label: 'Secondary tabs'|t, variant: 'secondary', items: secondary}, with_context: false) }}
+{% endif %}

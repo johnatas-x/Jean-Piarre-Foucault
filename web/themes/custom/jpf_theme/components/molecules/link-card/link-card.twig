@@ -1,0 +1,6 @@
+<a{{ attributes.addClass('link-card', current ? 'link-card--current').setAttribute('href', url) }}>
+  <span class="link-card__title">{{ title }}</span>
+  {% if description %}
+    <span class="link-card__description">{{ description }}</span>
+  {% endif %}
+</a>

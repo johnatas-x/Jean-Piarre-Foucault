@@ -1,0 +1,57 @@
+/**
+ * @file
+ * Ball list molecule (balls drop one by one).
+ *
+ * Always on one line: the ball size shrinks to fit the container width
+ * (cqi of the nearest inline-size container, e.g. the card content), up to
+ * --jpf-ball-max. --jpf-ball-count is set by the template.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .ball-list {
+    --_count: var(--jpf-ball-count, 6);
+    --_gap: var(--jpf-space-3);
+    --jpf-ball-size: min(var(--jpf-ball-max, 4.75rem), (100cqi - (var(--_count) - 1) * var(--_gap)) / var(--_count));
+
+    display: flex;
+    flex-wrap: nowrap;
+    gap: var(--_gap);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+  }
+
+  .ball-list__item {
+    animation: jpf-ball-drop 0.6s var(--jpf-ease) both;
+
+    &:nth-child(2) {
+      animation-delay: 0.05s;
+    }
+
+    &:nth-child(3) {
+      animation-delay: 0.1s;
+    }
+
+    &:nth-child(4) {
+      animation-delay: 0.15s;
+    }
+
+    &:nth-child(5) {
+      animation-delay: 0.2s;
+    }
+
+    &:nth-child(n + 6) {
+      animation-delay: 0.3s;
+    }
+  }
+
+  @keyframes jpf-ball-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-14px) scale(0.85);
+    }
+  }
+}

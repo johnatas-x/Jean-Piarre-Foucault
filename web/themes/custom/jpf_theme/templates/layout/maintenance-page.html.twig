@@ -1,0 +1,30 @@
+{#
+/**
+ * @file
+ * Theme override to display a single Drupal page while offline.
+ *
+ * Also used by update.php (settings.php "maintenance_theme").
+ *
+ * @see template_preprocess_maintenance_page()
+ */
+#}
+<div class="layout-container">
+  {{ include('jpf_theme:site-header', {
+    content: include('jpf_theme:brand', {
+      url: front_page,
+      site_name: site_name|render|striptags|trim,
+      site_slogan: site_slogan|render|striptags|trim,
+      logo: logo,
+    }|filter(value => value is not empty), with_context: false),
+  }, with_context: false) }}
+
+  <main id="main-content" class="layout-main container">
+    {% if title %}
+      <h1>{{ title }}</h1>
+    {% endif %}
+    {{ page.highlighted }}
+    {{ page.content }}
+  </main>
+
+  {{ include('jpf_theme:site-footer', {content: page.footer}, with_context: false) }}
+</div>

@@ -22,7 +22,7 @@ final class JpfHomeBuildTest extends JpfBuildTestBase {
   public function infoDefinition(): void {
     $info = $this->parseYaml('jpf_home.info.yml');
 
-    $this->assertSame('JPF : Home', $info['name'] ?? NULL);
+    $this->assertSame('JPF: Home', $info['name'] ?? NULL);
     $this->assertCommonModuleInfo($info);
     $this->assertSame(['jpf_store:jpf_store'], $info['dependencies'] ?? NULL);
   }
@@ -46,6 +46,16 @@ final class JpfHomeBuildTest extends JpfBuildTestBase {
     $this->assertArrayHasKey('theme', $libraries['jpf_home']['css'] ?? []);
     $this->assertArrayHasKey('assets/css/jpf_home.css', $libraries['jpf_home']['css']['theme'] ?? []);
     $this->assertFileExists($this->getExtensionFile('assets/css/jpf_home.css'));
+  }
+
+
+  #[Test]
+  #[TestDox('Menu links definition is correct')]
+  public function menuLinksDefinition(): void {
+    $links = $this->parseYaml('jpf_home.links.menu.yml');
+
+    $this->assertSame('<front>', $links['jpf_home.front']['route_name'] ?? NULL);
+    $this->assertSame('main', $links['jpf_home.front']['menu_name'] ?? NULL);
   }
 
 }

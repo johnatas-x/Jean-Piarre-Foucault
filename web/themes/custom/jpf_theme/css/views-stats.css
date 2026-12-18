@@ -1,0 +1,58 @@
+/**
+ * @file
+ * Stats views (replaces jpf_views CSS through libraries-override).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  /* First column (ball) stays visible while scrolling horizontally. */
+  .table-scroll :is(th, td):first-child {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    background: var(--jpf-color-bg-elevated);
+  }
+
+  .table-scroll thead th:first-child {
+    background: var(--jpf-color-surface);
+  }
+
+  .table-scroll tbody tr:hover td:first-child {
+    background: var(--jpf-color-surface-hover);
+  }
+
+  .table-scroll td .cell-value {
+    font-weight: 700;
+
+    &::before {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      margin-inline-end: var(--jpf-space-1);
+      vertical-align: -0.15em;
+      content: "";
+      background: currentcolor;
+      mask: var(--jpf-trend-icon) center / contain no-repeat;
+    }
+
+    &.positive {
+      --jpf-trend-icon: url("../icons/trend-up.svg");
+
+      color: var(--jpf-color-positive);
+    }
+
+    &.negative {
+      --jpf-trend-icon: url("../icons/trend-down.svg");
+
+      color: var(--jpf-color-negative);
+    }
+
+    &.zero {
+      --jpf-trend-icon: url("../icons/trend-flat.svg");
+
+      color: var(--jpf-color-neutral);
+    }
+  }
+}

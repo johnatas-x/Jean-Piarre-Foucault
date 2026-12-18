@@ -1,0 +1,31 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Card
+description: A titled surface, optionally featured (gold border + star).
+status: stable
+group: Molecules
+props:
+  type: object
+  additionalProperties: false
+  required:
+    - title
+  properties:
+    title:
+      type: string
+      title: Title
+    heading_level:
+      type: integer
+      title: Heading level
+      minimum: 2
+      maximum: 6
+      default: 2
+    featured:
+      type: boolean
+      title: Featured
+      default: false
+slots:
+  meta:
+    title: Meta
+    description: Secondary information next to the title (date, tag…).
+  content:
+    title: Content

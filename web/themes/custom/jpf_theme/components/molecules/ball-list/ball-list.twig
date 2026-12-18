@@ -1,0 +1,16 @@
+{% set size = size|default('default') %}
+{# Comparison mode (prediction vs draw) when matches are given. #}
+{% set compare = matches is not null %}
+{% set count = (balls|filter(ball => ball is not null)|length) + (lucky is not null ? 1 : 0) %}
+<ul{{ attributes.addClass('ball-list').setAttribute('aria-label', label|default('Balls'|t)).setAttribute('style', '--jpf-ball-count: ' ~ count) }}>
+  {% for ball in balls|filter(ball => ball is not null) %}
+    <li class="ball-list__item">
+      {{ include('jpf_theme:ball', {number: ball, size: size}|merge(compare ? {result: ball in matches ? 'matched' : 'missed'} : {}), with_context: false) }}
+    </li>
+  {% endfor %}
+  {% if lucky is not null %}
+    <li class="ball-list__item">
+      {{ include('jpf_theme:ball', {number: lucky, variant: 'lucky', size: size}|merge(compare ? {result: lucky_matched ? 'matched' : 'missed'} : {}), with_context: false) }}
+    </li>
+  {% endif %}
+</ul>

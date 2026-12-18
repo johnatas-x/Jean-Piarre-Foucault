@@ -9,11 +9,11 @@ features:
   node_user_picture: false
 logo:
   use_default: true
-preset_accent_color: dark_purple
+preset_accent_color: custom
 preset_focus_color: accent
 enable_dark_mode: '1'
 high_contrast_mode: false
-accent_color: ''
+accent_color: '#6b20e4'
 focus_color: ''
 layout_density: default
 show_description_toggle: true

@@ -1,0 +1,6 @@
+<nav{{ attributes.addClass('tabs', 'tabs--' ~ variant|default('primary')) }}>
+  <h2 class="visually-hidden">{{ label }}</h2>
+  <ul class="tabs__list">
+    {% block items %}{{ items }}{% endblock %}
+  </ul>
+</nav>

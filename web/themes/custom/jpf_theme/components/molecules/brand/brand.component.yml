@@ -1,0 +1,30 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Brand
+description: Site logo, name and slogan linking to the front page.
+status: stable
+group: Molecules
+props:
+  type: object
+  additionalProperties: false
+  required:
+    - url
+  properties:
+    url:
+      type: string
+      title: URL
+      format: uri-reference
+    site_name:
+      type: string
+      title: Site name
+    site_slogan:
+      type: string
+      title: Site slogan
+    logo:
+      type: string
+      title: Logo URL
+      format: uri-reference
+    highlight:
+      type: string
+      title: Highlighted text
+      description: Text highlighted in the site name and slogan (case-insensitive).

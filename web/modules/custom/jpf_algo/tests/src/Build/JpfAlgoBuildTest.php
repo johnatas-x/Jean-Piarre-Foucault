@@ -21,7 +21,7 @@ final class JpfAlgoBuildTest extends JpfBuildTestBase {
   public function infoDefinition(): void {
     $info = $this->parseYaml('jpf_algo.info.yml');
 
-    $this->assertSame('JPF : Algorithm', $info['name'] ?? NULL);
+    $this->assertSame('JPF: Algorithm', $info['name'] ?? NULL);
     $this->assertCommonModuleInfo($info);
     $this->assertSame(['jpf_store:jpf_store', 'jpf_stats:jpf_stats'], $info['dependencies'] ?? NULL);
   }

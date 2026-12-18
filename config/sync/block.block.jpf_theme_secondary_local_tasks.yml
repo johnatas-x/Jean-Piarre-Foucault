@@ -1,0 +1,22 @@
+uuid: bb3361a9-7896-4f3c-be2d-aa6fb7ae0961
+langcode: en
+status: true
+dependencies:
+  theme:
+    - jpf_theme
+_core:
+  default_config_hash: o2qka7Q_RI0cctlckjSI9br-3K_wZjjq59_0Vgq3c8g
+id: jpf_theme_secondary_local_tasks
+theme: jpf_theme
+region: highlighted
+weight: 0
+provider: null
+plugin: local_tasks_block
+settings:
+  id: local_tasks_block
+  label: 'Secondary tabs'
+  label_display: '0'
+  provider: core
+  primary: false
+  secondary: true
+visibility: {  }

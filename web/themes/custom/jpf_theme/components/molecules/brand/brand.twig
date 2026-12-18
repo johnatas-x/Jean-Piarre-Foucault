@@ -1,0 +1,35 @@
+{#
+  Wraps each occurrence of needle (case-insensitive, original case kept) in a
+  highlight span.
+#}
+{% macro highlight(text, needle) %}
+  {%- if needle is empty -%}
+    {{- text -}}
+  {%- else -%}
+    {%- set offset = 0 -%}
+    {%- for part in text|lower|split(needle|lower) -%}
+      {{- text|slice(offset, part|length) -}}
+      {%- set offset = offset + part|length -%}
+      {%- if not loop.last -%}
+        <span class="brand__highlight">{{ text|slice(offset, needle|length) }}</span>
+        {%- set offset = offset + needle|length -%}
+      {%- endif -%}
+    {%- endfor -%}
+  {%- endif -%}
+{% endmacro %}
+{% import _self as brand %}
+<a{{ attributes.addClass('brand').setAttribute('href', url).setAttribute('rel', 'home') }}>
+  {% if logo %}
+    <img class="brand__logo" src="{{ logo }}" alt="{{ site_name ? '' : 'Home'|t }}" width="64" height="64">
+  {% endif %}
+  {% if site_name or site_slogan %}
+    <span class="brand__text">
+      {% if site_name %}
+        <span class="brand__name">{{ brand.highlight(site_name, highlight) }}</span>
+      {% endif %}
+      {% if site_slogan %}
+        <small class="brand__slogan">{{ brand.highlight(site_slogan, highlight) }}</small>
+      {% endif %}
+    </span>
+  {% endif %}
+</a>

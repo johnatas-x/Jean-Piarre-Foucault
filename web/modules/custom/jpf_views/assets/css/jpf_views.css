@@ -1,26 +1,26 @@
 .view-content {
   td {
     .positive {
-      color: #57FF57;
+      color: #57ff57;
 
       &:before {
-        content : '↗ ';
+        content: "↗ ";
       }
     }
 
     .negative {
-      color: #FF5757;
+      color: #ff5757;
 
       &:before {
-        content : '↘ ';
+        content: "↘ ";
       }
     }
 
     .zero {
-      color: #FFFF57;
+      color: #ffff57;
 
       &:before {
-        content : '= ';
+        content: "= ";
       }
     }
   }

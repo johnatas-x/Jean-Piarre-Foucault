@@ -1,0 +1,52 @@
+/**
+ * @file
+ * Main navigation molecule.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  /* Mobile: the pills scroll horizontally instead of wrapping. */
+  .main-nav {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .main-nav__list {
+    display: flex;
+    gap: var(--jpf-space-1);
+    width: max-content;
+    padding: var(--jpf-space-1);
+    margin: 0;
+    list-style: none;
+    background: var(--jpf-color-bg-elevated);
+    border: 1px solid var(--jpf-color-line);
+    border-radius: var(--jpf-radius-pill);
+  }
+
+  .main-nav__link {
+    display: block;
+    padding: var(--jpf-space-2) var(--jpf-space-4);
+    font-size: var(--jpf-text-sm);
+    font-weight: 600;
+    color: var(--jpf-color-text-muted);
+    text-decoration: none;
+    border-radius: var(--jpf-radius-pill);
+    transition:
+      background 0.2s,
+      color 0.2s;
+
+    &:hover {
+      color: var(--jpf-color-text-loud);
+      background: var(--jpf-color-surface);
+    }
+
+    &[aria-current="page"] {
+      color: #fff;
+      background: var(--jpf-color-accent);
+      box-shadow: 0 4px 16px color-mix(in srgb, var(--jpf-color-accent) 45%, transparent);
+    }
+  }
+}

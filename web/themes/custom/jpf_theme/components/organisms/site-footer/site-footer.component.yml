@@ -1,0 +1,16 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Site footer
+description: Page footer.
+status: stable
+group: Organisms
+props:
+  type: object
+  additionalProperties: false
+  properties:
+    legal:
+      type: string
+      title: Legal notice
+slots:
+  content:
+    title: Content

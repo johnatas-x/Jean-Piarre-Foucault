@@ -1,0 +1,68 @@
+/**
+ * @file
+ * Design tokens, also loaded by the Python (Flask) pages.
+ *
+ * Global palette aligned on the dark mode of the admin theme (default_admin);
+ * purple accents taken from the logo mohawk (same custom accent in the admin
+ * theme); FDJ-like blue/red kept for the balls.
+ */
+
+@layer tokens, base, layout, components, overrides;
+
+@layer tokens {
+  :root {
+    /* Surfaces & text. */
+    --jpf-color-bg: #1b1b1d;
+    --jpf-color-bg-elevated: #232326;
+    --jpf-color-surface: #2a2a2d;
+    --jpf-color-surface-hover: #3b3b3f;
+    --jpf-color-line: #3b3b3f;
+    --jpf-color-text: #d2d3d3;
+    --jpf-color-text-muted: #9e9fa0;
+    --jpf-color-text-loud: #fff;
+
+    /* Accent. */
+    --jpf-color-accent: #6b20e4;
+    --jpf-color-accent-light: #c792ff;
+    --jpf-color-neon: #c21cff;
+
+    /* Balls. */
+    --jpf-color-brand: #2f6bff;
+    --jpf-color-brand-light: #6fb6ff;
+    --jpf-color-brand-dark: #1238b8;
+    --jpf-color-lucky: #ff4a5c;
+    --jpf-color-lucky-light: #ff9aa5;
+    --jpf-color-lucky-dark: #b3122a;
+    --jpf-color-gold: #ffc940;
+
+    /* Status. */
+    --jpf-color-positive: #3be39b;
+    --jpf-color-negative: #ff6f7f;
+    --jpf-color-neutral: #ffd36b;
+
+    /* Typography (system fonts only). */
+    --jpf-font-sans: system-ui, -apple-system, "Segoe UI", roboto, "Helvetica Neue", sans-serif;
+    --jpf-font-display: ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif;
+    --jpf-text-sm: clamp(0.8rem, 0.78rem + 0.1vw, 0.875rem);
+    --jpf-text-base: clamp(0.95rem, 0.92rem + 0.15vw, 1.05rem);
+    --jpf-text-xl: clamp(1.25rem, 1.1rem + 0.7vw, 1.6rem);
+    --jpf-text-3xl: clamp(2rem, 1.4rem + 3vw, 3.6rem);
+
+    /* Spacing & shapes. */
+    --jpf-space-1: 0.25rem;
+    --jpf-space-2: 0.5rem;
+    --jpf-space-3: 0.75rem;
+    --jpf-space-4: 1rem;
+    --jpf-space-6: 1.5rem;
+    --jpf-space-8: 2rem;
+    --jpf-space-12: 3rem;
+    --jpf-radius: 0.875rem;
+    --jpf-radius-lg: 1.5rem;
+    --jpf-radius-pill: 999px;
+    --jpf-container: 72rem;
+
+    /* Motion. */
+    --jpf-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    color-scheme: dark;
+  }
+}

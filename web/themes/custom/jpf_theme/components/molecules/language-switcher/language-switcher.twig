@@ -1,0 +1,5 @@
+<nav{{ attributes.addClass('language-switcher').setAttribute('aria-label', label|default('Language'|t)) }}>
+  <ul class="language-switcher__list">
+    {% block items %}{{ items }}{% endblock %}
+  </ul>
+</nav>

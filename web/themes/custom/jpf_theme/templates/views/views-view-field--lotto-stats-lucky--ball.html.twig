@@ -1,0 +1,7 @@
+{#
+/**
+ * @file
+ * Theme override for the ball column of the lucky balls stats view.
+ */
+#}
+{{ include('jpf_theme:ball', {number: field.getValue(row) + 0, size: 'small', variant: 'lucky'}, with_context: false) }}

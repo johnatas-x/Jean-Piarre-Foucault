@@ -1,0 +1,25 @@
+/**
+ * @file
+ * Dark skin for core dialogs (extends core/drupal.dialog).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .ui-dialog {
+    color: var(--jpf-color-text);
+    background: var(--jpf-color-surface);
+    border: 1px solid var(--jpf-color-line);
+    border-radius: var(--jpf-radius);
+
+    .ui-dialog-titlebar {
+      color: var(--jpf-color-text-loud);
+      border-bottom: 1px solid var(--jpf-color-line);
+    }
+  }
+
+  .ui-widget-overlay {
+    background: rgb(0 0 0 / 70%);
+  }
+}

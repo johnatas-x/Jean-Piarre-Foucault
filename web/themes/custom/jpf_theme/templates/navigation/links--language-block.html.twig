@@ -1,0 +1,27 @@
+{#
+/**
+ * @file
+ * Theme override for the language switcher block links.
+ *
+ * Displays the language code (FR, EN) and keeps the native name as accessible
+ * name. Active state ("is-active", aria-current) is added by core.
+ */
+#}
+{% if links %}
+  {% set items %}
+    {%- for langcode, item in links -%}
+      {% set options = item.link['#options']|default({}) %}
+      {% set link = item.link|merge({
+        '#title': langcode|upper,
+        '#options': options|merge({
+          attributes: options.attributes|default({})|merge({
+            'aria-label': item.link['#title'],
+            lang: langcode,
+          }),
+        }),
+      }) %}
+      <li{{ item.attributes.addClass('language-switcher__item') }}>{{ link }}</li>
+    {%- endfor -%}
+  {% endset %}
+  {{ include('jpf_theme:language-switcher', {items: items}, with_context: false) }}
+{% endif %}

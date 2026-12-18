@@ -1,0 +1,9 @@
+{#
+/**
+ * @file
+ * Theme override for the percentage column of the lucky balls stats view.
+ *
+ * Full bar at 15 % (1 ball out of 10 = 10 % on average).
+ */
+#}
+{{ include('jpf_theme:stat-bar', {value: field.getValue(row) + 0, max: 15}, with_context: false) }}

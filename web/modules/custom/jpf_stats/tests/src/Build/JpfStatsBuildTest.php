@@ -22,7 +22,7 @@ final class JpfStatsBuildTest extends JpfBuildTestBase {
   public function infoDefinition(): void {
     $info = $this->parseYaml('jpf_stats.info.yml');
 
-    $this->assertSame('JPF : Data stats', $info['name'] ?? NULL);
+    $this->assertSame('JPF: Data stats', $info['name'] ?? NULL);
     $this->assertCommonModuleInfo($info);
     $this->assertSame(
       [

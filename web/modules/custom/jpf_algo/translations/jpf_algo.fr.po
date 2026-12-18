@@ -9,8 +9,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-13 21:35+0100\n"
-"PO-Revision-Date: 2026-12-13 21:35+0100\n"
+"POT-Creation-Date: 2026-12-17 17:57+0100\n"
+"PO-Revision-Date: 2026-12-17 17:57+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -19,7 +19,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_algo/jpf_algo.info.yml:0
-msgid "JPF : Algorithm"
+msgid "JPF: Algorithm"
 msgstr "JPF : Algorithmie"
 
 #: modules/custom/jpf_algo/jpf_algo.info.yml:0
@@ -32,21 +32,29 @@ msgstr ""
 msgid "Custom"
 msgstr "Personnalisé"
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:83
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:100
 msgid "Invalid type. Please use one of these allowed types: @types."
 msgstr "Type invalide. Veuillez utiliser l'un des types autorisés : @types."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:95
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:112
 msgid "Invalid current version."
 msgstr "Version courante invalide."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:104
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:127
 msgid "No draw in database."
 msgstr "Aucun tirage en base de données."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:119
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:142
 msgid "@type prediction(s) successfully mocked."
 msgstr "@type prédiction(s) simulée(s) avec succès."
+
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:169
+msgid "Invalid matches. Please use a number between 0 and @max."
+msgstr "Nombre de bons numéros invalide. Utilisez un nombre entre 0 et @max."
+
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:182
+msgid "Invalid lucky. Please use 0 or 1."
+msgstr "Boule chance invalide. Utilisez 0 ou 1."
 
 #: modules/custom/jpf_algo/src/Entity/Prediction.php:19
 msgid "Prediction"

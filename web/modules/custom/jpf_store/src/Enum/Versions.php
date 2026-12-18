@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace Drupal\jpf_store\Enum;
 
 use Drupal\Component\Datetime\DateTimePlus;
+use Drupal\jpf_utils\Enum\Days;
 use Drupal\jpf_utils\Traits\EnumToArrayTrait;
 
 /**
  * Existing versions of lotto files.
+ *
+ * @mago-expect lint:kan-defect
  */
 enum Versions: string {
 
@@ -184,6 +187,23 @@ enum Versions: string {
     return match ($this) {
       self::First => 6,
       default => 5,
+    };
+  }
+
+  /**
+   * Week days of the draws (deduced from the draws data).
+   *
+   * Version v1 had irregular days at first (Wednesday only, some Thursdays
+   * until 1983, one Friday): its Wednesday + Saturday rhythm is the one from
+   * 1984 on.
+   *
+   * @return list<\Drupal\jpf_utils\Enum\Days>
+   *   The draw days.
+   */
+  public function drawDays(): array {
+    return match ($this) {
+      self::First => [Days::Wednesday, Days::Saturday],
+      default => [Days::Monday, Days::Wednesday, Days::Saturday],
     };
   }
 

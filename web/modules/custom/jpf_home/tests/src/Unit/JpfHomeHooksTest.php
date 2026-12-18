@@ -43,11 +43,13 @@ final class JpfHomeHooksTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('theme() homepage variables are exactly last_draw, last_predict and next_predict')]
+  #[TestDox('theme() homepage variables are exactly last_draw, last_draw_date, last_predict, next_predict and next_draw_date')]
   public function themeHomepageVariablesAreComplete(): void {
     $variables = $this->hooks->theme()['homepage']['variables'];
 
-    $this->assertSame(['last_draw', 'last_predict', 'next_predict'], array_keys($variables));
+    $this->assertSame(['last_draw', 'last_draw_date', 'last_predict', 'next_predict', 'next_draw_date'], array_keys($variables));
+    $this->assertNull($variables['last_draw_date']);
+    $this->assertNull($variables['next_draw_date']);
   }
 
   #[Test]

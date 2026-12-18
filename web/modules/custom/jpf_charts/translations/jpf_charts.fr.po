@@ -16,7 +16,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_charts/jpf_charts.info.yml:0
-msgid "JPF : Data charts"
+msgid "JPF: Data charts"
 msgstr "JPF : Graphiques de données"
 
 #: modules/custom/jpf_charts/jpf_charts.info.yml:0

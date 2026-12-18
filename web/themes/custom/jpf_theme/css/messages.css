@@ -1,0 +1,30 @@
+/**
+ * @file
+ * Status messages (server side and Drupal.Message).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .messages {
+    padding: var(--jpf-space-3) var(--jpf-space-4);
+    margin-bottom: var(--jpf-space-4);
+    background: var(--jpf-color-surface);
+    border: 1px solid var(--jpf-color-line);
+    border-inline-start: 4px solid var(--jpf-color-accent-light);
+    border-radius: var(--jpf-radius);
+
+    &.messages--status {
+      border-inline-start-color: var(--jpf-color-positive);
+    }
+
+    &.messages--warning {
+      border-inline-start-color: var(--jpf-color-neutral);
+    }
+
+    &.messages--error {
+      border-inline-start-color: var(--jpf-color-negative);
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{#
+/**
+ * @file
+ * Theme override for the ball column of the balls stats view.
+ */
+#}
+{{ include('jpf_theme:ball', {number: field.getValue(row) + 0, size: 'small'}, with_context: false) }}

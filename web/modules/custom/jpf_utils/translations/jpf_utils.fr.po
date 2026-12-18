@@ -9,8 +9,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-13 22:07+0100\n"
-"PO-Revision-Date: 2026-12-13 22:07+0100\n"
+"POT-Creation-Date: 2026-12-18 10:20+0100\n"
+"PO-Revision-Date: 2026-12-18 10:20+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -19,7 +19,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_utils/jpf_utils.info.yml:0
-msgid "JPF : Utils"
+msgid "JPF: Utils"
 msgstr "JPF : Utilitaires"
 
 #: modules/custom/jpf_utils/jpf_utils.info.yml:0
@@ -33,34 +33,38 @@ msgid "Custom"
 msgstr "Personnalisé"
 
 #: modules/custom/jpf_utils/jpf_utils.links.menu.yml:0
-msgid "Python"
-msgstr "Python"
+msgid "Algorithms"
+msgstr "Algorithmes"
 
-#: modules/custom/jpf_utils/src/Enum/Days.php:57
+#: modules/custom/jpf_utils/jpf_utils.links.menu.yml:0
+msgid "Prediction algorithms (administrators only)."
+msgstr "Algorithmes de prédiction (administrateurs uniquement)."
+
+#: modules/custom/jpf_utils/src/Enum/Days.php:58
 msgid "Monday"
 msgstr "Lundi"
 
-#: modules/custom/jpf_utils/src/Enum/Days.php:58
+#: modules/custom/jpf_utils/src/Enum/Days.php:59
 msgid "Tuesday"
 msgstr "Mardi"
 
-#: modules/custom/jpf_utils/src/Enum/Days.php:59
+#: modules/custom/jpf_utils/src/Enum/Days.php:60
 msgid "Wednesday"
 msgstr "Mercredi"
 
-#: modules/custom/jpf_utils/src/Enum/Days.php:60
+#: modules/custom/jpf_utils/src/Enum/Days.php:61
 msgid "Thursday"
 msgstr "Jeudi"
 
-#: modules/custom/jpf_utils/src/Enum/Days.php:61
+#: modules/custom/jpf_utils/src/Enum/Days.php:62
 msgid "Friday"
 msgstr "Vendredi"
 
-#: modules/custom/jpf_utils/src/Enum/Days.php:62
+#: modules/custom/jpf_utils/src/Enum/Days.php:63
 msgid "Saturday"
 msgstr "Samedi"
 
-#: modules/custom/jpf_utils/src/Enum/Days.php:63
+#: modules/custom/jpf_utils/src/Enum/Days.php:64
 msgid "Sunday"
 msgstr "Dimanche"
 

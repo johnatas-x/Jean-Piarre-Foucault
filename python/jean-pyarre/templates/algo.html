@@ -2,10 +2,12 @@
 
 {% block content %}
 <h1>Available algorithm versions</h1>
-<ul>
+<ul class="card-grid">
   {% for version in versions %}
   <li>
-    <a href="{{ url_for(version + '.index') }}">{{ version }}</a>
+    <a class="link-card" href="{{ url_for(version + '.index') }}">
+      <span class="link-card__title">{{ version }}</span>
+    </a>
   </li>
   {% endfor %}
 </ul>

@@ -1,4 +1,4 @@
-name: 'JPF : Data stats'
+name: 'JPF: Data stats'
 type: module
 description: 'All features for stats.'
 core_version_requirement: ^11.5

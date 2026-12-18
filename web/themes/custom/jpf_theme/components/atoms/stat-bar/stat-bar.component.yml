@@ -1,0 +1,24 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Stat bar
+description: A percentage with a proportional bar.
+status: stable
+group: Atoms
+props:
+  type: object
+  additionalProperties: false
+  required:
+    - value
+  properties:
+    value:
+      type: number
+      title: Value
+      minimum: 0
+      maximum: 100
+    max:
+      type: number
+      title: Full bar value
+      description: Value displayed as a full bar.
+      minimum: 1
+      maximum: 100
+      default: 100

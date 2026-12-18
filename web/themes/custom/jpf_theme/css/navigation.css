@@ -1,0 +1,27 @@
+/**
+ * @file
+ * Dark skin for the core Navigation (admin sidebar) on the front end.
+ *
+ * Same approach as the admin theme (default_admin, navigation.css): the
+ * Navigation colors are CSS variables, remapped to the theme tokens.
+ * Not layered on purpose: the Navigation CSS is not layered, it would win.
+ */
+
+:is(#extra-specificity-hack, [data-drupal-admin-styles]) {
+  --admin-toolbar-font-family: var(--jpf-font-sans);
+  --admin-toolbar-color-white: var(--jpf-color-surface);
+  --admin-toolbar-color-gray-050: var(--jpf-color-surface-hover);
+  --admin-toolbar-color-gray-100: color-mix(in srgb, black 5%, transparent);
+  --admin-toolbar-color-gray-200: var(--jpf-color-line);
+  --admin-toolbar-color-gray-800: var(--jpf-color-text);
+  --admin-toolbar-color-gray-990: var(--jpf-color-accent-light);
+  --toolbar-button-has-active-child-color: var(--jpf-color-accent-light);
+  --toolbar-button-current-color: var(--jpf-color-accent-light);
+  --toolbar-button-focus-color: var(--jpf-color-accent-light);
+  --admin-toolbar-color-focus: var(--jpf-color-accent-light);
+  --admin-toolbar-color-expanded: var(--jpf-color-surface-hover);
+
+  &.admin-toolbar-control-bar {
+    background: var(--jpf-color-surface-hover);
+  }
+}

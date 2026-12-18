@@ -1,0 +1,23 @@
+uuid: 21b52799-92fc-4c0c-9d05-a8442b300d6d
+langcode: en
+status: true
+dependencies:
+  module:
+    - system
+  theme:
+    - jpf_theme
+id: jpf_theme_sitebranding
+theme: jpf_theme
+region: header
+weight: -3
+provider: null
+plugin: system_branding_block
+settings:
+  id: system_branding_block
+  label: 'Site branding'
+  label_display: '0'
+  provider: system
+  use_site_logo: true
+  use_site_name: true
+  use_site_slogan: true
+visibility: {  }

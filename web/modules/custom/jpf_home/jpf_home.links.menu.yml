@@ -1,0 +1,5 @@
+jpf_home.front:
+  title: 'Home'
+  route_name: '<front>'
+  menu_name: main
+  weight: 0

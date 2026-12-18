@@ -1,0 +1,152 @@
+/**
+ * @file
+ * Base elements (reset, typography, links, tables).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  body {
+    min-height: 100dvh;
+    margin: 0;
+    font-family: var(--jpf-font-sans);
+    font-size: var(--jpf-text-base);
+    -webkit-font-smoothing: antialiased;
+    line-height: 1.55;
+    color: var(--jpf-color-text);
+    background: var(--jpf-color-bg);
+  }
+
+  /*
+   * Element styles are scoped to the page (.layout-container): the admin
+   * navigation (rendered outside) and other core UI keep their own look.
+   */
+  :where(.layout-container) :is(h1, h2, h3) {
+    margin: 0 0 var(--jpf-space-4);
+    font-family: var(--jpf-font-display);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--jpf-color-text-loud);
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  :where(.layout-container) h1 {
+    font-size: var(--jpf-text-3xl);
+  }
+
+  :where(.layout-container) h2 {
+    font-size: var(--jpf-text-xl);
+  }
+
+  :where(.layout-container) :is(img, svg) {
+    max-width: 100%;
+    vertical-align: middle;
+  }
+
+  :where(.layout-container) a {
+    color: var(--jpf-color-accent-light);
+    text-underline-offset: 0.2em;
+
+    &:hover {
+      color: var(--jpf-color-text-loud);
+    }
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--jpf-color-accent-light);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  .button,
+  :where(.layout-container) button[type="submit"] {
+    display: inline-flex;
+    gap: var(--jpf-space-2);
+    align-items: center;
+    padding: var(--jpf-space-2) var(--jpf-space-6);
+    font: inherit;
+    font-weight: 700;
+    color: #fff;
+    cursor: pointer;
+    background: var(--jpf-color-accent);
+    border: 0;
+    border-radius: var(--jpf-radius-pill);
+    transition: filter 0.2s;
+
+    &:hover {
+      filter: brightness(1.25);
+    }
+  }
+
+  :where(.layout-container) table {
+    width: 100%;
+    font-size: var(--jpf-text-sm);
+    font-variant-numeric: tabular-nums;
+    border-collapse: collapse;
+  }
+
+  :where(.layout-container) :is(th, td) {
+    padding: var(--jpf-space-3);
+    text-align: start;
+    white-space: nowrap;
+  }
+
+  /* Headers may wrap (2 lines): narrower columns, no horizontal scroll. */
+  :where(.layout-container) thead th {
+    font-size: 0.72rem;
+    font-weight: 700;
+    vertical-align: bottom;
+    color: var(--jpf-color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    white-space: normal;
+    background: var(--jpf-color-surface);
+    border-bottom: 1px solid var(--jpf-color-line);
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+  }
+
+  :where(.layout-container) tbody tr {
+    border-bottom: 1px solid var(--jpf-color-line);
+    transition: background 0.15s;
+
+    &:last-child {
+      border-bottom: 0;
+    }
+
+    &:hover {
+      background: var(--jpf-color-surface-hover);
+    }
+  }
+
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must always win. */
+      transition: none !important;
+      /* biome-ignore lint/complexity/noImportantStyles: reduced motion must always win. */
+      animation: none !important;
+    }
+  }
+}

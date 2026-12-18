@@ -1,0 +1,9 @@
+{#
+/**
+ * @file
+ * Theme override for the percentage column of the balls stats view.
+ *
+ * Full bar at 15 % (5 balls out of 49 ≈ 10 % on average).
+ */
+#}
+{{ include('jpf_theme:stat-bar', {value: field.getValue(row) + 0, max: 15}, with_context: false) }}

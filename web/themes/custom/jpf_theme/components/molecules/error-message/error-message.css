@@ -1,0 +1,42 @@
+/**
+ * @file
+ * Error message molecule (403, 404…).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .error-message {
+    display: grid;
+    gap: var(--jpf-space-4);
+    justify-items: center;
+    padding-block: var(--jpf-space-12);
+    text-align: center;
+  }
+
+  .error-message__code {
+    margin: 0;
+    font: 800 clamp(5rem, 3rem + 10vw, 9rem) / 1 var(--jpf-font-display);
+    color: var(--jpf-color-accent-light);
+    text-shadow: 0 0 40px color-mix(in srgb, var(--jpf-color-neon) 60%, transparent);
+  }
+
+  .error-message__title {
+    margin: 0;
+  }
+
+  .error-message__text {
+    max-width: 36rem;
+    margin: 0;
+    color: var(--jpf-color-text-muted);
+  }
+
+  .error-message__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--jpf-space-4);
+    align-items: center;
+    justify-content: center;
+  }
+}

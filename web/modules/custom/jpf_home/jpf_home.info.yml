@@ -1,4 +1,4 @@
-name: 'JPF : Home'
+name: 'JPF: Home'
 type: module
 description: 'Features for homepage.'
 core_version_requirement: ^11.5

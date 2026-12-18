@@ -1,0 +1,37 @@
+global:
+  version: 1.x
+  css:
+    base:
+      css/tokens.css: {}
+      css/base.css: {}
+    layout:
+      css/layout.css: {}
+    component:
+      css/forms.css: {}
+      css/drupal-ui.css: {}
+    theme:
+      css/messages.css: {}
+
+navigation:
+  version: 1.x
+  css:
+    theme:
+      css/navigation.css: {}
+
+dialog:
+  version: 1.x
+  css:
+    theme:
+      css/dialog.css: {}
+
+homepage:
+  version: 1.x
+  css:
+    layout:
+      css/homepage.css: {}
+
+auth:
+  version: 1.x
+  css:
+    layout:
+      css/auth.css: {}

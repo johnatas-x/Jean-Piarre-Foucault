@@ -1,0 +1,25 @@
+uuid: f4286ef4-abf5-4864-bafa-49a4f8263228
+langcode: en
+status: true
+dependencies:
+  config:
+    - system.menu.main
+  module:
+    - system
+  theme:
+    - jpf_theme
+id: jpf_theme_mainnavigation
+theme: jpf_theme
+region: header
+weight: -2
+provider: null
+plugin: 'system_menu_block:main'
+settings:
+  id: 'system_menu_block:main'
+  label: 'Main navigation'
+  label_display: visible
+  provider: system
+  level: 1
+  depth: null
+  expand_all_items: false
+visibility: {  }

@@ -3,15 +3,42 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <link rel="stylesheet" type="text/css" href="{{ url_for('static', filename='styles.css') }}">
+  <meta name="color-scheme" content="dark">
+  {# Shared design: CSS of the Drupal front theme (jpf_theme), same origin through nginx. #}
+  {% set theme = '/themes/custom/jpf_theme' %}
+  {% for stylesheet in [
+    'css/tokens.css',
+    'css/base.css',
+    'css/layout.css',
+    'components/atoms/ball/ball.css',
+    'components/molecules/ball-list/ball-list.css',
+    'components/molecules/brand/brand.css',
+    'components/molecules/card/card.css',
+    'components/molecules/link-card/link-card.css',
+    'components/organisms/site-header/site-header.css',
+  ] %}
+  <link rel="stylesheet" href="{{ theme }}/{{ stylesheet }}">
+  {% endfor %}
+  <link rel="icon" href="{{ theme }}/favicon.ico">
   <title>{% block title %}Available algorithm versions{% endblock %}</title>
 </head>
 <body>
-<header>
-  <a href="/" class="back">↰ Go to Drupal</a>
-</header>
-<main>
-  {% block content %}{% endblock %}
-</main>
+<div class="layout-container">
+  <header class="site-header">
+    <div class="site-header__inner container">
+      <a class="brand" href="{{ request.script_root or '/' }}" rel="home">
+        <img class="brand__logo" src="{{ theme }}/logo.svg" alt="" width="64" height="64">
+        <span class="brand__text">
+          <span class="brand__name">Jean-P<span class="brand__highlight">ia</span>rre Foucault</span>
+          <small class="brand__slogan">Algorithm</small>
+        </span>
+      </a>
+      <a class="button" href="{{ url_for('algo') }}">All versions</a>
+    </div>
+  </header>
+  <main id="main-content" class="layout-main container">
+    {% block content %}{% endblock %}
+  </main>
+</div>
 </body>
 </html>

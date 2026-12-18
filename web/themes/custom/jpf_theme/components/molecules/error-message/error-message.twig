@@ -1,0 +1,15 @@
+<section{{ attributes.addClass('error-message') }}>
+  <p class="error-message__code" aria-hidden="true">{{ code }}</p>
+  <h1 class="error-message__title">{{ title }}</h1>
+  {% if message %}
+    <p class="error-message__text">{{ message }}</p>
+  {% endif %}
+  <div class="error-message__actions">
+    {% if action_url and action_label %}
+      <a class="button" href="{{ action_url }}">{{ action_label }}</a>
+      <a class="error-message__home" href="{{ url|default('/') }}">{{ 'Back to home'|t }}</a>
+    {% else %}
+      <a class="button" href="{{ url|default('/') }}">{{ 'Back to home'|t }}</a>
+    {% endif %}
+  </div>
+</section>

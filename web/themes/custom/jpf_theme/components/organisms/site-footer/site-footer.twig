@@ -1,0 +1,8 @@
+<footer{{ attributes.addClass('site-footer') }}>
+  <div class="site-footer__inner container">
+    {% block content %}{{ content }}{% endblock %}
+    {% if legal %}
+      <p class="site-footer__legal">{{ legal }}</p>
+    {% endif %}
+  </div>
+</footer>

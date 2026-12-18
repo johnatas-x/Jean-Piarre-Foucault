@@ -5,38 +5,36 @@
 {% block content %}
 <h1>Lotto v5 – Prediction Engine</h1>
 
-<section>
-  <form method="post" action="{{ url_for('v5.predict') }}">
-    <button type="submit">Predict next draw</button>
-  </form>
-</section>
+<form method="post" action="{{ url_for('v5.predict') }}">
+  <button type="submit">Predict next draw</button>
+</form>
 
-<hr>
-
-<section>
-  <h2>Last recorded prediction</h2>
-
-  {% if last_prediction %}
-  <p>
-    <strong>Prediction ID:</strong> {{ last_prediction.id }}<br>
-    <strong>Predicted draw ID:</strong> {{ last_prediction.draw_id }}<br>
-    <strong>Version:</strong> {{ last_prediction.version }}
-  </p>
-
-  <p>
-    <strong>Balls:</strong>
-    {{ last_prediction.ball_1 }},
-    {{ last_prediction.ball_2 }},
-    {{ last_prediction.ball_3 }},
-    {{ last_prediction.ball_4 }},
-    {{ last_prediction.ball_5 }}
-  </p>
-
-  <p>
-    <strong>Lucky ball:</strong> {{ last_prediction.ball_0 }}
-  </p>
-  {% else %}
-  <p>No prediction recorded yet for version v5.</p>
-  {% endif %}
-</section>
+<article class="card">
+  <header class="card__header">
+    <h2 class="card__title">Last recorded prediction</h2>
+    {% if last_prediction %}
+    <div class="card__meta">#{{ last_prediction.id }} · draw {{ last_prediction.draw_id }} · {{ last_prediction.version }}</div>
+    {% endif %}
+  </header>
+  <div class="card__content">
+    {% if last_prediction %}
+    <ul class="ball-list" aria-label="Balls">
+      {% for column in ['ball_1', 'ball_2', 'ball_3', 'ball_4', 'ball_5'] %}
+      <li class="ball-list__item">
+        <span class="ball ball--classic ball--default" role="img" aria-label="Ball {{ last_prediction[column] }}">
+          <span class="ball__number" aria-hidden="true">{{ last_prediction[column] }}</span>
+        </span>
+      </li>
+      {% endfor %}
+      <li class="ball-list__item">
+        <span class="ball ball--lucky ball--default" role="img" aria-label="Lucky ball {{ last_prediction.ball_0 }}">
+          <span class="ball__number" aria-hidden="true">{{ last_prediction.ball_0 }}</span>
+        </span>
+      </li>
+    </ul>
+    {% else %}
+    <p>No prediction recorded yet for version v5.</p>
+    {% endif %}
+  </div>
+</article>
 {% endblock %}

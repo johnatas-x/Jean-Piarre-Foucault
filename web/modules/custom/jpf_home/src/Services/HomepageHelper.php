@@ -10,14 +10,26 @@ use Drupal\Core\Entity\EntityTypeManagerInterface;
 use Drupal\Core\Logger\LoggerChannelFactoryInterface;
 use Drupal\Core\Utility\Error;
 use Drupal\jpf_store\Entity\BallEntityBase;
+use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\Database;
 use Drupal\jpf_store\Services\DatabaseInterface;
+use Drupal\jpf_utils\Enum\Days;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Helper methods for homepage.
  */
 class HomepageHelper implements HomepageHelperInterface {
+
+  /**
+   * Date columns of a draw record.
+   */
+  private const array DATE_PARTS = ['year', 'month', 'day'];
+
+  /**
+   * Number of days in a week.
+   */
+  private const int DAYS_PER_WEEK = 7;
 
   /*
    * PHPCS is not yet 100% compatible with PHP 8.4, so we are forced to ignore
@@ -33,6 +45,15 @@ class HomepageHelper implements HomepageHelperInterface {
    */
   protected private(set) ?int $lastRecordId {
     get => $this->lastRecordId ??= $this->jpfDatabase->getLastRecordId();
+  }
+
+  /**
+   * The last draw date and version, FALSE if no valid draw.
+   *
+   * @var array{date: \DateTimeImmutable, version: \Drupal\jpf_store\Enum\Versions|null}|false
+   */
+  protected private(set) array|false $lastDraw {
+    get => $this->lastDraw ??= $this->loadLastDraw();
   }
 
   /*
@@ -72,6 +93,68 @@ class HomepageHelper implements HomepageHelperInterface {
   #[\NoDiscard]
   public function nextPrediction(): array {
     return $this->getData('prediction', 'draw_id', (int) $this->lastRecordId + 1);
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  #[\NoDiscard]
+  public function lastDrawTimestamp(): ?int {
+    return $this->lastDraw === FALSE
+      ? NULL
+      : $this->lastDraw['date']->getTimestamp();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  #[\NoDiscard]
+  public function nextDrawTimestamp(): ?int {
+    if ($this->lastDraw === FALSE) {
+      return NULL;
+    }
+
+    $last_date = $this->lastDraw['date'];
+    $draw_days = $this->lastDraw['version']?->drawDays() ?? [];
+
+    $next_date = array_find(
+      array_map(
+        static fn (int $offset): \DateTimeImmutable => $last_date->modify("+$offset day"),
+        range(1, self::DAYS_PER_WEEK),
+      ),
+      static fn (\DateTimeImmutable $date): bool => in_array(Days::tryFrom($date->format('l')), $draw_days, TRUE),
+    );
+
+    return $next_date?->getTimestamp();
+  }
+
+  /**
+   * Load the last draw date and version.
+   *
+   * @return array{date: \DateTimeImmutable, version: \Drupal\jpf_store\Enum\Versions|null}|false
+   *   The last draw date (midnight, site timezone) and version, FALSE if none.
+   */
+  private function loadLastDraw(): array|false {
+    $record = $this->jpfDatabase->getLastRecord();
+
+    if (!is_array($record)) {
+      return FALSE;
+    }
+
+    $is_valid_part = static fn (string $part): bool => is_numeric($record[$part] ?? NULL);
+
+    if (!array_all(self::DATE_PARTS, $is_valid_part)) {
+      return FALSE;
+    }
+
+    return [
+      'date' => new \DateTimeImmutable('today')->setDate(
+        (int) $record['year'],
+        (int) $record['month'],
+        (int) $record['day'],
+      ),
+      'version' => Versions::tryFrom((string) ($record['version'] ?? '')),
+    ];
   }
 
   /**

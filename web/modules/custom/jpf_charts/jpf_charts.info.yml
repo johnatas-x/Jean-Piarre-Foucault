@@ -1,4 +1,4 @@
-name: 'JPF : Data charts'
+name: 'JPF: Data charts'
 type: module
 description: 'All features for data charts.'
 core_version_requirement: ^11.5

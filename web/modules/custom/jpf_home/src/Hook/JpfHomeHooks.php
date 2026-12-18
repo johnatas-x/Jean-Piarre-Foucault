@@ -23,6 +23,7 @@ final readonly class JpfHomeHooks {
             'balls' => [],
             'lucky' => NULL,
           ],
+          'last_draw_date' => NULL,
           'last_predict' => [
             'balls' => [],
             'lucky' => NULL,
@@ -31,6 +32,7 @@ final readonly class JpfHomeHooks {
             'balls' => [],
             'lucky' => NULL,
           ],
+          'next_draw_date' => NULL,
         ],
         'template' => 'homepage',
       ],

@@ -1,0 +1,38 @@
+jpf_theme:
+  enabled: true
+  label: 'JPF theme'
+  description: 'Icons of the JPF theme.'
+  extractor: svg
+  config:
+    sources:
+      - icons/*.svg
+  settings:
+    size:
+      title: 'Size'
+      description: 'Size in pixels.'
+      type: 'integer'
+      minimum: 8
+      maximum: 128
+      default: 24
+    alt:
+      title: 'Alternative text'
+      description: 'Accessible label. Leave empty for a decorative icon.'
+      type: 'string'
+      default: ''
+  template: >-
+    <svg
+      {{ attributes
+        .setAttribute('viewBox', attributes.viewBox|default('0 0 24 24'))
+        .setAttribute('width', size|default(24))
+        .setAttribute('height', size|default(24))
+        .addClass('icon', 'icon--' ~ icon_id)
+      }}
+      {% if alt is empty %}
+        aria-hidden="true"
+      {% else %}
+        role="img" aria-label="{{ alt }}"
+      {% endif %}
+      focusable="false"
+    >
+      {{ content }}
+    </svg>

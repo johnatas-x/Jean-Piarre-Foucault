@@ -24,7 +24,7 @@ final class JpfStoreBuildTest extends JpfBuildTestBase {
   public function infoDefinition(): void {
     $info = $this->parseYaml('jpf_store.info.yml');
 
-    $this->assertSame('JPF : Data store', $info['name'] ?? NULL);
+    $this->assertSame('JPF: Data store', $info['name'] ?? NULL);
     $this->assertCommonModuleInfo($info);
     $this->assertSame(['drush_batch_bar:drush_batch_bar', 'jpf_utils:jpf_utils'], $info['dependencies'] ?? NULL);
   }

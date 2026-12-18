@@ -1,0 +1,28 @@
+/**
+ * @file
+ * Site footer organism.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .site-footer {
+    padding-block: var(--jpf-space-6);
+    font-size: var(--jpf-text-sm);
+    color: var(--jpf-color-text-muted);
+    border-top: 1px solid var(--jpf-color-line);
+  }
+
+  .site-footer__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--jpf-space-4);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .site-footer__legal {
+    margin: 0;
+  }
+}

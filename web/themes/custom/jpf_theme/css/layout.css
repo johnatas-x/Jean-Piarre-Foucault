@@ -1,0 +1,46 @@
+/**
+ * @file
+ * Page layout (container, regions), also loaded by the Python pages.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer layout {
+  .layout-container {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+  }
+
+  .container {
+    width: min(100% - 2 * var(--jpf-space-4), var(--jpf-container));
+    margin-inline: auto;
+  }
+
+  .layout-main {
+    flex: 1;
+    padding-block: var(--jpf-space-8) var(--jpf-space-12);
+  }
+
+  .region-highlighted:not(:empty) {
+    margin-bottom: var(--jpf-space-6);
+  }
+
+  /* Vertical rhythm between top-level blocks of the main area. */
+  .layout-main > :where(* + *) {
+    margin-block-start: var(--jpf-space-6);
+  }
+
+  /* Grid of cards (bare list). */
+  .card-grid {
+    display: grid;
+    gap: var(--jpf-space-3);
+    padding: 0;
+    list-style: none;
+
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+}

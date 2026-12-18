@@ -6,6 +6,7 @@
 
   <!-- Files -->
   <file>web/modules/custom</file>
+  <file>web/themes/custom</file>
 
   <!-- Args -->
   <arg name="basepath" value="."/>

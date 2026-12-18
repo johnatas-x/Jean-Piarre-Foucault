@@ -1,0 +1,29 @@
+# Mobile-first: keep in sync with the media queries of the theme CSS.
+jpf_theme.sm:
+  label: sm
+  mediaQuery: 'all and (width >= 30rem)'
+  weight: 0
+  multipliers:
+    - 1x
+    - 2x
+jpf_theme.md:
+  label: md
+  mediaQuery: 'all and (width >= 48rem)'
+  weight: 1
+  multipliers:
+    - 1x
+    - 2x
+jpf_theme.lg:
+  label: lg
+  mediaQuery: 'all and (width >= 64rem)'
+  weight: 2
+  multipliers:
+    - 1x
+    - 2x
+jpf_theme.xl:
+  label: xl
+  mediaQuery: 'all and (width >= 80rem)'
+  weight: 3
+  multipliers:
+    - 1x
+    - 2x

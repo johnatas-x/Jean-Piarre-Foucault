@@ -1,0 +1,17 @@
+{% set heading = 'h' ~ heading_level|default(2) %}
+<article{{ attributes.addClass('card', featured ? 'card--featured') }}>
+  <header class="card__header">
+    <{{ heading }} class="card__title">
+      {%- if featured -%}
+        {{ icon('jpf_theme', 'star', {size: 20}) }}
+      {%- endif -%}
+      {{ title }}
+    </{{ heading }}>
+    {% if meta %}
+      <div class="card__meta">{% block meta %}{{ meta }}{% endblock %}</div>
+    {% endif %}
+  </header>
+  <div class="card__content">
+    {% block content %}{{ content }}{% endblock %}
+  </div>
+</article>

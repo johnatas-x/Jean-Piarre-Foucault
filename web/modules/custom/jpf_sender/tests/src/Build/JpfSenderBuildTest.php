@@ -21,7 +21,7 @@ final class JpfSenderBuildTest extends JpfBuildTestBase {
   public function infoDefinition(): void {
     $info = $this->parseYaml('jpf_sender.info.yml');
 
-    $this->assertSame('JPF : Sender', $info['name'] ?? NULL);
+    $this->assertSame('JPF: Sender', $info['name'] ?? NULL);
     $this->assertCommonModuleInfo($info);
     $this->assertSame(['jpf_algo:jpf_algo'], $info['dependencies'] ?? NULL);
   }

@@ -1,0 +1,30 @@
+/**
+ * @file
+ * Homepage layout (cards grid).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer layout {
+  .homepage {
+    display: grid;
+    gap: var(--jpf-space-6);
+
+    @media (width >= 48rem) {
+      grid-template-columns: repeat(2, 1fr);
+
+      .card--featured {
+        grid-column: 1 / -1;
+      }
+    }
+
+    @media (width >= 64rem) {
+      .card--featured {
+        --jpf-ball-max: 5.5rem;
+
+        padding: var(--jpf-space-8);
+      }
+    }
+  }
+}

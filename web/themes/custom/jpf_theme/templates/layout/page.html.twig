@@ -1,0 +1,25 @@
+{#
+/**
+ * @file
+ * Theme override to display a single page.
+ *
+ * @see template_preprocess_page()
+ */
+#}
+<div class="layout-container">
+  {{ include('jpf_theme:site-header', {content: page.header}, with_context: false) }}
+
+  <main id="main-content" class="layout-main container" tabindex="-1">
+    {% block main %}
+      {{ page.highlighted }}
+      {% block content %}
+        {{ page.content }}
+      {% endblock %}
+    {% endblock %}
+  </main>
+
+  {{ include('jpf_theme:site-footer', {
+    legal: 'Results from FDJ open data. Not affiliated with FDJ. Predictions are for entertainment only.'|t,
+    content: page.footer,
+  }, with_context: false) }}
+</div>

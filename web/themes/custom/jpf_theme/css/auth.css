@@ -1,0 +1,49 @@
+/**
+ * @file
+ * User login, password and register pages.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer layout {
+  .auth {
+    display: grid;
+    gap: var(--jpf-space-6);
+    justify-items: center;
+    max-width: 28rem;
+    margin-inline: auto;
+  }
+
+  .auth__logo {
+    width: clamp(5rem, 4rem + 4vw, 6rem);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .auth__card {
+    width: 100%;
+    padding: var(--jpf-space-6);
+    background: var(--jpf-color-surface);
+    border: 1px solid var(--jpf-color-line);
+    border-radius: var(--jpf-radius-lg);
+
+    h1 {
+      font-size: var(--jpf-text-xl);
+      text-align: center;
+    }
+
+    :is(input:not([type="checkbox"], [type="radio"], [type="submit"], [type="hidden"]), select, textarea) {
+      max-width: none;
+    }
+
+    .form-actions,
+    .form-actions .button {
+      width: 100%;
+    }
+
+    .form-actions .button {
+      justify-content: center;
+    }
+  }
+}

@@ -1,0 +1,22 @@
+uuid: c739b5a9-6701-4c86-ae4e-3222a290d8ee
+langcode: en
+status: true
+dependencies:
+  module:
+    - system
+  theme:
+    - jpf_theme
+_core:
+  default_config_hash: A0bSgTfhz7M_3ljjCoyrdKWwh-8s_9VsLVJzb4fzE3c
+id: jpf_theme_content
+theme: jpf_theme
+region: content
+weight: -2
+provider: null
+plugin: system_main_block
+settings:
+  id: system_main_block
+  label: 'Main page content'
+  label_display: '0'
+  provider: system
+visibility: {  }

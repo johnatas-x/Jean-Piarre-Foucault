@@ -1,0 +1,59 @@
+/**
+ * @file
+ * Card molecule.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .card {
+    padding: var(--jpf-space-6);
+    background: var(--jpf-color-surface);
+    border: 1px solid var(--jpf-color-line);
+    border-radius: var(--jpf-radius-lg);
+    animation: jpf-card-rise 0.7s var(--jpf-ease) both;
+  }
+
+  .card--featured {
+    border: 2px solid rgb(255 201 64 / 60%);
+
+    .card__title .icon {
+      margin-inline-end: var(--jpf-space-2);
+      vertical-align: -0.1em;
+      color: var(--jpf-color-gold);
+    }
+  }
+
+  .card__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--jpf-space-2);
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: var(--jpf-space-6);
+  }
+
+  .card__title {
+    margin: 0;
+    font-size: var(--jpf-text-xl);
+  }
+
+  /* Container for the content (ball lists size themselves on its width). */
+  .card__content {
+    container-type: inline-size;
+  }
+
+  .card__meta {
+    font-size: var(--jpf-text-sm);
+    font-variant-numeric: tabular-nums;
+    color: var(--jpf-color-text-muted);
+  }
+
+  @keyframes jpf-card-rise {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+  }
+}

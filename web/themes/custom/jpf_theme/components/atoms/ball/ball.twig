@@ -1,0 +1,20 @@
+{% set variant = variant|default('classic') %}
+{% set size = size|default('default') %}
+{% if variant == 'lucky' %}
+  {% if result == 'matched' %}
+    {% set label = 'Lucky ball @ball (matched)'|t({'@ball': number}) %}
+  {% elseif result == 'missed' %}
+    {% set label = 'Lucky ball @ball (missed)'|t({'@ball': number}) %}
+  {% else %}
+    {% set label = 'Lucky ball @ball'|t({'@ball': number}) %}
+  {% endif %}
+{% elseif result == 'matched' %}
+  {% set label = 'Ball @ball (matched)'|t({'@ball': number}) %}
+{% elseif result == 'missed' %}
+  {% set label = 'Ball @ball (missed)'|t({'@ball': number}) %}
+{% else %}
+  {% set label = 'Ball @ball'|t({'@ball': number}) %}
+{% endif %}
+<span{{ attributes.addClass('ball', 'ball--' ~ variant, 'ball--' ~ size, result ? 'ball--' ~ result).setAttribute('role', 'img').setAttribute('aria-label', label) }}>
+  <span class="ball__number" aria-hidden="true">{{ number }}</span>
+</span>

@@ -1,0 +1,17 @@
+{#
+/**
+ * @file
+ * Theme override for the user login page: centered card with the logo.
+ */
+#}
+{% extends 'page.html.twig' %}
+
+{% block main %}
+  {{ attach_library('jpf_theme/auth') }}
+  <div class="auth">
+    <img class="auth__logo" src="{{ base_path ~ directory }}/logo.svg" alt="" width="96" height="96">
+    <div class="auth__card">
+      {{ parent() }}
+    </div>
+  </div>
+{% endblock %}

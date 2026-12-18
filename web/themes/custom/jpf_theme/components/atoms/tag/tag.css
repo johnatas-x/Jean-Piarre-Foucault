@@ -1,0 +1,41 @@
+/**
+ * @file
+ * Tag atom.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .tag {
+    display: inline-block;
+    padding: 0.15rem 0.6rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--jpf-color-brand-light);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    background: rgb(47 107 255 / 18%);
+    border-radius: var(--jpf-radius-pill);
+  }
+
+  .tag--blue {
+    color: var(--jpf-color-brand-light);
+    background: rgb(47 107 255 / 18%);
+  }
+
+  .tag--gold {
+    color: var(--jpf-color-gold);
+    background: rgb(255 201 64 / 16%);
+  }
+
+  .tag--green {
+    color: var(--jpf-color-positive);
+    background: color-mix(in srgb, var(--jpf-color-positive) 16%, transparent);
+  }
+
+  .tag--red {
+    color: var(--jpf-color-negative);
+    background: color-mix(in srgb, var(--jpf-color-negative) 16%, transparent);
+  }
+}

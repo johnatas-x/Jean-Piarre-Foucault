@@ -7,6 +7,7 @@ namespace Drupal\Tests\jpf_store\Unit;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\jpf_store\Enum\Versions;
+use Drupal\jpf_utils\Enum\Days;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -150,6 +151,16 @@ final class VersionsTest extends UnitTestCase {
 
     foreach ([Versions::Second, Versions::Third, Versions::Fourth, Versions::Fifth] as $version) {
       $this->assertSame(5, $version->drawnBalls(), "$version->name drawnBalls.");
+    }
+  }
+
+  #[Test]
+  #[TestDox('drawDays() returns Wednesday and Saturday for First, Monday, Wednesday and Saturday for the others')]
+  public function drawDaysReturnsDrawWeekDays(): void {
+    $this->assertSame([Days::Wednesday, Days::Saturday], Versions::First->drawDays());
+
+    foreach ([Versions::Second, Versions::Third, Versions::Fourth, Versions::Fifth] as $version) {
+      $this->assertSame([Days::Monday, Days::Wednesday, Days::Saturday], $version->drawDays(), "$version->name drawDays.");
     }
   }
 

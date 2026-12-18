@@ -1,0 +1,463 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\jpf_theme\Kernel;
+
+use Drupal\Core\Url;
+use Drupal\KernelTests\KernelTestBase;
+use Drupal\TestTools\Attribute\ShareEnvironment;
+use PHPUnit\Framework\Attributes\CoversNothing;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestDox;
+use Symfony\Component\DomCrawler\Crawler;
+use Twig\Error\RuntimeError;
+
+#[CoversNothing]
+#[Group('Custom')]
+#[TestDox('Theme: SDC components and template overrides kernel')]
+#[RunTestsInSeparateProcesses]
+#[ShareEnvironment]
+final class JpfThemeComponentsKernelTest extends KernelTestBase {
+
+  /**
+   * The theme under test.
+   */
+  private const string THEME = 'jpf_theme';
+
+  /**
+   * {@inheritdoc}
+   */
+  protected static $modules = [
+    'system',
+    'user',
+    'language',
+    'locale',
+    'potx',
+    'drush_batch_bar',
+    'jpf_utils',
+    'jpf_store',
+    'jpf_home',
+  ];
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUpEnvironment(): void {
+    $this->installConfig(['system']);
+    $this->container->get('theme_installer')->install([self::THEME]);
+    $this->config('system.theme')->set('default', self::THEME)->save();
+
+    // Installing a theme rebuilds the container.
+    $this->container = \Drupal::getContainer();
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    parent::setUp();
+
+    $active_theme = $this->container->get('theme.initialization')->initTheme(self::THEME);
+    $this->container->get('theme.manager')->setActiveTheme($active_theme);
+  }
+
+  #[Test]
+  #[TestDox('Classic ball renders an accessible image with its number')]
+  public function classicBall(): void {
+    $ball = $this->renderComponent('ball', ['number' => 7])->filter('span.ball');
+
+    $this->assertCount(1, $ball);
+    $this->assertSame('ball ball--classic ball--default', $ball->attr('class'));
+    $this->assertSame('img', $ball->attr('role'));
+    $this->assertSame('Ball 7', $ball->attr('aria-label'));
+    $this->assertSame('7', $ball->filter('.ball__number[aria-hidden="true"]')->text());
+  }
+
+  #[Test]
+  #[TestDox('Lucky small ball has its variant, size and label')]
+  public function luckySmallBall(): void {
+    $ball = $this->renderComponent('ball', ['number' => 4, 'variant' => 'lucky', 'size' => 'small'])->filter('span.ball');
+
+    $this->assertSame('ball ball--lucky ball--small', $ball->attr('class'));
+    $this->assertSame('Lucky ball 4', $ball->attr('aria-label'));
+  }
+
+  #[Test]
+  #[TestDox('Ball out of range is rejected by the props schema')]
+  public function invalidBall(): void {
+    $this->expectException(RuntimeError::class);
+    $this->expectExceptionMessageMatches('/\\[jpf_theme:ball\\/number\\] Must have a minimum value/');
+
+    (void) $this->renderComponent('ball', ['number' => 0]);
+  }
+
+  #[Test]
+  #[TestDox('Ball list skips empty balls, renders the lucky ball last and exposes the balls count')]
+  public function ballList(): void {
+    $list = $this->renderComponent('ball-list', [
+      'balls' => [3, NULL, 13, 27],
+      'lucky' => 8,
+      'size' => 'small',
+    ])->filter('ul.ball-list');
+
+    $this->assertSame('Balls', $list->attr('aria-label'));
+    $this->assertSame('--jpf-ball-count: 4', $list->attr('style'));
+    $this->assertCount(4, $list->filter('li.ball-list__item'));
+    $this->assertCount(4, $list->filter('.ball--small'));
+    $this->assertSame('Lucky ball 8', $list->filter('li.ball-list__item')->last()->filter('.ball--lucky')->attr('aria-label'));
+  }
+
+  #[Test]
+  #[TestDox('Ball list without lucky ball has no lucky item')]
+  public function ballListWithoutLucky(): void {
+    $list = $this->renderComponent('ball-list', ['balls' => [1, 2], 'label' => 'Draw'])->filter('ul.ball-list');
+
+    $this->assertSame('Draw', $list->attr('aria-label'));
+    $this->assertCount(2, $list->filter('.ball--classic'));
+    $this->assertCount(0, $list->filter('.ball--lucky'));
+  }
+
+  #[Test]
+  #[TestDox('Tag renders its label and variant')]
+  public function tag(): void {
+    $tag = $this->renderComponent('tag', ['label' => 'Today', 'variant' => 'gold'])->filter('span.tag');
+
+    $this->assertSame('tag tag--gold', $tag->attr('class'));
+    $this->assertSame('Today', $tag->text());
+  }
+
+  #[Test]
+  #[TestDox('Featured card has a decorative star, custom heading level and meta')]
+  public function featuredCard(): void {
+    $card = $this->renderComponent(
+      'card',
+      ['title' => 'Next prediction', 'featured' => TRUE, 'heading_level' => 3],
+      ['meta' => ['#markup' => 'Monday'], 'content' => ['#markup' => '<p>Body</p>']],
+    )->filter('article.card');
+
+    $this->assertStringContainsString('card--featured', (string) $card->attr('class'));
+    $this->assertSame('Next prediction', trim($card->filter('h3.card__title')->text()));
+    $this->assertSame('true', $card->filter('h3 svg.icon--star')->attr('aria-hidden'));
+    $this->assertSame('Monday', trim($card->filter('.card__meta')->text()));
+    $this->assertSame('Body', $card->filter('.card__content p')->text());
+  }
+
+  #[Test]
+  #[TestDox('Default card has an h2, no star and no meta')]
+  public function defaultCard(): void {
+    $card = $this->renderComponent('card', ['title' => 'Last draw'])->filter('article.card');
+
+    $this->assertSame('card', $card->attr('class'));
+    $this->assertCount(1, $card->filter('h2.card__title'));
+    $this->assertCount(0, $card->filter('svg'));
+    $this->assertCount(0, $card->filter('.card__meta'));
+  }
+
+  #[Test]
+  #[TestDox('Link card renders the link, description and current state')]
+  public function linkCard(): void {
+    $link = $this->renderComponent('link-card', [
+      'url' => '/algo/v5/',
+      'title' => 'v5',
+      'description' => 'Current version',
+      'current' => TRUE,
+    ])->filter('a.link-card');
+
+    $this->assertSame('/algo/v5/', $link->attr('href'));
+    $this->assertStringContainsString('link-card--current', (string) $link->attr('class'));
+    $this->assertSame('v5', $link->filter('.link-card__title')->text());
+    $this->assertSame('Current version', $link->filter('.link-card__description')->text());
+  }
+
+  #[Test]
+  #[TestDox('Brand logo is decorative when the site name is displayed')]
+  public function brand(): void {
+    $brand = $this->renderComponent('brand', [
+      'url' => '/',
+      'site_name' => 'Jean-Piarre Foucault',
+      'site_slogan' => 'Lotto',
+      'logo' => '/logo.svg',
+    ])->filter('a.brand');
+
+    $this->assertSame('home', $brand->attr('rel'));
+    $this->assertSame('', $brand->filter('img.brand__logo')->attr('alt'));
+    $this->assertSame('Jean-Piarre Foucault', $brand->filter('.brand__name')->text());
+    $this->assertSame('Lotto', $brand->filter('.brand__slogan')->text());
+  }
+
+  #[Test]
+  #[TestDox('Brand highlights a text in the site name and slogan, case-insensitive')]
+  public function brandHighlight(): void {
+    $brand = $this->renderComponent('brand', [
+      'url' => '/',
+      'site_name' => 'Jean-Piarre Foucault',
+      'site_slogan' => 'IA & Jiacques',
+      'highlight' => 'ia',
+    ])->filter('a.brand');
+
+    $this->assertSame(['ia'], $brand->filter('.brand__name .brand__highlight')->each(static fn (Crawler $node): string => $node->text()));
+    $this->assertSame('Jean-Piarre Foucault', $brand->filter('.brand__name')->text());
+    $this->assertSame(['IA', 'ia'], $brand->filter('.brand__slogan .brand__highlight')->each(static fn (Crawler $node): string => $node->text()));
+    $this->assertSame('IA & Jiacques', $brand->filter('.brand__slogan')->text());
+  }
+
+  #[Test]
+  #[TestDox('Brand logo has an alternative text without site name')]
+  public function brandLogoOnly(): void {
+    $brand = $this->renderComponent('brand', ['url' => '/', 'logo' => '/logo.svg'])->filter('a.brand');
+
+    $this->assertSame('Home', $brand->filter('img')->attr('alt'));
+    $this->assertCount(0, $brand->filter('.brand__text'));
+  }
+
+  #[Test]
+  #[TestDox('Main navigation flags the active item')]
+  public function mainNav(): void {
+    $nav = $this->renderComponent('main-nav', [
+      'items' => [
+        ['title' => 'Home', 'url' => '/', 'in_active_trail' => TRUE],
+        ['title' => 'Stats', 'url' => '/stats', 'in_active_trail' => FALSE],
+      ],
+    ])->filter('nav.main-nav');
+
+    $this->assertSame('Main navigation', $nav->attr('aria-label'));
+    $this->assertCount(2, $nav->filter('a.main-nav__link'));
+    $this->assertSame('/', $nav->filter('a[aria-current="page"]')->attr('href'));
+  }
+
+  #[Test]
+  #[TestDox('Site header and footer render their slot')]
+  public function headerAndFooter(): void {
+    $header = $this->renderComponent('site-header', [], ['content' => ['#markup' => 'Header content']]);
+    $footer = $this->renderComponent('site-footer', ['legal' => 'Legal'], ['content' => ['#markup' => 'Footer content']]);
+
+    $this->assertSame('Header content', trim($header->filter('header.site-header .site-header__inner')->text()));
+    $this->assertStringContainsString('Footer content', $footer->filter('footer.site-footer .site-footer__inner')->text());
+    $this->assertSame('Legal', $footer->filter('.site-footer__legal')->text());
+  }
+
+  #[Test]
+  #[TestDox('Compared ball list greys out missed balls with an explicit label')]
+  public function comparedBallList(): void {
+    $list = $this->renderComponent('ball-list', [
+      'balls' => [3, 13, 27],
+      'lucky' => 8,
+      'matches' => [13],
+      'lucky_matched' => FALSE,
+    ]);
+
+    $this->assertCount(1, $list->filter('.ball--matched'));
+    $this->assertCount(3, $list->filter('.ball--missed'));
+    $this->assertSame('Ball 13 (matched)', $list->filter('.ball--classic.ball--matched')->attr('aria-label'));
+    $this->assertSame('Ball 3 (missed)', $list->filter('.ball--classic.ball--missed')->attr('aria-label'));
+    $this->assertSame('Lucky ball 8 (missed)', $list->filter('.ball--lucky')->attr('aria-label'));
+  }
+
+  #[Test]
+  #[TestDox('Ball list without matches does not compare')]
+  public function uncomparedBallList(): void {
+    $list = $this->renderComponent('ball-list', ['balls' => [3, 13], 'lucky' => 8]);
+
+    $this->assertCount(0, $list->filter('.ball--matched, .ball--missed'));
+  }
+
+  #[Test]
+  #[TestDox('Tabs render their heading, variant and items')]
+  public function tabs(): void {
+    $tabs = $this->renderComponent(
+      'tabs',
+      ['label' => 'Primary tabs', 'variant' => 'secondary'],
+      ['items' => ['#markup' => '<li class="tabs__item is-active"><a href="/a">A</a></li>']],
+    )->filter('nav.tabs');
+
+    $this->assertStringContainsString('tabs--secondary', (string) $tabs->attr('class'));
+    $this->assertSame('Primary tabs', $tabs->filter('h2.visually-hidden')->text());
+    $this->assertCount(1, $tabs->filter('ul.tabs__list > li.tabs__item.is-active'));
+  }
+
+  #[Test]
+  #[TestDox('Stat bar exposes a capped ratio and the rounded value')]
+  public function statBar(): void {
+    $bar = $this->renderComponent('stat-bar', ['value' => 8.6176, 'max' => 15])->filter('.stat-bar');
+    $full = $this->renderComponent('stat-bar', ['value' => 20, 'max' => 15])->filter('.stat-bar');
+
+    $this->assertSame('--jpf-stat-ratio: 57.45%', $bar->attr('style'));
+    $this->assertSame('8.6 %', $bar->filter('.stat-bar__value')->text());
+    $this->assertSame('--jpf-stat-ratio: 100%', $full->attr('style'));
+  }
+
+  #[Test]
+  #[TestDox('Error message renders the code, title and back link')]
+  public function errorMessage(): void {
+    $error = $this->renderComponent('error-message', [
+      'code' => 404,
+      'title' => 'Page not found',
+      'message' => 'Nothing here.',
+    ])->filter('.error-message');
+
+    $this->assertSame('404', $error->filter('.error-message__code')->text());
+    $this->assertSame('Page not found', $error->filter('h1')->text());
+    $this->assertSame('Nothing here.', $error->filter('.error-message__text')->text());
+    $this->assertSame('/', $error->filter('a.button')->attr('href'));
+  }
+
+  #[Test]
+  #[TestDox('Error message with a main action shows it first and the home link as secondary')]
+  public function errorMessageWithAction(): void {
+    $error = $this->renderComponent('error-message', [
+      'code' => 403,
+      'title' => 'Restricted access',
+      'action_url' => '/user/login?destination=/algo',
+      'action_label' => 'Log in',
+    ])->filter('.error-message');
+
+    $this->assertSame('/user/login?destination=/algo', $error->filter('a.button')->attr('href'));
+    $this->assertSame('Log in', $error->filter('a.button')->text());
+    $this->assertSame('/', $error->filter('a.error-message__home')->attr('href'));
+  }
+
+  #[Test]
+  #[TestDox('Language switcher shows language codes with native names as accessible names')]
+  public function languageSwitcher(): void {
+    $element = [
+      '#theme' => 'links__language_block',
+      '#links' => [
+        'fr' => ['title' => 'Français', 'url' => Url::fromUri('base:/fr'), 'attributes' => ['class' => ['language-link']]],
+        'en' => ['title' => 'English', 'url' => Url::fromUri('base:/en'), 'attributes' => ['class' => ['language-link']]],
+      ],
+    ];
+    $nav = new Crawler((string) $this->container->get('renderer')->renderInIsolation($element))->filter('nav.language-switcher');
+
+    $this->assertSame('Language', $nav->attr('aria-label'));
+    $this->assertCount(2, $nav->filter('li.language-switcher__item'));
+    $link = $nav->filter('a.language-link')->first();
+    $this->assertSame('FR', $link->text());
+    $this->assertSame('Français', $link->attr('aria-label'));
+    $this->assertSame('fr', $link->attr('lang'));
+  }
+
+  #[Test]
+  #[TestDox('Homepage override renders non-empty sections as cards, next prediction featured')]
+  public function homepageOverride(): void {
+    $crawler = $this->renderHomepage([
+      '#next_predict' => ['balls' => [1, 2, 3, 4, 5], 'lucky' => 6],
+      '#last_draw' => ['balls' => [7, 8, 9, 10, 11], 'lucky' => 2],
+      '#last_draw_date' => mktime(0, 0, 0, 12, 16, 2026),
+      '#next_draw_date' => mktime(0, 0, 0, 12, 19, 2026),
+    ]);
+
+    $cards = $crawler->filter('.homepage article.card');
+    $this->assertCount(2, $cards);
+    $this->assertStringContainsString('card--featured', (string) $cards->first()->attr('class'));
+    $this->assertSame('Next prediction', trim($cards->first()->filter('.card__title')->text()));
+    $this->assertSame('Saturday 19/12/2026', $cards->first()->filter('.card__meta .tag--gold')->text());
+    $this->assertSame('2026-12-16', $cards->last()->filter('.card__meta time')->attr('datetime'));
+    $this->assertCount(6, $cards->last()->filter('.ball'));
+  }
+
+  #[Test]
+  #[TestDox('Homepage override counts the good numbers of the last prediction and greys out the missed ones')]
+  public function homepageMatches(): void {
+    $crawler = $this->renderHomepage([
+      '#last_draw' => ['balls' => [7, 8, 9, 10, 11], 'lucky' => 2],
+      '#last_predict' => ['balls' => [1, 8, 9, 20, 30], 'lucky' => 2],
+    ]);
+
+    $prediction = $crawler->filter('.homepage article.card')->last();
+    $this->assertSame('2 good numbers + lucky ball', trim($prediction->filter('.card__meta .tag')->text()));
+    $this->assertCount(3, $prediction->filter('.ball--matched'));
+    $this->assertCount(3, $prediction->filter('.ball--missed'));
+  }
+
+  /**
+   * Results of the last prediction and the expected tag color.
+   *
+   * @return array<string, array{int, bool, string}>
+   *   Good numbers count, lucky ball matched, expected tag variant.
+   */
+  public static function resultColorProvider(): array {
+    return [
+      '0/0 no gain' => [0, FALSE, 'red'],
+      '1/0 no gain' => [1, FALSE, 'red'],
+      '0/1 refund' => [0, TRUE, 'blue'],
+      '1/1 refund' => [1, TRUE, 'blue'],
+      '2/0 small gain' => [2, FALSE, 'green'],
+      '3/1 small gain' => [3, TRUE, 'green'],
+      '4/0 good gain' => [4, FALSE, 'gold'],
+      '5/0 good gain' => [5, FALSE, 'gold'],
+      '5/1 jackpot (gold for now)' => [5, TRUE, 'gold'],
+    ];
+  }
+
+  /**
+   * Tests the tag color of the last prediction.
+   *
+   * @param int $matches
+   *   The number of good numbers.
+   * @param bool $lucky
+   *   Whether the lucky ball is matched.
+   * @param string $variant
+   *   The expected tag variant.
+   */
+  #[Test]
+  #[TestDox('Homepage override colors the last prediction tag by result')]
+  #[DataProvider('resultColorProvider')]
+  public function homepageResultColor(int $matches, bool $lucky, string $variant): void {
+    $draw = [7, 8, 9, 10, 11];
+    $prediction = [...array_slice($draw, 0, $matches), ...array_slice([20, 21, 22, 23, 24], $matches)];
+
+    $crawler = $this->renderHomepage([
+      '#last_draw' => ['balls' => $draw, 'lucky' => 2],
+      '#last_predict' => ['balls' => $prediction, 'lucky' => $lucky ? 2 : 3],
+    ]);
+
+    $this->assertSame($variant, $crawler->filter('.homepage article.card')->last()->filter('.card__meta .tag')->attr('data-component-variant'));
+  }
+
+  /**
+   * Renders the homepage theme hook.
+   *
+   * @param array<string, mixed> $variables
+   *   The render array variables (#last_draw, #next_predict…).
+   *
+   * @return \Symfony\Component\DomCrawler\Crawler
+   *   The crawler on the rendered markup.
+   */
+  private function renderHomepage(array $variables): Crawler {
+    $element = ['#theme' => 'homepage', ...$variables];
+    $crawler = new Crawler((string) $this->container->get('renderer')->renderInIsolation($element));
+
+    $this->assertContains('jpf_theme/homepage', $element['#attached']['library'] ?? []);
+
+    return $crawler;
+  }
+
+  /**
+   * Renders a component of the theme.
+   *
+   * @param string $id
+   *   The component machine name (without the theme prefix).
+   * @param array<string, mixed> $props
+   *   The component props.
+   * @param array<string, mixed> $slots
+   *   The component slots.
+   *
+   * @return \Symfony\Component\DomCrawler\Crawler
+   *   The crawler on the rendered markup.
+   */
+  private function renderComponent(string $id, array $props = [], array $slots = []): Crawler {
+    $element = [
+      '#type' => 'component',
+      '#component' => self::THEME . ':' . $id,
+      '#props' => $props,
+      '#slots' => $slots,
+    ];
+
+    return new Crawler((string) $this->container->get('renderer')->renderInIsolation($element));
+  }
+
+}

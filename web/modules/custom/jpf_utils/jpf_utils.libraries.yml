@@ -1,5 +1,0 @@
-toolbar:
-  version: 1.x
-  css:
-    theme:
-      assets/css/toolbar.css: {}

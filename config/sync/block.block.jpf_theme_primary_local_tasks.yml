@@ -1,0 +1,22 @@
+uuid: 057839e1-a807-4289-b1e9-eb1aa89eb79c
+langcode: en
+status: true
+dependencies:
+  theme:
+    - jpf_theme
+_core:
+  default_config_hash: KxeVrufbNdEHyWTX59ecZS4IKqRyAZHDmElZrPbUMmo
+id: jpf_theme_primary_local_tasks
+theme: jpf_theme
+region: highlighted
+weight: -1
+provider: null
+plugin: local_tasks_block
+settings:
+  id: local_tasks_block
+  label: 'Primary tabs'
+  label_display: '0'
+  provider: core
+  primary: true
+  secondary: false
+visibility: {  }

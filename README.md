@@ -46,6 +46,7 @@ You can also pass a comma-separated list of tasks as an argument — for example
 | Check quality           | `ddev quality`                                |
 | Force update data       | `ddev drush crun import_dynamic_data --force` |
 | Mock predictions        | `ddev dr mockpred both`                       |
+| Mock last result (2/1)  | `ddev dr mockpred last --matches=2 --lucky=1` |
 
 ## Disclaimer
 This is a **fun project** – no financial advice here. And as for winning, well, *good luck*. 🎰

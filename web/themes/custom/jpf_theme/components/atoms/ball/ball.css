@@ -1,0 +1,58 @@
+/**
+ * @file
+ * Ball atom.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .ball {
+    --jpf-ball-light: var(--jpf-color-brand-light);
+    --jpf-ball-base: var(--jpf-color-brand);
+    --jpf-ball-dark: var(--jpf-color-brand-dark);
+    --_size: var(--jpf-ball-size, 4.75rem);
+
+    display: inline-grid;
+    flex-shrink: 0;
+    place-items: center;
+    width: var(--_size);
+    aspect-ratio: 1;
+    background: radial-gradient(circle at 30% 25%, rgb(255 255 255 / 75%) 0 5.5%, transparent 21%), radial-gradient(circle at 50% 50%, var(--jpf-ball-light), var(--jpf-ball-base) 55%, var(--jpf-ball-dark) 100%);
+    border-radius: 50%;
+    box-shadow:
+      inset -6px -8px 14px rgb(0 0 0 / 35%),
+      0 7px 17px -7px color-mix(in srgb, var(--jpf-ball-base) 75%, transparent);
+  }
+
+  .ball--lucky {
+    --jpf-ball-light: var(--jpf-color-lucky-light);
+    --jpf-ball-base: var(--jpf-color-lucky);
+    --jpf-ball-dark: var(--jpf-color-lucky-dark);
+  }
+
+  .ball--small {
+    --_size: 2.1rem;
+
+    box-shadow: inset -3px -4px 8px rgb(0 0 0 / 35%);
+  }
+
+  .ball__number {
+    display: grid;
+    place-items: center;
+    width: 54%;
+    aspect-ratio: 1;
+    font: 800 calc(var(--_size) * 0.3) / 1 var(--jpf-font-display);
+    font-variant-numeric: tabular-nums;
+    color: #1b1b1d;
+    background: #fff;
+    border-radius: 50%;
+    box-shadow: inset 0 -2px 4px rgb(0 0 0 / 15%);
+  }
+
+  /* Missed ball of a prediction: greyed out. */
+  .ball--missed {
+    opacity: 0.45;
+    filter: grayscale(1);
+  }
+}

@@ -1,0 +1,14 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Site header
+description: Sticky page header (branding + navigation).
+status: stable
+group: Organisms
+props:
+  type: object
+  additionalProperties: false
+  properties: {}
+slots:
+  content:
+    title: Content
+    description: Header region content (branding, navigation…).

@@ -1,0 +1,36 @@
+/**
+ * @file
+ * Site header organism (also used by the Python pages).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: color-mix(in srgb, var(--jpf-color-bg) 85%, transparent);
+    border-bottom: 1px solid var(--jpf-color-line);
+    backdrop-filter: blur(14px) saturate(1.4);
+  }
+
+  .site-header__inner {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--jpf-space-3);
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--jpf-space-3);
+
+    > * {
+      margin: 0;
+    }
+
+    /* Branding left, everything else (navigation, languages) right. */
+    > :first-child {
+      margin-inline-end: auto;
+    }
+  }
+}

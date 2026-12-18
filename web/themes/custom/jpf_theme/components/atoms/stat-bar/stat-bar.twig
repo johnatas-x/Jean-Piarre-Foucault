@@ -1,0 +1,6 @@
+{% set max = max|default(100) %}
+{% set ratio = min(value / max, 1) * 100 %}
+<span{{ attributes.addClass('stat-bar').setAttribute('style', '--jpf-stat-ratio: ' ~ ratio|round(2) ~ '%') }}>
+  <span class="stat-bar__track" aria-hidden="true"></span>
+  <span class="stat-bar__value">{{ value|round(1) }} %</span>
+</span>

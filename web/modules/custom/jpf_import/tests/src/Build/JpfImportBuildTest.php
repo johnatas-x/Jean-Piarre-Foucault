@@ -21,7 +21,7 @@ final class JpfImportBuildTest extends JpfBuildTestBase {
   public function infoDefinition(): void {
     $info = $this->parseYaml('jpf_import.info.yml');
 
-    $this->assertSame('JPF : Data import', $info['name'] ?? NULL);
+    $this->assertSame('JPF: Data import', $info['name'] ?? NULL);
     $this->assertCommonModuleInfo($info);
     $this->assertSame(['jpf_store:jpf_store', 'ultimate_cron:ultimate_cron'], $info['dependencies'] ?? NULL);
   }

@@ -1,0 +1,17 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Language switcher
+description: Short language codes rendered as pills (active one highlighted by core).
+status: stable
+group: Molecules
+props:
+  type: object
+  additionalProperties: false
+  properties:
+    label:
+      type: string
+      title: Accessible label
+slots:
+  items:
+    title: Items
+    description: The list items (li.language-switcher__item with the language link).

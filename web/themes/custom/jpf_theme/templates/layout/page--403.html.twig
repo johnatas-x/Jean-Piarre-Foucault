@@ -1,0 +1,30 @@
+{#
+/**
+ * @file
+ * Theme override for the 403 page.
+ *
+ * Anonymous users get a login link coming back to the requested page
+ * (login_url, see JpfThemeHooks::preprocessPage()).
+ */
+#}
+{% extends 'page.html.twig' %}
+
+{% block content %}
+  {% if login_url %}
+    {{ include('jpf_theme:error-message', {
+      code: 403,
+      title: 'Restricted access'|t,
+      message: 'This page is reserved for logged-in users.'|t,
+      url: path('<front>'),
+      action_url: login_url,
+      action_label: 'Log in'|t,
+    }, with_context: false) }}
+  {% else %}
+    {{ include('jpf_theme:error-message', {
+      code: 403,
+      title: 'Access denied'|t,
+      message: 'You are not authorized to access this page.'|t,
+      url: path('<front>'),
+    }, with_context: false) }}
+  {% endif %}
+{% endblock %}

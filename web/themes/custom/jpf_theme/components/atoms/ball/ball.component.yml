@@ -1,0 +1,38 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Ball
+description: A lottery ball (classic or lucky).
+status: stable
+group: Atoms
+props:
+  type: object
+  additionalProperties: false
+  required:
+    - number
+  properties:
+    number:
+      type: integer
+      title: Number
+      minimum: 1
+      maximum: 99
+    size:
+      type: string
+      title: Size
+      enum:
+        - default
+        - small
+      default: default
+    result:
+      type: string
+      title: Result
+      description: Comparison with a draw (good numbers of a prediction). Missed balls are greyed out.
+      enum:
+        - matched
+        - missed
+variants:
+  classic:
+    title: Classic
+    description: Classic ball (blue).
+  lucky:
+    title: Lucky
+    description: Lucky ball (red).

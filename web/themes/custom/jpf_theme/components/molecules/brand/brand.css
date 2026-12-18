@@ -1,0 +1,50 @@
+/**
+ * @file
+ * Brand molecule.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .brand {
+    display: inline-flex;
+    gap: var(--jpf-space-3);
+    align-items: center;
+    color: var(--jpf-color-text-loud);
+    text-decoration: none;
+
+    &:hover {
+      color: var(--jpf-color-text-loud);
+    }
+  }
+
+  .brand__logo {
+    width: clamp(3rem, 2.4rem + 2.5vw, 4rem);
+    height: auto;
+    aspect-ratio: 1;
+  }
+
+  .brand__name {
+    display: block;
+    font-family: var(--jpf-font-display);
+    font-size: clamp(1.1rem, 1rem + 0.5vw, 1.35rem);
+    font-weight: 800;
+    line-height: 1.2;
+  }
+
+  .brand__slogan {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 500;
+    color: var(--jpf-color-text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.12em;
+  }
+
+  .brand__highlight {
+    font-weight: 800;
+    color: var(--jpf-color-accent-light);
+    text-shadow: 0 0 8px color-mix(in srgb, var(--jpf-color-neon) 60%, transparent);
+  }
+}

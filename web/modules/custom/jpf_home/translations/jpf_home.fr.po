@@ -2,14 +2,15 @@
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
 #  modules/custom/jpf_home/jpf_home.info.yml
+#  modules/custom/jpf_home/jpf_home.links.menu.yml
 #  modules/custom/jpf_home/templates/homepage.html.twig
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-13 21:35+0100\n"
-"PO-Revision-Date: 2026-12-13 21:35+0100\n"
+"POT-Creation-Date: 2026-12-18 00:01+0100\n"
+"PO-Revision-Date: 2026-12-18 00:01+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -18,7 +19,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_home/jpf_home.info.yml:0
-msgid "JPF : Home"
+msgid "JPF: Home"
 msgstr "JPF : Page d'accueil"
 
 #: modules/custom/jpf_home/jpf_home.info.yml:0
@@ -28,6 +29,10 @@ msgstr "Contient les fonctionnalités nécessaires pour la page d'accueil."
 #: modules/custom/jpf_home/jpf_home.info.yml:0
 msgid "Custom"
 msgstr "Personnalisé"
+
+#: modules/custom/jpf_home/jpf_home.links.menu.yml:0
+msgid "Home"
+msgstr "Accueil"
 
 #: modules/custom/jpf_home/templates/homepage.html.twig:3
 msgid "Lucky ball @ball"

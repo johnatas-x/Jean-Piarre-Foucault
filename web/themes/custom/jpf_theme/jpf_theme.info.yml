@@ -1,0 +1,28 @@
+name: 'JPF: Theme'
+type: theme
+description: 'Front theme for Jean-Piarre Foucault (dark, mobile-first).'
+core_version_requirement: ^11.5
+package: Custom
+'base theme': false
+libraries:
+  - jpf_theme/global
+libraries-override:
+  jpf_home/jpf_home: false
+  jpf_views/jpf_views:
+    css:
+      theme:
+        assets/css/jpf_views.css: css/views-stats.css
+libraries-extend:
+  core/drupal.dialog:
+    - jpf_theme/dialog
+  navigation/internal.navigation:
+    - jpf_theme/navigation
+regions:
+  header: 'Header'
+  highlighted: 'Highlighted'
+  content: 'Content'
+  footer: 'Footer'
+enforce_prop_schemas: true
+
+'interface translation project': jpf_theme
+'interface translation server pattern': extension://translations/%project.%language.po

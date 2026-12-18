@@ -1,0 +1,16 @@
+{#
+/**
+ * @file
+ * Theme override for the 404 page.
+ */
+#}
+{% extends 'page.html.twig' %}
+
+{% block content %}
+  {{ include('jpf_theme:error-message', {
+    code: 404,
+    title: 'Page not found'|t,
+    message: 'The requested page could not be found.'|t,
+    url: path('<front>'),
+  }, with_context: false) }}
+{% endblock %}

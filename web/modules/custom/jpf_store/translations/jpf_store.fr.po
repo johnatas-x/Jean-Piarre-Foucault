@@ -21,7 +21,7 @@ msgstr ""
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_store/jpf_store.info.yml:0
-msgid "JPF : Data store"
+msgid "JPF: Data store"
 msgstr "JPF : Stockage des données"
 
 #: modules/custom/jpf_store/jpf_store.info.yml:0

@@ -1,5 +1,7 @@
-jpf_utils.python:
-  title: 'Python'
+jpf_utils.python.main:
+  title: 'Algorithms'
+  description: 'Prediction algorithms (administrators only).'
   route_name: jpf_utils.python
-  parent: system.admin
-  weight: -99
+  menu_name: main
+  class: Drupal\jpf_utils\Plugin\Menu\PublicMenuLink
+  weight: 20

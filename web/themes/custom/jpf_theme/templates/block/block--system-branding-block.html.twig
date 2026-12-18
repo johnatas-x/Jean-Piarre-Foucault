@@ -1,0 +1,13 @@
+{#
+/**
+ * @file
+ * Theme override for the branding block ("ia" highlighted).
+ */
+#}
+{{ include('jpf_theme:brand', {
+  url: path('<front>'),
+  site_name: site_name|render|striptags|trim,
+  site_slogan: site_slogan|render|striptags|trim,
+  logo: site_logo,
+  highlight: 'ia',
+}|filter(value => value is not empty), with_context: false) }}

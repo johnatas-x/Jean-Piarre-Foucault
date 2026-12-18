@@ -21,7 +21,7 @@ final class JpfChartsBuildTest extends JpfBuildTestBase {
   public function infoDefinition(): void {
     $info = $this->parseYaml('jpf_charts.info.yml');
 
-    $this->assertSame('JPF : Data charts', $info['name'] ?? NULL);
+    $this->assertSame('JPF: Data charts', $info['name'] ?? NULL);
     $this->assertCommonModuleInfo($info);
     $this->assertSame(['charts:charts', 'charts:charts_chartjs', 'jpf_stats:jpf_stats'], $info['dependencies'] ?? NULL);
   }

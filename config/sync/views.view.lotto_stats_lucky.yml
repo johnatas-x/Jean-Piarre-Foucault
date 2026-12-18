@@ -3,7 +3,6 @@ langcode: en
 status: true
 dependencies:
   config:
-    - system.menu.admin
     - user.role.administrator
     - user.role.authenticated
   module:
@@ -660,11 +659,15 @@ display:
       display_extenders: {  }
       path: lotto-stats-lucky
       menu:
-        type: normal
-        title: 'Lotto stats - lucky'
-        menu_name: admin
-        parent: system.admin_content
-      use_admin_theme: true
+        type: none
+        title: ''
+        description: ''
+        weight: 0
+        enabled: true
+        expanded: false
+        menu_name: main
+        parent: ''
+        context: '0'
     cache_metadata:
       max-age: 86400
       contexts:

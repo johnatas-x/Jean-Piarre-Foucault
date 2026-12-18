@@ -1,0 +1,9 @@
+{#
+/**
+ * @file
+ * Theme override for the local actions block.
+ */
+#}
+{% if content|render|trim is not empty %}
+  <ul class="action-links">{{ content }}</ul>
+{% endif %}

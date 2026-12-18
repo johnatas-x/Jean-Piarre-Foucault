@@ -1,0 +1,21 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Main navigation
+description: First level of a menu, rendered as pills.
+status: stable
+group: Molecules
+props:
+  type: object
+  additionalProperties: false
+  required:
+    - items
+  properties:
+    items:
+      type: array
+      title: Items
+      description: Menu items (title, url, in_active_trail).
+      items:
+        type: object
+    label:
+      type: string
+      title: Accessible label

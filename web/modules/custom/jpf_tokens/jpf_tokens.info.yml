@@ -1,4 +1,4 @@
-name: 'JPF : Tokens'
+name: 'JPF: Tokens'
 type: module
 description: 'Provides custom tokens.'
 core_version_requirement: ^11.5
