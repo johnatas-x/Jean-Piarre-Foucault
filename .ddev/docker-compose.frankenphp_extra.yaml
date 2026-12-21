@@ -1,0 +1,6 @@
+# FrankenPHP classic mode (worker mode blocked by Drupal core, see README).
+# Drupal denials: path inside the container (project mounted on /var/www/html).
+services:
+  web:
+    environment:
+      - CADDY_SERVER_EXTRA_DIRECTIVES=import /var/www/html/.ddev/frankenphp/drupal.caddyfile

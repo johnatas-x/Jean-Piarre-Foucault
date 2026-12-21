@@ -1,0 +1,4 @@
+# PCOV is not thread-safe (SIGSEGV in FrankenPHP): installed (php-zts-pcov)
+# but not enabled; loaded on the CLI by `ddev phpunit --coverage…` only.
+# Runs after Dockerfile.frankenphp (alphabetical order: phpdismod = php-zts).
+RUN phpdismod pcov

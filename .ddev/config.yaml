@@ -2,14 +2,14 @@ name: jean-piarre-foucault
 type: drupal11
 docroot: web
 php_version: "8.5"
-webserver_type: nginx-fpm
+webserver_type: generic # FrankenPHP (add-on ddev-frankenphp)
 xdebug_enabled: false
 additional_hostnames: []
 additional_fqdns: []
 database:
     type: mariadb
     version: "12.3"
-webimage_extra_packages: [php8.5-pcov]
+webimage_extra_packages: [php-zts-pcov]
 use_dns_when_possible: true
 timezone: Europe/Paris
 composer_version: 2.11.4

@@ -25,6 +25,12 @@ Voilà! You now have Jean-Piarre Foucault running locally… minus that small �
 
 Need dev mode (no render cache, Twig debug)? `cp .ddev/files/settings.local.example.php web/sites/default/settings.local.php` then `ddev dr cr`. It's opt-in, so caches behave like production by default.
 
+## Web Server: FrankenPHP 🧟
+Drupal runs on [FrankenPHP](https://frankenphp.dev) (Caddy + PHP 8.5 ZTS) via the [ddev-frankenphp](https://github.com/ddev/ddev-frankenphp) add-on, in **classic mode**. Drupal-specific denials live in `.ddev/frankenphp/drupal.caddyfile`.
+
+> [!NOTE]
+> **Worker mode** (the real speed boost) will be enabled as soon as Drupal core supports it — see [#2218651](https://www.drupal.org/project/drupal/issues/2218651), [#3626107](https://www.drupal.org/project/drupal/issues/3626107) and [#3494917](https://www.drupal.org/project/drupal/issues/3494917).
+
 ## Quality Code? You Bet. 🔍
 Run `ddev quality` to unleash the *“very hard”* quality check tools. If your code survives this, it's ready for anything.
 

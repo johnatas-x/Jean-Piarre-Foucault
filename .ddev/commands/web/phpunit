@@ -12,10 +12,10 @@ sudo chmod -R +w "$DDEV_APPROOT/web/sites/simpletest/browser_output"
 # No OPcache for CLI test runs.
 PHP_ARGS=(-d opcache.enable_cli=0)
 
-# PCOV is disabled globally (php.ini) and only enabled for coverage runs.
+# PCOV is not loaded (not thread-safe, see Dockerfile.pcov): CLI coverage runs only.
 if [[ "$*" == *"--coverage"* ]]; then
   export XDEBUG_MODE=off
-  PHP_ARGS+=(-d pcov.enabled=1)
+  PHP_ARGS+=(-d "extension=pcov-zts-${DDEV_PHP_VERSION//./}" -d pcov.enabled=1)
 fi
 
 php "${PHP_ARGS[@]}" ./vendor/bin/phpunit "$@"
