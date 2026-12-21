@@ -6,6 +6,7 @@ namespace Drupal\Tests\jpf_home\Unit;
 
 use Drupal\jpf_home\Controller\HomepageController;
 use Drupal\jpf_home\Services\HomepageHelperInterface;
+use Drupal\jpf_store\Services\DrawCalendarInterface;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -30,10 +31,11 @@ final class HomepageControllerTest extends UnitTestCase {
       ['prediction', 'draw_id', $last_predict],
     ]);
     $helper->expects($this->once())->method('nextPrediction')->willReturn($next_predict);
-    $helper->expects($this->once())->method('lastDrawTimestamp')->willReturn(1_797_375_600);
-    $helper->expects($this->once())->method('nextDrawTimestamp')->willReturn(1_797_634_800);
+    $calendar = $this->createMock(DrawCalendarInterface::class);
+    $calendar->expects($this->once())->method('lastDrawTimestamp')->willReturn(1_797_375_600);
+    $calendar->expects($this->once())->method('nextDrawTimestamp')->willReturn(1_797_634_800);
 
-    $build = new HomepageController($helper)->content();
+    $build = new HomepageController($helper, $calendar)->content();
 
     $this->assertSame([
       '#theme' => 'homepage',

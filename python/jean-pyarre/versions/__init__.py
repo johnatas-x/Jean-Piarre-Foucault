@@ -14,8 +14,8 @@ VERSION_PATTERN = re.compile(r"^v[1-9]\d*$")
 
 
 class Engine(Protocol):
-    def predict(self, conn: Connection) -> tuple[list[int], int]:
-        """Return the classic balls and the lucky ball of the next draw."""
+    def predict(self, conn: Connection, draw_day: str | None) -> tuple[list[int], int]:
+        """Return the classic balls and the lucky ball of the next draw (week day, None if unknown)."""
         ...
 
 

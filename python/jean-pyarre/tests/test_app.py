@@ -11,7 +11,7 @@ from werkzeug.test import TestResponse
 
 from app import create_app
 from auth import RESPONSE_METHOD, SIGNATURE_HEADER, TIMESTAMP_HEADER, Message, sign, verify
-from conftest import KEY, FakeEngine, signed_headers
+from conftest import BODY, KEY, FakeEngine, signed_headers
 
 PATH = "/v5/prediction"
 
@@ -23,17 +23,43 @@ def test_health_is_public(client: FlaskClient) -> None:
     assert SIGNATURE_HEADER not in response.headers
 
 
-def test_prediction(signed_post: Callable[[str], TestResponse]) -> None:
+def test_prediction(signed_post: Callable[..., TestResponse], engines: dict[str, Any]) -> None:
     response = signed_post(PATH)
     assert response.status_code == 200
     assert response.json == {"version": "v5", "balls": [3, 12, 25, 33, 41], "lucky": 7}
     assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["X-Content-Type-Options"] == "nosniff"
+    assert engines["v5"].draw_days == ["Saturday"]
+
+
+def test_prediction_unknown_draw_day(signed_post: Callable[..., TestResponse], engines: dict[str, Any]) -> None:
+    assert signed_post(PATH, b'{"draw_day":null}').status_code == 200
+    assert engines["v5"].draw_days == [None]
+
+
+@pytest.mark.parametrize(
+    ("body", "message"),
+    [
+        (b"", "Invalid request"),
+        (b"not json", "Invalid request"),
+        (b'["Saturday"]', "Invalid request"),
+        (b"{}", "Invalid request"),
+        (b'{"draw_day":"Samedi"}', "Invalid draw day"),
+        (b'{"draw_day":6}', "Invalid draw day"),
+    ],
+)
+def test_invalid_body_is_rejected(
+    signed_post: Callable[..., TestResponse], engines: dict[str, Any], body: bytes, message: str
+) -> None:
+    response = signed_post(PATH, body)
+    assert response.status_code == 400
+    assert response.json == {"error": message}
+    assert engines["v5"].draw_days == []
 
 
 def test_response_is_signed_and_bound_to_request(client: FlaskClient) -> None:
-    headers = signed_headers("POST", PATH)
-    response = client.post(PATH, headers=headers)
+    headers = signed_headers("POST", PATH, BODY)
+    response = client.post(PATH, data=BODY, content_type="application/json", headers=headers)
     message = Message(
         RESPONSE_METHOD, headers[SIGNATURE_HEADER], response.headers[TIMESTAMP_HEADER], response.get_data()
     )
@@ -66,7 +92,7 @@ def test_missing_key_rejects_everything(client: FlaskClient, monkeypatch: pytest
     assert client.post(PATH, headers=signed_headers("POST", PATH)).status_code == 401
 
 
-def test_unknown_version(signed_post: Callable[[str], TestResponse]) -> None:
+def test_unknown_version(signed_post: Callable[..., TestResponse]) -> None:
     response = signed_post("/v9/prediction")
     assert response.status_code == 404
     assert response.json == {"error": "Unknown version"}
@@ -91,7 +117,7 @@ def test_too_large_body(client: FlaskClient) -> None:
 def test_engine_errors(engine_error: Exception, status: int) -> None:
     engines: dict[str, Any] = {"v5": FakeEngine(engine_error)}
     client = create_app(engines, connect=MagicMock).test_client()
-    response = client.post(PATH, headers=signed_headers("POST", PATH))
+    response = client.post(PATH, data=BODY, content_type="application/json", headers=signed_headers("POST", PATH, BODY))
     assert response.status_code == status
     assert "boom" not in response.get_data(as_text=True)
     assert "down" not in response.get_data(as_text=True)

@@ -6,4 +6,5 @@ services:
     autowire: true
   Drupal\jpf_store\Services\CsvHelper: ~
   Drupal\jpf_store\Services\Database: ~
+  Drupal\jpf_store\Services\DrawCalendar: ~
   Drupal\jpf_store\Services\Schema: ~

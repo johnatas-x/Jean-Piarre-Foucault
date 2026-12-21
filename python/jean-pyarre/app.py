@@ -30,12 +30,26 @@ from versions import Engine, load_engines
 
 logger = logging.getLogger(__name__)
 
-# No request body is expected (predictions are computed from the database).
+# Tiny JSON request body: {"draw_day": "Saturday"} (predictions are computed from the database).
 MAX_CONTENT_LENGTH = 1024
+
+# Week days sent by Drupal (Days enum values).
+DRAW_DAYS = frozenset({"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"})
 
 
 def error(status: int, message: str) -> tuple[Response, int]:
     return jsonify(error=message), status
+
+
+def draw_day_from_request() -> str | None:
+    """Return the week day of the next draw (None if unknown), ValueError if invalid."""
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or "draw_day" not in data:
+        raise ValueError("Invalid request")
+    draw_day = data["draw_day"]
+    if draw_day is None or (isinstance(draw_day, str) and draw_day in DRAW_DAYS):
+        return draw_day
+    raise ValueError("Invalid draw day")
 
 
 def create_app(
@@ -96,8 +110,12 @@ def create_app(
         if engine is None:
             return error(404, "Unknown version")
         try:
+            draw_day = draw_day_from_request()
+        except ValueError as exc:
+            return error(400, str(exc))
+        try:
             with closing(connect()) as conn:
-                balls, lucky = engine.predict(conn)
+                balls, lucky = engine.predict(conn, draw_day)
         except mysql.connector.Error:
             logger.exception("Database error (version %s)", version)
             return error(503, "Database unavailable")

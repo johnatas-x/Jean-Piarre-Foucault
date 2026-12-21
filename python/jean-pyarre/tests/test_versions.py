@@ -18,7 +18,7 @@ def load_example() -> ModuleType:
     return module
 
 
-def fake_conn(*results: list[tuple[int, float]]) -> MagicMock:
+def fake_conn(*results: list[tuple[int, float | None, str | None]]) -> MagicMock:
     conn = MagicMock()
     conn.cursor.return_value.fetchall.side_effect = list(results)
     return conn
@@ -36,17 +36,44 @@ def test_engines_expose_predict() -> None:
 
 def test_example_engine_picks_best_balls() -> None:
     module = load_example()
-    balls = [(ball, float(ball)) for ball in range(1, 50)]
-    lucky = [(ball, 10.0 - ball) for ball in range(1, 11)]
-    assert module.predict(fake_conn(balls, lucky)) == ([45, 46, 47, 48, 49], 1)
+    balls = [(ball, float(ball), None) for ball in range(1, 50)]
+    lucky = [(ball, 10.0 - ball, None) for ball in range(1, 11)]
+    assert module.predict(fake_conn(balls, lucky), "Saturday") == ([45, 46, 47, 48, 49], 1)
 
 
 def test_example_engine_ties_and_missing_stats() -> None:
     module = load_example()
-    assert module.predict(fake_conn([], [])) == ([1, 2, 3, 4, 5], 1)
+    assert module.predict(fake_conn([], []), "Saturday") == ([1, 2, 3, 4, 5], 1)
 
 
 def test_example_engine_ignores_null_percentages() -> None:
     module = load_example()
-    balls = [(ball, None if ball > 40 else float(ball)) for ball in range(1, 50)]
-    assert module.predict(fake_conn(balls, [(3, None), (2, 1.0)])) == ([36, 37, 38, 39, 40], 2)
+    balls = [(ball, None if ball > 40 else float(ball), None) for ball in range(1, 50)]
+    assert module.predict(fake_conn(balls, [(3, None, "Saturday"), (2, 1.0, None)]), "Saturday") == (
+        [36, 37, 38, 39, 40],
+        2,
+    )
+
+
+def test_example_engine_prefers_best_day() -> None:
+    module = load_example()
+    best_days = {3: "Saturday", 7: "Monday or Saturday", 12: "Monday", 20: "Saturday or Wednesday"}
+    balls = [(ball, float(ball), best_days.get(ball)) for ball in range(1, 50)]
+    lucky = [(ball, float(ball), "Saturday" if ball == 2 else None) for ball in range(1, 11)]
+    # Saturday balls first (by percentage), then the best percentages.
+    assert module.predict(fake_conn(balls, lucky), "Saturday") == ([3, 7, 20, 48, 49], 2)
+
+
+def test_example_engine_best_day_on_other_day() -> None:
+    module = load_example()
+    best_days = {3: "Saturday", 7: "Monday or Saturday", 12: "Monday"}
+    balls = [(ball, float(ball), best_days.get(ball)) for ball in range(1, 50)]
+    assert module.predict(fake_conn(balls, []), "Monday") == ([7, 12, 47, 48, 49], 1)
+
+
+def test_example_engine_without_draw_day() -> None:
+    module = load_example()
+    balls = [(ball, float(ball), "Saturday" if ball < 6 else None) for ball in range(1, 50)]
+    lucky = [(ball, float(ball), "Saturday" if ball == 1 else None) for ball in range(1, 11)]
+    # Unknown draw day: level 1 behaviour.
+    assert module.predict(fake_conn(balls, lucky), None) == ([45, 46, 47, 48, 49], 10)

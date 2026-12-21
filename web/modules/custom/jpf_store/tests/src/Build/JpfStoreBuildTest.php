@@ -6,6 +6,7 @@ namespace Drupal\Tests\jpf_store\Build;
 
 use Drupal\jpf_store\Services\CsvHelper;
 use Drupal\jpf_store\Services\Database;
+use Drupal\jpf_store\Services\DrawCalendar;
 use Drupal\jpf_store\Services\Schema;
 use Drupal\Tests\jpf_utils\Build\JpfBuildTestBase;
 use PHPUnit\Framework\Attributes\Group;
@@ -37,6 +38,7 @@ final class JpfStoreBuildTest extends JpfBuildTestBase {
     $this->assertCommonServices($services);
     $this->assertArrayHasKey(CsvHelper::class, $services['services']);
     $this->assertArrayHasKey(Database::class, $services['services']);
+    $this->assertArrayHasKey(DrawCalendar::class, $services['services']);
     $this->assertArrayHasKey(Schema::class, $services['services']);
   }
 

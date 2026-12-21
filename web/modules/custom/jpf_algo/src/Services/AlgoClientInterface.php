@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\jpf_algo\Services;
 
 use Drupal\jpf_store\Enum\Versions;
+use Drupal\jpf_utils\Enum\Days;
 
 /**
  * Client of the internal Python API (prediction engines).
@@ -19,6 +20,8 @@ interface AlgoClientInterface {
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
+   * @param \Drupal\jpf_utils\Enum\Days|null $drawDay
+   *   The week day of the next draw (sent to the engine), NULL if unknown.
    *
    * @return array{balls: list<int>, lucky: int}
    *   The predicted classic balls (sorted) and lucky ball.
@@ -26,6 +29,6 @@ interface AlgoClientInterface {
    * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
    *   Missing key, unreachable API, invalid signature or invalid data.
    */
-  public function predict(Versions $version): array;
+  public function predict(Versions $version, ?Days $drawDay): array;
 
 }

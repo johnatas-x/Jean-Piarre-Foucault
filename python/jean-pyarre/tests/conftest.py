@@ -11,13 +11,16 @@ from app import create_app
 from auth import SIGNATURE_HEADER, TIMESTAMP_HEADER, Message, sign
 
 KEY = "k" * 32
+BODY = b'{"draw_day":"Saturday"}'
 
 
 class FakeEngine:
     def __init__(self, result: tuple[list[int], int] | Exception) -> None:
         self.result = result
+        self.draw_days: list[str | None] = []
 
-    def predict(self, conn: Any) -> tuple[list[int], int]:
+    def predict(self, conn: Any, draw_day: str | None) -> tuple[list[int], int]:
+        self.draw_days.append(draw_day)
         if isinstance(self.result, Exception):
             raise self.result
         return self.result
@@ -46,8 +49,8 @@ def signed_headers(method: str, path: str, body: bytes = b"", timestamp: int | N
 
 
 @pytest.fixture
-def signed_post(client: FlaskClient) -> Callable[[str], TestResponse]:
-    def post(path: str) -> TestResponse:
-        return client.post(path, headers=signed_headers("POST", path))
+def signed_post(client: FlaskClient) -> Callable[..., TestResponse]:
+    def post(path: str, body: bytes = BODY) -> TestResponse:
+        return client.post(path, data=body, content_type="application/json", headers=signed_headers("POST", path, body))
 
     return post

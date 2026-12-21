@@ -9,6 +9,7 @@ use Drupal\Core\Site\Settings;
 use Drupal\jpf_algo\Exception\AlgoApiFailure;
 use Drupal\jpf_algo\Services\AlgoClient;
 use Drupal\jpf_store\Enum\Versions;
+use Drupal\jpf_utils\Enum\Days;
 use Drupal\Tests\UnitTestCase;
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
@@ -47,6 +48,16 @@ final class AlgoClientTest extends UnitTestCase {
   private const string SIGNATURE_VECTOR = '781c5eedcd96a8edad54c26ed7dd38f1312e36cdee5675e29c8d119cce89b8e4';
 
   /**
+   * Signature of "POST /v5/prediction" at NOW, next draw on Saturday.
+   */
+  private const string REQUEST_SIGNATURE = '98cd292919b00a220d68bee882197e3ad077f9e52eded93015bb1860812c4a3f';
+
+  /**
+   * Signature of "POST /v5/prediction" at NOW, unknown next draw day.
+   */
+  private const string REQUEST_SIGNATURE_NO_DAY = 'd1cd184c260222ee8b2d5df5d272d5d33e058774ccc678eb60ff44a0b3b8c806';
+
+  /**
    * Requests sent through the mock handler.
    *
    * @var list<array{request: \Psr\Http\Message\RequestInterface, options: array<string, mixed>}>
@@ -69,7 +80,7 @@ final class AlgoClientTest extends UnitTestCase {
    *
    * @param list<\Psr\Http\Message\ResponseInterface|\Throwable> $responses
    *   The queued responses.
-   *
+
    * @return \Drupal\jpf_algo\Services\AlgoClient
    *   The client.
    */
@@ -91,17 +102,24 @@ final class AlgoClientTest extends UnitTestCase {
    *   The response timestamp.
    * @param string|null $signed_body
    *   The signed body, the body when NULL.
+   * @param string $request_signature
+   *   The signature of the request.
    *
    * @return \GuzzleHttp\Psr7\Response
    *   The response.
    */
-  private function signedResponse(string $body, int $timestamp = self::NOW, ?string $signed_body = NULL): Response {
+  private function signedResponse(
+    string $body,
+    int $timestamp = self::NOW,
+    ?string $signed_body = NULL,
+    string $request_signature = self::REQUEST_SIGNATURE,
+  ): Response {
     return new Response(200, [
       AlgoClient::TIMESTAMP_HEADER => (string) $timestamp,
       AlgoClient::SIGNATURE_HEADER => AlgoClient::sign(
         self::KEY,
         AlgoClient::RESPONSE_METHOD,
-        self::SIGNATURE_VECTOR,
+        $request_signature,
         (string) $timestamp,
         $signed_body ?? $body,
       ),
@@ -120,7 +138,7 @@ final class AlgoClientTest extends UnitTestCase {
     $this->expectException(AlgoApiFailure::class);
     $this->expectExceptionMessage($message);
 
-    (void) $client->predict(Versions::Fifth);
+    (void) $client->predict(Versions::Fifth, Days::Saturday);
   }
 
   #[Test]
@@ -130,11 +148,11 @@ final class AlgoClientTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('predict() sends a signed POST and returns the sorted prediction')]
+  #[TestDox('predict() sends a signed POST with the next draw day and returns the sorted prediction')]
   public function predictSendsSignedRequest(): void {
     $client = $this->buildClient([$this->signedResponse('{"version":"v5","balls":[41,3,33,12,25],"lucky":7}')]);
 
-    $this->assertSame(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7], $client->predict(Versions::Fifth));
+    $this->assertSame(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7], $client->predict(Versions::Fifth, Days::Saturday));
 
     $this->assertCount(1, $this->history);
     $request = $this->history[0]['request'];
@@ -142,9 +160,26 @@ final class AlgoClientTest extends UnitTestCase {
     $this->assertSame('POST', $request->getMethod());
     $this->assertSame('http://python:5000/v5/prediction', (string) $request->getUri());
     $this->assertSame((string) self::NOW, $request->getHeaderLine(AlgoClient::TIMESTAMP_HEADER));
-    $this->assertSame(self::SIGNATURE_VECTOR, $request->getHeaderLine(AlgoClient::SIGNATURE_HEADER));
+    $this->assertSame(self::REQUEST_SIGNATURE, $request->getHeaderLine(AlgoClient::SIGNATURE_HEADER));
+    $this->assertSame('application/json', $request->getHeaderLine('Content-Type'));
+    $this->assertSame('{"draw_day":"Saturday"}', (string) $request->getBody());
     $this->assertFalse($this->history[0]['options']['allow_redirects']);
     $this->assertSame(2, $this->history[0]['options']['connect_timeout']);
+  }
+
+  #[Test]
+  #[TestDox('predict() sends a NULL draw day when the next draw is unknown')]
+  public function predictSendsNullDrawDay(): void {
+    $body = '{"version":"v5","balls":[3,12,25,33,41],"lucky":7}';
+    $response = $this->signedResponse($body, request_signature: self::REQUEST_SIGNATURE_NO_DAY);
+    $client = $this->buildClient([$response]);
+
+    $this->assertSame(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7], $client->predict(Versions::Fifth, NULL));
+
+    $request = $this->history[0]['request'];
+    $this->assertInstanceOf(RequestInterface::class, $request);
+    $this->assertSame('{"draw_day":null}', (string) $request->getBody());
+    $this->assertSame(self::REQUEST_SIGNATURE_NO_DAY, $request->getHeaderLine(AlgoClient::SIGNATURE_HEADER));
   }
 
   /**

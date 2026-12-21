@@ -1,10 +1,11 @@
-"""Version v5 engine (level 1): balls with the highest draw percentage.
+"""Version v5 engine (level 2): balls with the highest draw percentage, best day of the week first.
 
-Contract (see versions/__init__.py): predict(conn) returns the classic balls
+Contract (see versions/__init__.py): predict(conn, draw_day) returns the classic balls
 and the lucky ball. Read-only: Drupal saves the prediction.
 """
 
 from contextlib import closing
+from dataclasses import dataclass
 
 from database import Connection
 
@@ -12,24 +13,47 @@ CLASSIC_BALLS = range(1, 50)
 LUCKY_BALLS = range(1, 11)
 DRAWN_BALLS = 5
 
+# Separator of tied best days (Drupal FillStatsInterface::DAYS_SEPARATOR).
+DAYS_SEPARATOR = " or "
 
-def get_stats(conn: Connection, query: str) -> dict[int, float]:
+
+@dataclass(frozen=True)
+class BallStats:
+    percentage: float = 0.0
+    # Days on which the ball is released the most (empty: all draw days tied).
+    best_days: frozenset[str] = frozenset()
+
+
+def get_stats(conn: Connection, query: str) -> dict[int, BallStats]:
     with closing(conn.cursor()) as cursor:
         cursor.execute(query)
-        # Nullable column: balls without percentage are ignored (score 0).
+        # Nullable columns: balls without percentage are ignored (score 0), no best day = neutral.
         return {
-            int(ball): float(percentage)  # type: ignore[arg-type]
-            for ball, percentage in cursor.fetchall()
+            int(ball): BallStats(  # type: ignore[arg-type]
+                float(percentage),  # type: ignore[arg-type]
+                frozenset(str(best_day).split(DAYS_SEPARATOR)) if best_day is not None else frozenset(),
+            )
+            for ball, percentage, best_day in cursor.fetchall()
             if percentage is not None
         }
 
 
-def predict(conn: Connection) -> tuple[list[int], int]:
-    balls_stats = get_stats(conn, "SELECT ball, percentage FROM lotto_balls_stats")
-    lucky_stats = get_stats(conn, "SELECT ball, percentage FROM lotto_lucky_stats")
+def ranking(balls: range, stats: dict[int, BallStats], draw_day: str | None) -> list[int]:
+    """Balls whose best day is the draw day first, then by percentage (ties: smallest ball)."""
 
-    # Stable sorts: ties are broken by the smallest ball number.
-    ordered_balls = sorted(CLASSIC_BALLS, key=lambda ball: balls_stats.get(ball, 0.0), reverse=True)
-    lucky_ball = max(LUCKY_BALLS, key=lambda ball: lucky_stats.get(ball, 0.0))
+    def score(ball: int) -> tuple[bool, float]:
+        ball_stats = stats.get(ball, BallStats())
+        return draw_day in ball_stats.best_days, ball_stats.percentage
+
+    # Stable sort.
+    return sorted(balls, key=score, reverse=True)
+
+
+def predict(conn: Connection, draw_day: str | None) -> tuple[list[int], int]:
+    balls_stats = get_stats(conn, "SELECT ball, percentage, best_day FROM lotto_balls_stats")
+    lucky_stats = get_stats(conn, "SELECT ball, percentage, best_day FROM lotto_lucky_stats")
+
+    ordered_balls = ranking(CLASSIC_BALLS, balls_stats, draw_day)
+    lucky_ball = ranking(LUCKY_BALLS, lucky_stats, draw_day)[0]
 
     return sorted(ordered_balls[:DRAWN_BALLS]), lucky_ball

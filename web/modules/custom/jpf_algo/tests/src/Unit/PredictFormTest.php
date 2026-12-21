@@ -16,6 +16,8 @@ use Drupal\jpf_algo\Services\AlgoClientInterface;
 use Drupal\jpf_algo\Services\PredictionSaverInterface;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\DatabaseInterface;
+use Drupal\jpf_store\Services\DrawCalendarInterface;
+use Drupal\jpf_utils\Enum\Days;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -50,7 +52,10 @@ final class PredictFormTest extends UnitTestCase {
     $logger_factory = $this->createMock(LoggerChannelFactoryInterface::class);
     $logger_factory->method('get')->with('jpf_algo')->willReturn($this->logger);
 
-    $this->form = new PredictForm($this->algoClient, $this->predictionSaver, $this->jpfDatabase);
+    $draw_calendar = $this->createMock(DrawCalendarInterface::class);
+    $draw_calendar->method('nextDrawDay')->willReturn(Days::Saturday);
+
+    $this->form = new PredictForm($this->algoClient, $this->predictionSaver, $this->jpfDatabase, $draw_calendar);
     $this->form->setStringTranslation($this->getStringTranslationStub());
     $this->form->setMessenger($this->messenger);
     $this->form->setLoggerFactory($logger_factory);
@@ -85,12 +90,12 @@ final class PredictFormTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('submitForm() saves the engine prediction for the upcoming draw')]
+  #[TestDox('submitForm() saves the engine prediction for the upcoming draw (next draw day sent)')]
   public function submitSavesPrediction(): void {
     $this->jpfDatabase->method('getLastRecordId')->willReturn(7707);
     $this->algoClient->expects($this->once())
       ->method('predict')
-      ->with(Versions::Fifth)
+      ->with(Versions::Fifth, Days::Saturday)
       ->willReturn(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7]);
     $this->predictionSaver->expects($this->once())
       ->method('save')

@@ -34,20 +34,4 @@ interface HomepageHelperInterface {
    */
   public function nextPrediction(): array;
 
-  /**
-   * Get the date of the last draw.
-   *
-   * @return int|null
-   *   The timestamp (midnight, site timezone), NULL if no draw.
-   */
-  public function lastDrawTimestamp(): ?int;
-
-  /**
-   * Get the date of the next draw (after the last recorded one).
-   *
-   * @return int|null
-   *   The timestamp (midnight, site timezone), NULL if unknown.
-   */
-  public function nextDrawTimestamp(): ?int;
-
 }

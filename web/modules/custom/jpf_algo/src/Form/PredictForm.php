@@ -16,12 +16,16 @@ use Drupal\jpf_algo\Services\PredictionSaverInterface;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\Database;
 use Drupal\jpf_store\Services\DatabaseInterface;
+use Drupal\jpf_store\Services\DrawCalendar;
+use Drupal\jpf_store\Services\DrawCalendarInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Asks the Python engine for the next draw prediction, then saves it.
  *
  * Form API: CSRF token, POST only.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 final class PredictForm extends FormBase {
 
@@ -34,6 +38,8 @@ final class PredictForm extends FormBase {
    *   The prediction saver.
    * @param \Drupal\jpf_store\Services\DatabaseInterface $jpfDatabase
    *   JPF database service.
+   * @param \Drupal\jpf_store\Services\DrawCalendarInterface $drawCalendar
+   *   The draw calendar service.
    */
   public function __construct(
     #[Autowire(service: AlgoClient::class)]
@@ -42,6 +48,8 @@ final class PredictForm extends FormBase {
     protected readonly PredictionSaverInterface $predictionSaver,
     #[Autowire(service: Database::class)]
     protected readonly DatabaseInterface $jpfDatabase,
+    #[Autowire(service: DrawCalendar::class)]
+    protected readonly DrawCalendarInterface $drawCalendar,
   ) {}
 
   /**
@@ -96,7 +104,7 @@ final class PredictForm extends FormBase {
 
       // The prediction is linked to the upcoming draw ID (as mockpred).
       $draw_id = $last_draw_id + 1;
-      $prediction = $this->algoClient->predict($version);
+      $prediction = $this->algoClient->predict($version, $this->drawCalendar->nextDrawDay());
       $this->predictionSaver->save($version, $draw_id, $prediction['balls'], $prediction['lucky']);
     }
     catch (AlgoApiFailure|DatabaseException $exception) {

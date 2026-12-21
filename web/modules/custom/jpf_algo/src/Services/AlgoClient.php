@@ -9,6 +9,7 @@ use Drupal\Core\Site\Settings;
 use Drupal\jpf_algo\Exception\AlgoApiFailure;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
+use Drupal\jpf_utils\Enum\Days;
 use GuzzleHttp\ClientInterface;
 use GuzzleHttp\Exception\GuzzleException;
 use GuzzleHttp\RequestOptions;
@@ -90,13 +91,14 @@ final readonly class AlgoClient implements AlgoClientInterface {
   /**
    * {@inheritdoc}
    */
-  public function predict(Versions $version): array {
+  public function predict(Versions $version, ?Days $drawDay): array {
     $key = $this->key();
     $path = '/' . $version->value . '/prediction';
     $timestamp = (string) $this->time->getCurrentTime();
-    $signature = self::sign($key, 'POST', $path, $timestamp, '');
+    $request_body = $this->requestBody($drawDay);
+    $signature = self::sign($key, 'POST', $path, $timestamp, $request_body);
 
-    $response = $this->send($path, $timestamp, $signature);
+    $response = $this->send($path, $timestamp, $signature, $request_body);
     $body = (string) $response->getBody();
     $this->verifyResponse($key, $signature, $response, $body);
 
@@ -146,6 +148,27 @@ final readonly class AlgoClient implements AlgoClientInterface {
   }
 
   /**
+   * Build the request body: the week day of the next draw (NULL if unknown).
+   *
+   * @param \Drupal\jpf_utils\Enum\Days|null $drawDay
+   *   The week day of the next draw.
+   *
+   * @return string
+   *   The JSON body.
+   *
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
+   *   JSON encoding failure.
+   */
+  private function requestBody(?Days $drawDay): string {
+    try {
+      return json_encode(['draw_day' => $drawDay?->value], JSON_THROW_ON_ERROR);
+    }
+    catch (\JsonException $exception) {
+      throw new AlgoApiFailure('Invalid Python API request.', previous: $exception);
+    }
+  }
+
+  /**
    * Send the signed request.
    *
    * @param string $path
@@ -154,6 +177,8 @@ final readonly class AlgoClient implements AlgoClientInterface {
    *   The request timestamp.
    * @param string $signature
    *   The request signature.
+   * @param string $body
+   *   The JSON request body.
    *
    * @return \Psr\Http\Message\ResponseInterface
    *   The successful response.
@@ -161,7 +186,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
    *   Unreachable API or HTTP error.
    */
-  private function send(string $path, string $timestamp, string $signature): ResponseInterface {
+  private function send(string $path, string $timestamp, string $signature, string $body): ResponseInterface {
     $base_url = Settings::get(self::URL_SETTING, self::DEFAULT_URL);
     $base_url = is_string($base_url)
       ? $base_url
@@ -172,9 +197,11 @@ final readonly class AlgoClient implements AlgoClientInterface {
       $response = $this->httpClient->request('POST', $url, [
         RequestOptions::HEADERS => [
           'Accept' => 'application/json',
+          'Content-Type' => 'application/json',
           self::TIMESTAMP_HEADER => $timestamp,
           self::SIGNATURE_HEADER => $signature,
         ],
+        RequestOptions::BODY => $body,
         RequestOptions::CONNECT_TIMEOUT => self::CONNECT_TIMEOUT,
         RequestOptions::TIMEOUT => self::TIMEOUT,
         RequestOptions::ALLOW_REDIRECTS => FALSE,

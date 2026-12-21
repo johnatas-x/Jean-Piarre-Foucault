@@ -25,13 +25,14 @@
 All algorithm levels listed below are **already implemented privately**.  
 They are **made public and integrated into the example progressively with each new release**.
 
-### Level 1 *(current release)*
+### Level 1
 Returns the balls with the highest draw percentage.
 
-### Level 2 *(next release)*
-Takes into account the best day of the week for draws.
+### Level 2 *(current release)*
+Takes into account the best day of the week for draws: balls whose best day is the next draw day come first,
+then by draw percentage.
 
-### Level 3
+### Level 3 *(next release)*
 Considers draw frequency.
 
 ### Level 4
@@ -62,11 +63,12 @@ Drupal (`jpf_algo`) renders the pages (`/algo`, `/algo/vN`), checks the access, 
 | Endpoint                 | Auth   | Response                                          |
 |--------------------------|--------|---------------------------------------------------|
 | `GET /health`            | none   | `{"status": "ok"}`                                |
-| `POST /<version>/prediction` | HMAC | `{"version": "v5", "balls": [...], "lucky": n}` |
+| `POST /<version>/prediction` `{"draw_day": "Saturday"}` | HMAC | `{"version": "v5", "balls": [...], "lucky": n}` |
 
 ### Engine contract
 
-`versions/vN.py` exposes `predict(conn) -> tuple[list[int], int]` (classic balls, lucky ball).
+`versions/vN.py` exposes `predict(conn, draw_day) -> tuple[list[int], int]` (classic balls, lucky ball).
+`draw_day` = English week day of the next draw (sent by Drupal, `jpf_store` `DrawCalendar`), `None` if unknown.
 The connection is **read-only** (DB user with `SELECT` on `lotto_*` tables + read-only session):
 Drupal validates and saves the prediction.
 
