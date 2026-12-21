@@ -158,6 +158,24 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
   }
 
   #[Test]
+  #[TestDox('Jackpot card has the jackpot variant class')]
+  public function jackpotCard(): void {
+    $card = $this->renderComponent('card', ['title' => 'Jackpot', 'variant' => 'jackpot'])->filter('article.card');
+
+    $this->assertSame('card card--jackpot', $card->attr('class'));
+  }
+
+  #[Test]
+  #[TestDox('Confetti renders the given count of decorative pieces')]
+  public function confetti(): void {
+    $confetti = $this->renderComponent('confetti', ['count' => 5])->filter('div.confetti');
+
+    $this->assertSame('true', $confetti->attr('aria-hidden'));
+    $this->assertCount(5, $confetti->filter('i.confetti__piece'));
+    $this->assertSame('--x: 37%; --delay: 1.3s; --duration: 3.9s; --spin: -353deg', $confetti->filter('i')->first()->attr('style'));
+  }
+
+  #[Test]
   #[TestDox('Link card renders the link, description and current state')]
   public function linkCard(): void {
     $link = $this->renderComponent('link-card', [
@@ -371,6 +389,29 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
     $this->assertSame('2 good numbers + lucky ball', trim($prediction->filter('.card__meta .tag')->text()));
     $this->assertCount(3, $prediction->filter('.ball--matched'));
     $this->assertCount(3, $prediction->filter('.ball--missed'));
+    $this->assertCount(0, $crawler->filter('.homepage--jackpot, .confetti, .card--jackpot'));
+  }
+
+  #[Test]
+  #[TestDox('Homepage override renders the jackpot as the first card (hero) with confetti')]
+  public function homepageJackpot(): void {
+    $crawler = $this->renderHomepage([
+      '#next_predict' => ['balls' => [1, 2, 3, 4, 5], 'lucky' => 6],
+      '#last_draw' => ['balls' => [7, 8, 9, 10, 11], 'lucky' => 2],
+      '#last_predict' => ['balls' => [11, 10, 9, 8, 7], 'lucky' => 2],
+    ]);
+
+    $this->assertCount(1, $crawler->filter('.homepage.homepage--jackpot'));
+    $this->assertCount(40, $crawler->filter('.homepage .confetti i'));
+    $cards = $crawler->filter('.homepage article.card');
+    $this->assertCount(3, $cards);
+    $jackpot = $cards->first();
+    $this->assertStringContainsString('card--jackpot', (string) $jackpot->attr('class'));
+    $this->assertSame('Jackpot', trim($jackpot->filter('.card__title')->text()));
+    $this->assertSame('Congratulations, you are a millionaire!', trim($jackpot->filter('.card__meta')->text()));
+    $this->assertCount(0, $jackpot->filter('.tag'));
+    $this->assertCount(6, $jackpot->filter('.ball--matched'));
+    $this->assertSame('Last draw', trim($cards->last()->filter('.card__title')->text()));
   }
 
   /**
@@ -389,7 +430,6 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
       '3/1 small gain' => [3, TRUE, 'green'],
       '4/0 good gain' => [4, FALSE, 'gold'],
       '5/0 good gain' => [5, FALSE, 'gold'],
-      '5/1 jackpot (gold for now)' => [5, TRUE, 'gold'],
     ];
   }
 

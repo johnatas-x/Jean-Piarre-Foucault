@@ -21,8 +21,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-21 11:45+0100\n"
-"PO-Revision-Date: 2026-12-21 11:45+0100\n"
+"POT-Creation-Date: 2026-12-21 13:55+0100\n"
+"PO-Revision-Date: 2026-12-21 13:55+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -118,31 +118,39 @@ msgstr "Langue"
 msgid "Main navigation"
 msgstr "Navigation principale"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:36
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:37
 msgid "@match_count good number"
 msgid_plural "@match_count good numbers"
 msgstr[0] "@match_count bon numéro"
 msgstr[1] "@match_count bons numéros"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:37
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:38
 msgid "lucky ball"
 msgstr "boule chance"
 
 #: themes/custom/jpf_theme/templates/content/homepage.html.twig:43
+msgid "Jackpot"
+msgstr "Jackpot"
+
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:43
+msgid "Last prediction"
+msgstr "Dernière prédiction"
+
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:45
+msgid "Congratulations, you are a millionaire!"
+msgstr "Bravo, vous êtes millionnaire !"
+
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:61
 msgid "Next prediction"
 msgstr "Prochaine prédiction"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:45
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:63
 msgid "Next draw"
 msgstr "Prochain tirage"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:52
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:70
 msgid "Last draw"
 msgstr "Dernier tirage"
-
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:65
-msgid "Last prediction"
-msgstr "Dernière prédiction"
 
 #: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:15 themes/custom/jpf_theme/templates/content/jpf-algo-versions.html.twig:16
 msgid "Closed version"

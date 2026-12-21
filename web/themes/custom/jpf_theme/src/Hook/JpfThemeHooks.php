@@ -73,13 +73,7 @@ final readonly class JpfThemeHooks {
    */
   #[Hook('preprocess_page')]
   public function preprocessPage(array &$variables): void {
-    $exception = $this->requestStack->getCurrentRequest()?->attributes->get('exception');
-
-    if (
-      !$exception instanceof HttpExceptionInterface
-      || $exception->getStatusCode() !== Response::HTTP_FORBIDDEN
-      || $this->currentUser->isAuthenticated()
-    ) {
+    if (!$this->isErrorPage(Response::HTTP_FORBIDDEN) || $this->currentUser->isAuthenticated()) {
       return;
     }
 

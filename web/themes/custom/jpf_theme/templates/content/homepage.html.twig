@@ -9,7 +9,8 @@
  * - next_draw_date: timestamp of the next draw, NULL if unknown.
  *
  * The last prediction is the one made for the last draw: its missed numbers
- * are greyed out.
+ * are greyed out. Jackpot (5 good numbers + lucky ball): the last prediction
+ * becomes the first card (hero) and confetti rain over the page.
  */
 #}
 {{ attach_library('jpf_theme/homepage') }}
@@ -17,11 +18,11 @@
 {% set matches = last_predict.balls|filter(ball => ball is not null and ball in draw_balls) %}
 {% set match_count = matches|length %}
 {% set lucky_matched = last_predict.lucky is not null and last_predict.lucky == last_draw.lucky %}
+{% set jackpot = match_count == 5 and lucky_matched %}
 {#
   Tag color by result of the last prediction (good numbers / lucky ball):
   red = no gain, blue = ticket refunded (lucky ball), green = small gain
-  (2-3 numbers), gold = good gain (4-5 numbers).
-  @todo Unique rendering for 5 + lucky ball (the jackpot, project goal).
+  (2-3 numbers), gold = good gain (4-5 numbers). No tag for the jackpot.
 #}
 {% if match_count >= 4 %}
   {% set match_variant = 'gold' %}
@@ -37,7 +38,24 @@
   {%- if lucky_matched %} + {{ 'lucky ball'|t }}{% endif -%}
 {% endset %}
 
-<div class="homepage">
+{% if last_predict.balls is not empty %}
+  {% set last_predict_card = include('jpf_theme:card', {
+    title: jackpot ? 'Jackpot'|t : 'Last prediction'|t,
+    variant: jackpot ? 'jackpot' : 'default',
+    meta: jackpot ? 'Congratulations, you are a millionaire!'|t : (last_draw.balls is not empty ? include('jpf_theme:tag', {label: match_label|trim ~ '', variant: match_variant}, with_context: false) : ''),
+    content: include('jpf_theme:ball-list', {
+      balls: last_predict.balls,
+      lucky: last_predict.lucky,
+    }|merge(last_draw.balls is not empty ? {matches: []|merge(matches), lucky_matched: lucky_matched} : {}), with_context: false),
+  }, with_context: false) %}
+{% endif %}
+
+<div class="homepage{{ jackpot ? ' homepage--jackpot' }}">
+  {% if jackpot %}
+    {{ include('jpf_theme:confetti', {}, with_context: false) }}
+    {{ last_predict_card }}
+  {% endif %}
+
   {% if next_predict.balls is not empty %}
     {{ include('jpf_theme:card', {
       title: 'Next prediction'|t,
@@ -60,14 +78,7 @@
     }, with_context: false) }}
   {% endif %}
 
-  {% if last_predict.balls is not empty %}
-    {{ include('jpf_theme:card', {
-      title: 'Last prediction'|t,
-      meta: last_draw.balls is not empty ? include('jpf_theme:tag', {label: match_label|trim ~ '', variant: match_variant}, with_context: false) : '',
-      content: include('jpf_theme:ball-list', {
-        balls: last_predict.balls,
-        lucky: last_predict.lucky,
-      }|merge(last_draw.balls is not empty ? {matches: []|merge(matches), lucky_matched: lucky_matched} : {}), with_context: false),
-    }, with_context: false) }}
+  {% if last_predict_card is defined and not jackpot %}
+    {{ last_predict_card }}
   {% endif %}
 </div>

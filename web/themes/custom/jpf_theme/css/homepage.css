@@ -14,7 +14,8 @@
     @media (width >= 48rem) {
       grid-template-columns: repeat(2, 1fr);
 
-      .card--featured {
+      .card--featured,
+      .card--jackpot {
         grid-column: 1 / -1;
       }
     }
@@ -22,9 +23,20 @@
     @media (width >= 64rem) {
       .card--featured {
         --jpf-ball-max: 5.5rem;
-
-        padding: var(--jpf-space-8);
+        --jpf-card-padding: var(--jpf-space-8);
       }
+    }
+  }
+
+  /* Jackpot: the hero takes the full width, the other cards share a row. */
+  .homepage--jackpot .card--featured {
+    @media (width >= 48rem) {
+      grid-column: auto;
+    }
+
+    @media (width >= 64rem) {
+      --jpf-ball-max: 4.75rem;
+      --jpf-card-padding: var(--jpf-space-6);
     }
   }
 }

@@ -1,5 +1,5 @@
 {% set heading = 'h' ~ heading_level|default(2) %}
-<article{{ attributes.addClass('card', featured ? 'card--featured') }}>
+<article{{ attributes.addClass('card', featured ? 'card--featured', variant and variant != 'default' ? 'card--' ~ variant) }}>
   <header class="card__header">
     <{{ heading }} class="card__title">
       {%- if featured -%}

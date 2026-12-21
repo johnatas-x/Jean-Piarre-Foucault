@@ -7,8 +7,9 @@
 @layer tokens, base, layout, components, overrides;
 
 @layer components {
+  /* Padding overridable by layouts (custom property: crosses the layers). */
   .card {
-    padding: var(--jpf-space-6);
+    padding: var(--jpf-card-padding, var(--jpf-space-6));
     background: var(--jpf-color-surface);
     border: 1px solid var(--jpf-color-line);
     border-radius: var(--jpf-radius-lg);
@@ -48,6 +49,100 @@
     font-size: var(--jpf-text-sm);
     font-variant-numeric: tabular-nums;
     color: var(--jpf-color-text-muted);
+  }
+
+  /* Jackpot: hero with a giant gold title and slowly rotating rays. */
+  .card--jackpot {
+    --jpf-ball-max: 5.5rem;
+
+    position: relative;
+    padding: var(--jpf-space-12) var(--jpf-space-8);
+    overflow: hidden;
+    text-align: center;
+    background: radial-gradient(circle at 50% 60%, color-mix(in srgb, var(--jpf-color-gold) 18%, transparent), transparent 60%), var(--jpf-color-surface);
+    border: 2px solid color-mix(in srgb, var(--jpf-color-gold) 70%, transparent);
+
+    /*
+     * Centered square wider than the card diagonal (card wider than tall):
+     * with a circular mask, the rotation never changes the covered area.
+     */
+    &::before {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 160%;
+      aspect-ratio: 1;
+      pointer-events: none;
+      content: "";
+      background: repeating-conic-gradient(color-mix(in srgb, var(--jpf-color-gold) 10%, transparent) 0 6deg, transparent 6deg 18deg);
+      mask: radial-gradient(circle, #000 15%, transparent 55%);
+      translate: -50% -50%;
+      animation: jpf-jackpot-rays 30s linear infinite;
+    }
+
+    .card__header,
+    .card__content {
+      position: relative;
+    }
+
+    .card__header {
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .card__title {
+      font: 900 clamp(2.4rem, 1.4rem + 5vw, 4.5rem) / 1 var(--jpf-font-display);
+      color: var(--jpf-color-gold);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      animation:
+        jpf-jackpot-pop 0.9s var(--jpf-ease) 0.2s both,
+        jpf-jackpot-glow 2.4s ease-in-out 1.1s infinite;
+    }
+
+    @supports (background-clip: text) {
+      .card__title {
+        color: transparent;
+        background: linear-gradient(180deg, #fff3c4, var(--jpf-color-gold) 55%, #b77d00);
+        background-clip: text;
+      }
+    }
+
+    .card__meta {
+      font-size: var(--jpf-text-base);
+    }
+
+    .ball-list {
+      justify-content: center;
+    }
+  }
+
+  @keyframes jpf-jackpot-rays {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes jpf-jackpot-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.4);
+    }
+
+    70% {
+      transform: scale(1.08);
+    }
+  }
+
+  @keyframes jpf-jackpot-glow {
+    0%,
+    100% {
+      filter: drop-shadow(0 4px 12px color-mix(in srgb, var(--jpf-color-gold) 35%, transparent));
+    }
+
+    50% {
+      filter: drop-shadow(0 4px 28px color-mix(in srgb, var(--jpf-color-gold) 75%, transparent));
+    }
   }
 
   @keyframes jpf-card-rise {

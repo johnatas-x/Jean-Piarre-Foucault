@@ -1,0 +1,58 @@
+/**
+ * @file
+ * Confetti atom (falls over the whole viewport, in a loop).
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .confetti {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    overflow: hidden;
+    pointer-events: none;
+
+    @media (prefers-reduced-motion: reduce) {
+      display: none;
+    }
+  }
+
+  .confetti__piece {
+    position: absolute;
+    top: -2rem;
+    left: var(--x);
+    width: 0.5rem;
+    height: 0.9rem;
+    background: var(--jpf-color-gold);
+    border-radius: 2px;
+    animation: jpf-confetti-fall var(--duration) linear var(--delay) infinite both;
+
+    &:nth-child(5n + 2) {
+      background: var(--jpf-color-brand-light);
+    }
+
+    &:nth-child(5n + 3) {
+      background: var(--jpf-color-lucky);
+    }
+
+    &:nth-child(5n + 4) {
+      width: 0.55rem;
+      height: 0.55rem;
+      background: var(--jpf-color-accent-light);
+      border-radius: 50%;
+    }
+
+    &:nth-child(5n) {
+      background: var(--jpf-color-positive);
+    }
+  }
+
+  @keyframes jpf-confetti-fall {
+    to {
+      opacity: 0.2;
+      transform: translateY(calc(100vh + 2rem)) rotate(var(--spin));
+    }
+  }
+}

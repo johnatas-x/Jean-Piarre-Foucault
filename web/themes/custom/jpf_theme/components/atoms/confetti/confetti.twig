@@ -1,0 +1,9 @@
+{#
+  Pseudo-random but deterministic positions, delays, durations and spins
+  (render cache friendly).
+#}
+<div{{ attributes.addClass('confetti').setAttribute('aria-hidden', 'true') }}>
+  {% for i in 1..count|default(40) %}
+    <i class="confetti__piece" style="--x: {{ i * 37 % 100 }}%; --delay: {{ i * 53 % 40 / 10 }}s; --duration: {{ 3 + i * 29 % 20 / 10 }}s; --spin: {{ i * 97 % 900 - 450 }}deg"></i>
+  {% endfor %}
+</div>

@@ -1,0 +1,16 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Confetti
+description: Decorative confetti rain over the whole viewport (hidden with reduced motion).
+status: stable
+group: Atoms
+props:
+  type: object
+  additionalProperties: false
+  properties:
+    count:
+      type: integer
+      title: Count
+      minimum: 1
+      maximum: 100
+      default: 40

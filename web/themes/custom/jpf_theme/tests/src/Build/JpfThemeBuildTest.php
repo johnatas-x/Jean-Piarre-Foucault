@@ -109,7 +109,7 @@ final class JpfThemeBuildTest extends JpfBuildTestBase {
   #[TestDox('Components have a strict schema, a template and a stylesheet')]
   public function componentsDefinition(): void {
     $definitions = glob($this->getExtensionFile('components/*/*/*.component.yml')) ?: [];
-    $this->assertCount(13, $definitions);
+    $this->assertCount(14, $definitions);
 
     foreach ($definitions as $definition) {
       $relative = substr($definition, strlen($this->getExtensionFile('')));

@@ -29,3 +29,9 @@ slots:
     description: Secondary information next to the title (date, tag…).
   content:
     title: Content
+variants:
+  default:
+    title: Default
+  jackpot:
+    title: Jackpot
+    description: Hero rendering of a winning prediction (giant gold title, rotating rays).
