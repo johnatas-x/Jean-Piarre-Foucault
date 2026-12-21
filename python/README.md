@@ -28,14 +28,15 @@ They are **made public and integrated into the example progressively with each n
 ### Level 1
 Returns the balls with the highest draw percentage.
 
-### Level 2 *(current release)*
+### Level 2
 Takes into account the best day of the week for draws: balls whose best day is the next draw day come first,
 then by draw percentage.
 
-### Level 3 *(next release)*
-Considers draw frequency.
+### Level 3 *(current release)*
+Considers recent draw frequency: after the best day of the week, the balls drawn the most over the last
+100 draws come first, then by draw percentage.
 
-### Level 4
+### Level 4 *(next release)*
 Considers the date of the last draw.
 
 ### Level 5

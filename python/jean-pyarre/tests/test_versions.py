@@ -18,9 +18,14 @@ def load_example() -> ModuleType:
     return module
 
 
-def fake_conn(*results: list[tuple[int, float | None, str | None]]) -> MagicMock:
+Stats = list[tuple[int, float | None, str | None]]
+Draws = list[tuple[int | None, ...]]
+
+
+def fake_conn(balls: Stats, lucky: Stats, draws: Draws | None = None) -> MagicMock:
+    """Fetched in order: classic balls stats, lucky balls stats, recent draws (ball_1…ball_5, ball_0)."""
     conn = MagicMock()
-    conn.cursor.return_value.fetchall.side_effect = list(results)
+    conn.cursor.return_value.fetchall.side_effect = [balls, lucky, draws or []]
     return conn
 
 
@@ -77,3 +82,31 @@ def test_example_engine_without_draw_day() -> None:
     lucky = [(ball, float(ball), "Saturday" if ball == 1 else None) for ball in range(1, 11)]
     # Unknown draw day: level 1 behaviour.
     assert module.predict(fake_conn(balls, lucky), None) == ([45, 46, 47, 48, 49], 10)
+
+
+def test_example_engine_prefers_recent_frequency() -> None:
+    module = load_example()
+    balls = [(ball, float(ball), None) for ball in range(1, 50)]
+    lucky = [(ball, float(ball), None) for ball in range(1, 11)]
+    draws: Draws = [(1, 2, 3, 4, 5, 3), (1, 2, 3, 6, 7, 3), (1, 2, 8, 9, None, None)]
+    # Most drawn recently first (1, 2: 3 times; 3: twice), then the best percentages among the balls drawn once.
+    assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([1, 2, 3, 8, 9], 3)
+
+
+def test_example_engine_best_day_before_recent_frequency() -> None:
+    module = load_example()
+    balls = [(ball, float(ball), "Saturday" if ball in {40, 41} else None) for ball in range(1, 50)]
+    lucky = [(ball, float(ball), "Saturday" if ball == 9 else None) for ball in range(1, 11)]
+    draws: Draws = [(1, 2, 3, 4, 5, 1)] * 2
+    # Draw day balls first, then the recent ones (tied: by percentage).
+    assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([3, 4, 5, 40, 41], 9)
+
+
+def test_example_engine_queries_recent_draws_of_the_version() -> None:
+    module = load_example()
+    conn = fake_conn([], [])
+    module.predict(conn, None)
+    query, params = conn.cursor.return_value.execute.call_args.args
+    assert "FROM lotto_draws WHERE version = %s" in query
+    assert "LIMIT %s" in query
+    assert params == ("v5", module.RECENT_DRAWS)

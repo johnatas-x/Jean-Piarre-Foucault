@@ -38,6 +38,12 @@ final class FillStatsTest extends UnitTestCase {
    */
   private const int TOTAL_COUNT = 200;
 
+  /**
+   * First/last outings of the tested ball: 343 days, i.e. 7 days between
+   * two of its 50 outings.
+   */
+  private const array RANGE = ['first' => '20230101', 'last' => '20231210'];
+
   private Connection&MockObject $databaseConnection;
   private DatabaseInterface&MockObject $jpfDatabase;
   private FillStats $service;
@@ -90,49 +96,36 @@ final class FillStatsTest extends UnitTestCase {
   /**
    * Stubs the successive selectLotto() queries run by fillBallStats().
    *
-   * Order: count, last, best day counts, draw days count, frequency dates,
-   * best friend rows, worst friend rows.
+   * Order: count, last, best day counts, draw days count, frequency range
+   * (only from two outings), best friend rows, worst friend rows.
    *
    * @param array<string, int> $day_counts
    *   Draws count per French day label.
    * @param int $draw_days
    *   Distinct draw days count of the version.
-   * @param list<string> $dates
-   *   Draw dates in Y/m/d format.
+   * @param array{first: string, last: string}|false|null $range
+   *   First/last outings (Ymd) fetched by the frequency query, NULL for a
+   *   single outing (no frequency query).
    * @param list<list<string|null>> $friend_rows
    *   Balls columns of the draws containing the tested ball.
    */
-  private function stubQueries(array $day_counts, int $draw_days, array $dates, array $friend_rows): void {
-    $this->jpfDatabase->method('selectLotto')->willReturnOnConsecutiveCalls(
-      $this->buildSelectStub('fetchField', '50'),
+  private function stubQueries(array $day_counts, int $draw_days, array|false|null $range, array $friend_rows): void {
+    $count = $range === NULL
+      ? '1'
+      : '50';
+    $frequency_stub = $range === NULL
+      ? []
+      : [$this->buildSelectStub('fetchAssoc', $range)];
+
+    $this->jpfDatabase->method('selectLotto')->willReturnOnConsecutiveCalls(...[
+      $this->buildSelectStub('fetchField', $count),
       $this->buildSelectStub('fetchAssoc', ['year' => '2023', 'month' => '12', 'day' => '9']),
       $this->buildSelectStub('fetchAllKeyed', $day_counts),
       $this->buildSelectStub('fetchField', (string) $draw_days),
-      $this->buildSelectStub('fetchAll', $this->buildDateObjects($dates)),
+      ...$frequency_stub,
       $this->buildSelectStub('fetchAll', $friend_rows),
       $this->buildSelectStub('fetchAll', $friend_rows),
-    );
-  }
-
-  /**
-   * Builds date objects as returned by the frequency query.
-   *
-   * @param list<string> $dates
-   *   Dates in Y/m/d format.
-   *
-   * @return list<\stdClass>
-   *   The objects.
-   */
-  private function buildDateObjects(array $dates): array {
-    return array_map(static function (string $date): \stdClass {
-      [$year, $month, $day] = explode('/', $date);
-      $object = new \stdClass();
-      $object->year = $year;
-      $object->month = $month;
-      $object->day = $day;
-
-      return $object;
-    }, $dates);
+    ]);
   }
 
   /**
@@ -189,7 +182,7 @@ final class FillStatsTest extends UnitTestCase {
   #[Test]
   #[TestDox('fillBallStats() for lucky balls merges stats without friends into the lucky stats table')]
   public function fillBallStatsForLuckyBallsMergesWithoutFriends(): void {
-    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, ['2023/11/04', '2023/12/09'], []);
+    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, self::RANGE, []);
     $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_LUCKY_TABLE);
 
     $this->service->fillBallStats(Versions::Fifth, 'lucky balls', self::BALL);
@@ -208,7 +201,7 @@ final class FillStatsTest extends UnitTestCase {
       ...array_chunk(array_map('strval', array_diff($others, [48, 49])), 5),
       ['1', '2', '3', (string) self::BALL, NULL, NULL],
     ];
-    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, ['2023/11/04', '2023/12/09'], $rows);
+    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, self::RANGE, $rows);
     $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_BALLS_TABLE);
 
     $this->service->fillBallStats(Versions::Fifth, 'balls', self::BALL);
@@ -218,7 +211,7 @@ final class FillStatsTest extends UnitTestCase {
       'percentage' => 25.0,
       'last' => '2023/12/09',
       'best_day' => 'Saturday',
-      'frequency' => 35,
+      'frequency' => 7,
       'best_friend' => '1, 2, 3',
       'worst_friend' => '48, 49',
     ], $fields->getArrayCopy());
@@ -227,7 +220,7 @@ final class FillStatsTest extends UnitTestCase {
   #[Test]
   #[TestDox('fillBallStats() joins tied best days with the days separator')]
   public function fillBallStatsJoinsTiedBestDays(): void {
-    $this->stubQueries(['Samedi' => 3, 'Lundi' => 3, 'Mercredi' => 1], 3, ['2023/11/04', '2023/12/09'], []);
+    $this->stubQueries(['Samedi' => 3, 'Lundi' => 3, 'Mercredi' => 1], 3, self::RANGE, []);
     $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_BALLS_TABLE);
 
     $this->service->fillBallStats(Versions::Fifth, 'balls', self::BALL);
@@ -238,7 +231,7 @@ final class FillStatsTest extends UnitTestCase {
   #[Test]
   #[TestDox('fillBallStats() sets best_day to null when all draw days of the version are tied')]
   public function fillBallStatsBestDayNullWhenAllDrawDaysTied(): void {
-    $this->stubQueries(['Samedi' => 3, 'Lundi' => 3, 'Mercredi' => 3], 3, ['2023/11/04', '2023/12/09'], []);
+    $this->stubQueries(['Samedi' => 3, 'Lundi' => 3, 'Mercredi' => 3], 3, self::RANGE, []);
     $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_BALLS_TABLE);
 
     $this->service->fillBallStats(Versions::Fifth, 'balls', self::BALL);
@@ -247,9 +240,31 @@ final class FillStatsTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('fillBallStats() sets frequency to null when fewer than two valid dates')]
-  public function fillBallStatsFrequencyNullWhenFewerThanTwoValidDates(): void {
-    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, ['2023/11/04'], []);
+  #[TestDox('fillBallStats() sets frequency to null when fewer than two outings')]
+  public function fillBallStatsFrequencyNullWhenFewerThanTwoOutings(): void {
+    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, NULL, []);
+    $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_BALLS_TABLE);
+
+    $this->service->fillBallStats(Versions::Fifth, 'balls', self::BALL);
+
+    $this->assertNull($fields['frequency']);
+  }
+
+  #[Test]
+  #[TestDox('fillBallStats() sets frequency to null when an outing date is invalid')]
+  public function fillBallStatsFrequencyNullWhenInvalidDate(): void {
+    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, ['first' => '20231399', 'last' => '20231210'], []);
+    $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_BALLS_TABLE);
+
+    $this->service->fillBallStats(Versions::Fifth, 'balls', self::BALL);
+
+    $this->assertNull($fields['frequency']);
+  }
+
+  #[Test]
+  #[TestDox('fillBallStats() sets frequency to null when the outings range is not fetched')]
+  public function fillBallStatsFrequencyNullWhenRangeMissing(): void {
+    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, FALSE, []);
     $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_BALLS_TABLE);
 
     $this->service->fillBallStats(Versions::Fifth, 'balls', self::BALL);
@@ -261,7 +276,7 @@ final class FillStatsTest extends UnitTestCase {
   #[TestDox('fillBallStats() sets friends to null when no draw or too many tied friends')]
   public function fillBallStatsFriendsNullWhenNoDrawOrTooManyTied(): void {
     // 5 best friends tied, and 43 never drawn balls tied as worst friends.
-    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, ['2023/11/04', '2023/12/09'], [['7', '12', '23', '34', '45', (string) self::BALL]]);
+    $this->stubQueries(['Samedi' => 3, 'Lundi' => 2], 3, self::RANGE, [['7', '12', '23', '34', '45', (string) self::BALL]]);
     $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_BALLS_TABLE);
 
     $this->service->fillBallStats(Versions::Fifth, 'balls', self::BALL);

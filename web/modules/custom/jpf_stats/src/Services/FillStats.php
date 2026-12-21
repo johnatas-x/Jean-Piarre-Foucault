@@ -27,6 +27,11 @@ readonly class FillStats implements FillStatsInterface {
   private const int OUT_MIN = 2;
 
   /**
+   * Draw date as a sortable Ymd number.
+   */
+  private const string DATE_NUMBER_EXPRESSION = 'lotto.year * 10000 + lotto.month * 100 + lotto.day';
+
+  /**
    * Friends constants.
    */
   private const bool WORST_FRIEND = FALSE;
@@ -77,7 +82,7 @@ readonly class FillStats implements FillStatsInterface {
       'percentage' => ($count / $total_count) * 100,
       'last' => $this->getLast($table, $ball, $version),
       'best_day' => $this->getBestDay($table, $ball, $version),
-      'frequency' => $this->getFrequency($table, $ball, $version),
+      'frequency' => $this->getFrequency($table, $ball, $version, $count),
     ];
 
     if ($type === 'balls') {
@@ -218,64 +223,46 @@ readonly class FillStats implements FillStatsInterface {
   /**
    * Average days between two outings for the given ball and version.
    *
+   * The sum of the gaps between consecutive outings telescopes: only the
+   * first and last outings matter.
+   *
    * @param string $table
    *   The ball table.
    * @param int $ball
    *   The current ball.
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The current version.
+   * @param int $count
+   *   The outings count of the ball.
    *
    * @return int|null
-   *   The average number of days, null if less than two outings.
+   *   The average number of days, null if less than two outings or invalid
+   *   dates.
    */
-  // phpcs:ignore SlevomatCodingStandard.Functions.FunctionLength.FunctionLength
-  private function getFrequency(string $table, int $ball, Versions $version): ?int {
-    $query = $this->baseSelectQuery($table, $ball, $version, ['year', 'month', 'day']);
-    $results = $query->execute()?->fetchAll();
-
-    if (empty($results)) {
+  private function getFrequency(string $table, int $ball, Versions $version, int $count): ?int {
+    if ($count < self::OUT_MIN) {
       return NULL;
     }
 
-    $dates = [];
+    $query = $this->baseSelectQuery($table, $ball, $version, []);
+    $query->addExpression('MIN(' . self::DATE_NUMBER_EXPRESSION . ')', 'first');
+    $query->addExpression('MAX(' . self::DATE_NUMBER_EXPRESSION . ')', 'last');
+    $range = $query->execute()?->fetchAssoc();
 
-    foreach ($results as $result) {
-      if (
-        !isset($result->year, $result->month, $result->day)
-        || !is_numeric($result->year)
-        || !is_numeric($result->month)
-        || !is_numeric($result->day)
-      ) {
-        continue;
-      }
-
-      $dates[] = implode(
-        '/',
-        [
-          (string) $result->year,
-          sprintf('%02d', (string) $result->month),
-          sprintf('%02d', (string) $result->day),
-        ],
-      );
-    }
-
-    if (count($dates) < self::OUT_MIN) {
+    if (!is_array($range) || !is_numeric($range['first'] ?? NULL) || !is_numeric($range['last'] ?? NULL)) {
       return NULL;
     }
 
-    sort($dates);
+    // Midnight UTC (no DST): whole days apart. Invalid dates are reported by
+    // hasErrors() (the constructor doesn't throw).
+    $first = new DateTimePlus((string) $range['first'], 'UTC');
+    $last = new DateTimePlus((string) $range['last'], 'UTC');
 
-    $total_days = 0;
-    $count = count($dates) - 1;
-
-    for ($increment = 0; $increment < $count; $increment++) {
-      $date1 = DateTimePlus::createFromFormat('Y/m/d', $dates[$increment]);
-      $date2 = DateTimePlus::createFromFormat('Y/m/d', $dates[$increment + 1]);
-      $interval = $date1->diff($date2);
-      $total_days += (int) $interval->days;
+    if ($first->hasErrors() || $last->hasErrors()) {
+      return NULL;
     }
 
-    return (int) round($total_days / $count);
+    return (int) round((int) $first->diff($last)->days / ($count - 1));
   }
 
   /**
@@ -362,7 +349,7 @@ readonly class FillStats implements FillStatsInterface {
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The current version.
    * @param array<string> $fields
-   *   Fields to select.
+   *   Fields to select (none: expressions only, not all fields).
    *
    * @return \Drupal\Core\Database\Query\SelectInterface
    *   The initialized query.
@@ -370,8 +357,11 @@ readonly class FillStats implements FillStatsInterface {
   private function baseSelectQuery(string $table, int $ball, Versions $version, array $fields): SelectInterface {
     $query = $this->jpfDatabase
       ->selectLotto()
-      ->fields(SchemaInterface::LOTTO_TABLE_ALIAS, $fields)
       ->condition('version', $version->value);
+
+    if ($fields !== []) {
+      $query->fields(SchemaInterface::LOTTO_TABLE_ALIAS, $fields);
+    }
 
     $this->ballCondition($table, $query, $ball);
 
