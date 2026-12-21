@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\jpf_algo\Services;
+
+use Drupal\jpf_store\Enum\Versions;
+
+/**
+ * Client of the internal Python API (prediction engines).
+ */
+interface AlgoClientInterface {
+
+  /**
+   * Ask the engine of a version for the prediction of the next draw.
+   *
+   * Requests and responses are signed (HMAC-SHA256, shared key), the
+   * response is strictly validated.
+   *
+   * @param \Drupal\jpf_store\Enum\Versions $version
+   *   The lottery version.
+   *
+   * @return array{balls: list<int>, lucky: int}
+   *   The predicted classic balls (sorted) and lucky ball.
+   *
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
+   *   Missing key, unreachable API, invalid signature or invalid data.
+   */
+  public function predict(Versions $version): array;
+
+}

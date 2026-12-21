@@ -1,0 +1,34 @@
+{#
+/**
+ * @file
+ * Default theme implementation of an algorithm version page.
+ *
+ * Available variables:
+ * - version: the version (e.g. v5).
+ * - end_date: timestamp of the last day of a closed version, NULL otherwise.
+ * - prediction: last prediction of the current version (draw_id, balls,
+ *   lucky), NULL if none.
+ * - form: the predict form (current version only).
+ */
+#}
+<div class="algo-version">
+  {% if end_date %}
+    <p>{{ 'This version has no longer been accessible since @date.'|t({'@date': end_date|format_date('custom', 'd/m/Y')}) }}</p>
+  {% else %}
+    {{ form }}
+    <h2>{{ 'Last recorded prediction'|t }}</h2>
+    {% if prediction %}
+      <p>{{ 'Draw @draw_id'|t({'@draw_id': prediction.draw_id}) }}</p>
+      <ul aria-label="{{ 'Balls'|t }}">
+        {% for ball in prediction.balls %}
+          <li>{{ ball }}</li>
+        {% endfor %}
+        {% if prediction.lucky is not null %}
+          <li>{{ 'Lucky ball @ball'|t({'@ball': prediction.lucky}) }}</li>
+        {% endif %}
+      </ul>
+    {% else %}
+      <p>{{ 'No prediction recorded yet.'|t }}</p>
+    {% endif %}
+  {% endif %}
+</div>

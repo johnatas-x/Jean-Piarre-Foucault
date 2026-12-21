@@ -1,0 +1,34 @@
+{#
+/**
+ * @file
+ * Theme override of an algorithm version page (jpf_algo).
+ *
+ * Available variables:
+ * - version: the version (e.g. v5).
+ * - end_date: timestamp of the last day of a closed version, NULL otherwise.
+ * - prediction: last prediction (draw_id, balls, lucky), NULL if none.
+ * - form: the predict form (current version only).
+ */
+#}
+{% if end_date %}
+  {{ include('jpf_theme:card', {
+    title: 'Closed version'|t,
+    content: {
+      '#markup': 'This version has no longer been accessible since @date.'|t({'@date': end_date|format_date('custom', 'd/m/Y')}),
+    },
+  }, with_context: false) }}
+{% else %}
+  {{ form }}
+  {% if prediction %}
+    {% set meta = include('jpf_theme:tag', {label: 'Draw @draw_id'|t({'@draw_id': prediction.draw_id}) ~ ''}, with_context: false) %}
+    {% set content = include('jpf_theme:ball-list', {balls: prediction.balls, lucky: prediction.lucky}, with_context: false) %}
+  {% else %}
+    {% set meta = '' %}
+    {% set content = {'#markup': 'No prediction recorded yet.'|t} %}
+  {% endif %}
+  {{ include('jpf_theme:card', {
+    title: 'Last recorded prediction'|t,
+    meta: meta,
+    content: content,
+  }, with_context: false) }}
+{% endif %}

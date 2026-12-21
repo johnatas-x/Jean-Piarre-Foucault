@@ -36,7 +36,8 @@ readonly class Schema implements SchemaInterface {
     $columns = [];
 
     foreach (Balls::cases() as $ball) {
-      $columns[$ball->columnName()] = Column::int(name: $ball->columnName(), description: $ball->value, unsigned: TRUE);
+      $column_name = $ball->columnName();
+      $columns[$column_name] = Column::int(name: $column_name, description: $ball->value, unsigned: TRUE);
     }
 
     return array_values($columns);

@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\jpf_algo\Services;
+
+use Drupal\Core\Cache\CacheTagsInvalidatorInterface;
+use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\DatabaseExceptionWrapper;
+use Drupal\jpf_algo\Entity\Prediction;
+use Drupal\jpf_store\Enum\Balls;
+use Drupal\jpf_store\Enum\Versions;
+
+/**
+ * Saves the predictions (Python engines and mockpred command).
+ */
+final readonly class PredictionSaver implements PredictionSaverInterface {
+
+  /**
+   * The PredictionSaver constructor.
+   *
+   * @param \Drupal\Core\Database\Connection $databaseConnection
+   *   The database connection.
+   * @param \Drupal\Core\Cache\CacheTagsInvalidatorInterface $cacheTagsInvalidator
+   *   The cache tags invalidator.
+   */
+  public function __construct(
+    private Connection $databaseConnection,
+    private CacheTagsInvalidatorInterface $cacheTagsInvalidator,
+  ) {}
+
+  /**
+   * {@inheritdoc}
+   */
+  public function save(Versions $version, int $drawId, array $balls, ?int $lucky): void {
+    $fields = [
+      'draw_id' => $drawId,
+      'version' => $version->value,
+      Balls::Lucky->columnName() => $lucky,
+      ...(
+        Balls::classicBallsColumn()
+          |> (static fn (array $columns): array => array_slice($columns, 0, count($balls)))
+          |> (static fn (array $columns): array => array_combine($columns, $balls))
+      ),
+    ];
+
+    $transaction = $this->databaseConnection->startTransaction();
+
+    try {
+      $this->databaseConnection
+        ->delete(Prediction::LOTTO_PREDICT_TABLE)
+        ->condition('draw_id', $drawId)
+        ->execute();
+
+      $this->databaseConnection
+        ->insert(Prediction::LOTTO_PREDICT_TABLE)
+        ->fields($fields)
+        ->execute();
+    }
+    catch (\Throwable $exception) {
+      $transaction->rollBack();
+
+      // Any failure (the core may rethrow a non database exception) is
+      // normalized: callers only handle database exceptions.
+      throw new DatabaseExceptionWrapper('Unable to save the prediction: ' . $exception->getMessage(), 0, $exception);
+    }
+
+    $transaction->commitOrRelease();
+    $this->cacheTagsInvalidator->invalidateTags(self::CACHE_TAGS);
+  }
+
+}

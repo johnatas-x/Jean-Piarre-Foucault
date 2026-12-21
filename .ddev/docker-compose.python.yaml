@@ -1,25 +1,38 @@
 services:
+  # Internal JSON API (prediction engines), called by Drupal only (jpf_algo
+  # AlgoClient): no Nginx proxy, no published port, no router.
   python:
     image: ddev-${DDEV_SITENAME}-python
     build:
       context: ..
       dockerfile: ./.ddev/python/Containerfile
-      target: builder
+      target: dev
       args:
         PYTHON_TAG: 3.15-alpine
         PYTHON_PORT: 5000
+    # Host user: reads the 600 secret files, never root.
+    user: "${DDEV_UID}:${DDEV_GID}"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 2g
+    pids_limit: 256
     volumes:
-      - ".:/mnt/ddev_config"
-      # Live code (dev only): overrides the code copied in the image, reloaded by Flask debug mode.
+      # Live code (dev only): overrides the code of the image, reloaded by Gunicorn.
       - "../python/jean-pyarre:/code:ro"
+      # Shared key (HMAC) + read-only DB user password (config.hooks.yaml).
+      - "./secrets:/run/secrets/jpf:ro"
     environment:
-      FLASK_RUN_PORT: 5000
-      FLASK_APP: jean-pyarre
-      FLASK_RUN_HOST: 0.0.0.0
-      # Dev only: auto-reload (code + templates) and Werkzeug debugger.
-      FLASK_DEBUG: 1
+      GUNICORN_RELOAD: 1
+      DB_HOST: db
+      DB_NAME: db
+      DB_USER: algo
     healthcheck:
-      test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 5000), timeout=3)"]
+      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)"]
       interval: 10s
       timeout: 5s
       retries: 5

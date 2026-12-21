@@ -118,10 +118,28 @@ jobs:
           python-version: '3.15'
 
       - name: Install dependencies
-        run: pip install -r .ddev/python/requirements
+        run: pip install -r .ddev/python/requirements-dev
 
       - name: Check Python app
-        run: python python/jean-pyarre/jean-pyarre.py --check
+        working-directory: python/jean-pyarre
+        run: python app.py --check
+
+      - name: Lint (ruff)
+        working-directory: python/jean-pyarre
+        run: |
+          ruff check --output-format=github .
+          ruff format --check .
+
+      - name: Type check (mypy)
+        working-directory: python/jean-pyarre
+        run: mypy .
+
+      - name: Run tests (pytest)
+        working-directory: python/jean-pyarre
+        run: pytest
+
+      - name: Audit dependencies (pip-audit)
+        run: pip-audit --requirement .ddev/python/requirements-dev --progress-spinner off
 
       - name: PyCharm Python Security Scanner
         uses: johnatas-x/pycharm-security@c98b6c44d11ea5c2ccd4ef6e8326ec19f15765ab # master

@@ -1,0 +1,269 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Drupal\Tests\jpf_algo\Unit;
+
+use Drupal\Component\Datetime\TimeInterface;
+use Drupal\Core\Site\Settings;
+use Drupal\jpf_algo\Exception\AlgoApiFailure;
+use Drupal\jpf_algo\Services\AlgoClient;
+use Drupal\jpf_store\Enum\Versions;
+use Drupal\Tests\UnitTestCase;
+use GuzzleHttp\Client;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Handler\MockHandler;
+use GuzzleHttp\HandlerStack;
+use GuzzleHttp\Middleware;
+use GuzzleHttp\Psr7\Request;
+use GuzzleHttp\Psr7\Response;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\Attributes\Test;
+use PHPUnit\Framework\Attributes\TestDox;
+use Psr\Http\Message\RequestInterface;
+
+#[CoversClass(AlgoClient::class)]
+#[Group('Custom')]
+#[TestDox('Algo: AlgoClient unit')]
+final class AlgoClientTest extends UnitTestCase {
+
+  /**
+   * Shared key (same as the Python tests).
+   */
+  private const string KEY = 'kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk';
+
+  /**
+   * Current time.
+   */
+  private const int NOW = 1_800_000_000;
+
+  /**
+   * Signature of "POST /v5/prediction" at NOW, empty body.
+   *
+   * Same vector as python/jean-pyarre/tests/test_app.py.
+   */
+  private const string SIGNATURE_VECTOR = '781c5eedcd96a8edad54c26ed7dd38f1312e36cdee5675e29c8d119cce89b8e4';
+
+  /**
+   * Requests sent through the mock handler.
+   *
+   * @var list<array{request: \Psr\Http\Message\RequestInterface, options: array<string, mixed>}>
+   */
+  private array $history = [];
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp(): void {
+    parent::setUp();
+    new Settings([
+      AlgoClient::KEY_SETTING => self::KEY,
+      AlgoClient::URL_SETTING => 'http://python:5000/',
+    ]);
+  }
+
+  /**
+   * Build the client answering the given responses or exceptions.
+   *
+   * @param list<\Psr\Http\Message\ResponseInterface|\Throwable> $responses
+   *   The queued responses.
+   *
+   * @return \Drupal\jpf_algo\Services\AlgoClient
+   *   The client.
+   */
+  private function buildClient(array $responses): AlgoClient {
+    $stack = HandlerStack::create(new MockHandler($responses));
+    $stack->push(Middleware::history($this->history));
+    $time = $this->createMock(TimeInterface::class);
+    $time->method('getCurrentTime')->willReturn(self::NOW);
+
+    return new AlgoClient(new Client(['handler' => $stack]), $time);
+  }
+
+  /**
+   * Build a response signed for the v5 request at NOW.
+   *
+   * @param string $body
+   *   The body.
+   * @param int $timestamp
+   *   The response timestamp.
+   * @param string|null $signed_body
+   *   The signed body, the body when NULL.
+   *
+   * @return \GuzzleHttp\Psr7\Response
+   *   The response.
+   */
+  private function signedResponse(string $body, int $timestamp = self::NOW, ?string $signed_body = NULL): Response {
+    return new Response(200, [
+      AlgoClient::TIMESTAMP_HEADER => (string) $timestamp,
+      AlgoClient::SIGNATURE_HEADER => AlgoClient::sign(
+        self::KEY,
+        AlgoClient::RESPONSE_METHOD,
+        self::SIGNATURE_VECTOR,
+        (string) $timestamp,
+        $signed_body ?? $body,
+      ),
+    ], $body);
+  }
+
+  /**
+   * Assert predict() fails with the given message.
+   *
+   * @param \Drupal\jpf_algo\Services\AlgoClient $client
+   *   The client.
+   * @param string $message
+   *   The expected message.
+   */
+  private function assertFailure(AlgoClient $client, string $message): void {
+    $this->expectException(AlgoApiFailure::class);
+    $this->expectExceptionMessage($message);
+
+    (void) $client->predict(Versions::Fifth);
+  }
+
+  #[Test]
+  #[TestDox('sign() matches the Python implementation')]
+  public function signMatchesPython(): void {
+    $this->assertSame(self::SIGNATURE_VECTOR, AlgoClient::sign(self::KEY, 'post', '/v5/prediction', (string) self::NOW, ''));
+  }
+
+  #[Test]
+  #[TestDox('predict() sends a signed POST and returns the sorted prediction')]
+  public function predictSendsSignedRequest(): void {
+    $client = $this->buildClient([$this->signedResponse('{"version":"v5","balls":[41,3,33,12,25],"lucky":7}')]);
+
+    $this->assertSame(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7], $client->predict(Versions::Fifth));
+
+    $this->assertCount(1, $this->history);
+    $request = $this->history[0]['request'];
+    $this->assertInstanceOf(RequestInterface::class, $request);
+    $this->assertSame('POST', $request->getMethod());
+    $this->assertSame('http://python:5000/v5/prediction', (string) $request->getUri());
+    $this->assertSame((string) self::NOW, $request->getHeaderLine(AlgoClient::TIMESTAMP_HEADER));
+    $this->assertSame(self::SIGNATURE_VECTOR, $request->getHeaderLine(AlgoClient::SIGNATURE_HEADER));
+    $this->assertFalse($this->history[0]['options']['allow_redirects']);
+    $this->assertSame(2, $this->history[0]['options']['connect_timeout']);
+  }
+
+  /**
+   * Invalid keys.
+   *
+   * @return array<string, array{mixed}>
+   *   The keys.
+   */
+  public static function invalidKeyProvider(): array {
+    return [
+      'empty' => [''],
+      'too short' => ['short'],
+      'not a string' => [['k']],
+    ];
+  }
+
+  /**
+   * Tests predict() without a valid key.
+   *
+   * @param mixed $key
+   *   The key setting.
+   */
+  #[Test]
+  #[TestDox('predict() fails closed without a valid key, nothing sent')]
+  #[DataProvider('invalidKeyProvider')]
+  public function predictWithoutKeyFails(mixed $key): void {
+    new Settings([AlgoClient::KEY_SETTING => $key]);
+    $client = $this->buildClient([]);
+
+    try {
+      $this->assertFailure($client, 'Python API key missing or too short.');
+    }
+    finally {
+      $this->assertSame([], $this->history);
+    }
+  }
+
+  #[Test]
+  #[TestDox('predict() fails when the API is unreachable')]
+  public function predictUnreachableFails(): void {
+    $client = $this->buildClient([new ConnectException('Refused', new Request('POST', '/'))]);
+
+    $this->assertFailure($client, 'Python API unreachable.');
+  }
+
+  #[Test]
+  #[TestDox('predict() fails on an HTTP error')]
+  public function predictHttpErrorFails(): void {
+    $client = $this->buildClient([new Response(401, [], '{"error":"Unauthorized"}')]);
+
+    $this->assertFailure($client, 'Python API error (HTTP 401).');
+  }
+
+  /**
+   * Badly signed responses.
+   *
+   * @return array<string, array{\Closure(self): \GuzzleHttp\Psr7\Response}>
+   *   Response builders.
+   */
+  public static function badSignatureProvider(): array {
+    $body = '{"version":"v5","balls":[3,12,25,33,41],"lucky":7}';
+
+    return [
+      'unsigned' => [static fn (self $test): Response => new Response(200, [], $body)],
+      'tampered body' => [static fn (self $test): Response => $test->signedResponse($body, signed_body: '{}')],
+      'stale' => [static fn (self $test): Response => $test->signedResponse($body, self::NOW - 31)],
+      'future' => [static fn (self $test): Response => $test->signedResponse($body, self::NOW + 31)],
+    ];
+  }
+
+  /**
+   * Tests predict() with a badly signed response.
+   *
+   * @param \Closure(self): \GuzzleHttp\Psr7\Response $response
+   *   The response builder.
+   */
+  #[Test]
+  #[TestDox('predict() rejects unsigned, tampered or stale responses')]
+  #[DataProvider('badSignatureProvider')]
+  public function predictBadSignatureFails(\Closure $response): void {
+    $this->assertFailure($this->buildClient([$response($this)]), 'Invalid Python API response signature.');
+  }
+
+  /**
+   * Invalid predictions.
+   *
+   * @return array<string, array{string, string}>
+   *   The body and the expected message.
+   */
+  public static function invalidPredictionProvider(): array {
+    return [
+      'not JSON' => ['<html>', 'Invalid Python API JSON.'],
+      'too deep' => ['{"version":"v5","balls":[[[1]]]}', 'Invalid Python API JSON.'],
+      'not an object' => ['[1,2]', 'Invalid Python API prediction version.'],
+      'other version' => ['{"version":"v4","balls":[3,12,25,33,41],"lucky":7}', 'Invalid Python API prediction version.'],
+      'missing balls' => ['{"version":"v5","lucky":7}', 'Invalid Python API prediction.'],
+      'too few balls' => ['{"version":"v5","balls":[3,12,25,33],"lucky":7}', 'Invalid Python API prediction.'],
+      'duplicate balls' => ['{"version":"v5","balls":[3,3,25,33,41],"lucky":7}', 'Invalid Python API prediction.'],
+      'out of range ball' => ['{"version":"v5","balls":[0,12,25,33,41],"lucky":7}', 'Invalid Python API prediction.'],
+      'string ball' => ['{"version":"v5","balls":["3",12,25,33,41],"lucky":7}', 'Invalid Python API prediction.'],
+      'balls object' => ['{"version":"v5","balls":{"a":3,"b":12,"c":25,"d":33,"e":41},"lucky":7}', 'Invalid Python API prediction.'],
+      'out of range lucky' => ['{"version":"v5","balls":[3,12,25,33,41],"lucky":11}', 'Invalid Python API prediction.'],
+      'missing lucky' => ['{"version":"v5","balls":[3,12,25,33,41]}', 'Invalid Python API prediction.'],
+    ];
+  }
+
+  /**
+   * Tests predict() with an invalid (but signed) prediction.
+   *
+   * @param string $body
+   *   The body.
+   * @param string $message
+   *   The expected message.
+   */
+  #[Test]
+  #[TestDox('predict() strictly validates the prediction')]
+  #[DataProvider('invalidPredictionProvider')]
+  public function predictInvalidPredictionFails(string $body, string $message): void {
+    $this->assertFailure($this->buildClient([$this->signedResponse($body)]), $message);
+  }
+
+}

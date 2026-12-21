@@ -2,21 +2,26 @@
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
 #  modules/custom/jpf_algo/jpf_algo.info.yml
+#  modules/custom/jpf_algo/jpf_algo.links.menu.yml
 #  modules/custom/jpf_algo/src/Command/MockPredictionCommand.php
+#  modules/custom/jpf_algo/src/Form/PredictForm.php
+#  modules/custom/jpf_algo/src/Controller/AlgoController.php
 #  modules/custom/jpf_algo/src/Entity/Prediction.php
+#  modules/custom/jpf_algo/templates/jpf-algo-version.html.twig
+#  modules/custom/jpf_algo/templates/jpf-algo-versions.html.twig
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-18 11:26+0100\n"
-"PO-Revision-Date: 2026-12-18 11:26+0100\n"
+"POT-Creation-Date: 2026-12-21 12:02+0100\n"
+"PO-Revision-Date: 2026-12-21 12:02+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_algo/jpf_algo.info.yml:0
 msgid "JPF: Algorithm"
@@ -32,29 +37,45 @@ msgstr ""
 msgid "Custom"
 msgstr "Personnalisé"
 
+#: modules/custom/jpf_algo/jpf_algo.links.menu.yml:0
+msgid "Algorithms"
+msgstr "Algorithmes"
+
+#: modules/custom/jpf_algo/jpf_algo.links.menu.yml:0
+msgid "Prediction algorithms (administrators only)."
+msgstr "Algorithmes de prédiction (administrateurs uniquement)."
+
 #: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:99
 msgid "Invalid type. Please use one of these allowed types: @types."
 msgstr "Type invalide. Veuillez utiliser l'un des types autorisés : @types."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:111
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:110
 msgid "Invalid current version."
 msgstr "Version courante invalide."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:126
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:125 modules/custom/jpf_algo/src/Form/PredictForm.php:92
 msgid "No draw in database."
 msgstr "Aucun tirage en base de données."
+
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:135
+msgid "Unable to save the prediction(s): @error"
+msgstr "Impossible d'enregistrer la ou les prédiction(s) : @error"
 
 #: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:141
 msgid "@type prediction(s) successfully mocked."
 msgstr "@type prédiction(s) simulée(s) avec succès."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:168
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:167
 msgid "Invalid matches. Please use a number between 0 and @max."
 msgstr "Nombre de bons numéros invalide. Utilisez un nombre entre 0 et @max."
 
-#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:181
+#: modules/custom/jpf_algo/src/Command/MockPredictionCommand.php:180
 msgid "Invalid lucky. Please use 0 or 1."
 msgstr "Boule chance invalide. Utilisez 0 ou 1."
+
+#: modules/custom/jpf_algo/src/Controller/AlgoController.php:136
+msgid "Algorithm @version"
+msgstr "Algorithme @version"
 
 #: modules/custom/jpf_algo/src/Entity/Prediction.php:19
 msgid "Prediction"
@@ -71,4 +92,42 @@ msgstr "prédictions"
 #: modules/custom/jpf_algo/src/Entity/Prediction.php:44
 msgid "Draw ID"
 msgstr "Identifiant du tirage"
+
+#: modules/custom/jpf_algo/src/Form/PredictForm.php:74
+msgid "Predict next draw"
+msgstr "Prédire le prochain tirage"
+
+#: modules/custom/jpf_algo/src/Form/PredictForm.php:103
+msgid "The prediction engine is unavailable, please try again later."
+msgstr ""
+"Le moteur de prédiction est indisponible, veuillez réessayer plus "
+"tard."
+
+#: modules/custom/jpf_algo/src/Form/PredictForm.php:108
+msgid "Prediction saved for draw @draw_id."
+msgstr "Prédiction enregistrée pour le tirage @draw_id."
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:19
+msgid "Last recorded prediction"
+msgstr "Dernière prédiction enregistrée"
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:21
+msgid "Draw @draw_id"
+msgstr "Tirage @draw_id"
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:22
+msgid "Balls"
+msgstr "Boules"
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:27
+msgid "Lucky ball @ball"
+msgstr "Boule chance @ball"
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:31
+msgid "No prediction recorded yet."
+msgstr "Aucune prédiction enregistrée pour le moment."
+
+#: modules/custom/jpf_algo/templates/jpf-algo-versions.html.twig:17
+msgid "current version"
+msgstr "version courante"
 

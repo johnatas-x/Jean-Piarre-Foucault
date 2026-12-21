@@ -203,7 +203,7 @@ readonly class FillStats implements FillStatsInterface {
 
     $days = array_keys($counts, max($counts), TRUE)
       |> (static fn (array $values): array => array_map(
-        static fn (string $value) => Days::fromMethod('capitalizeFrenchLabel', $value)?->value,
+        static fn (string $value): ?string => Days::fromMethod('capitalizeFrenchLabel', $value)?->value,
         $values,
       ))
       |> array_filter(...);

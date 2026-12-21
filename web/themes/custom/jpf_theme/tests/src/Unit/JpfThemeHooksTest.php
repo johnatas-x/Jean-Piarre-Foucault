@@ -113,7 +113,7 @@ final class JpfThemeHooksTest extends UnitTestCase {
       'items' => [
         'jpf_home.front' => ['url' => $url('/fr', TRUE), 'in_active_trail' => FALSE],
         'jpf_views.stats' => ['url' => $url('/fr/lotto-stats-balls'), 'in_active_trail' => FALSE],
-        'jpf_utils.python.main' => ['url' => $url('/algo'), 'in_active_trail' => FALSE],
+        'jpf_algo.versions.main' => ['url' => $url('/algo'), 'in_active_trail' => FALSE],
       ],
     ];
   }
@@ -159,7 +159,7 @@ final class JpfThemeHooksTest extends UnitTestCase {
 
     $this->buildHooks(new AccessDeniedHttpException(), FALSE, $manager, '/algo/v5/')->preprocessMenu($variables);
 
-    $this->assertSame(['jpf_utils.python.main'], $this->activeItems($variables));
+    $this->assertSame(['jpf_algo.versions.main'], $this->activeItems($variables));
   }
 
   #[Test]

@@ -123,7 +123,7 @@ final class CsvHelperTest extends UnitTestCase {
   #[Test]
   #[TestDox('csvToArray() returns empty array when file does not exist')]
   public function csvToArrayReturnsEmptyArrayWhenFileNotFound(): void {
-    set_error_handler(static fn() => TRUE);
+    set_error_handler(static fn (): bool => TRUE);
 
     try {
       $result = $this->service->csvToArray('/nonexistent/path/file.csv');

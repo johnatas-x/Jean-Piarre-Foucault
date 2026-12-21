@@ -117,13 +117,19 @@ class HomepageHelper implements HomepageHelperInterface {
     $last_date = $this->lastDraw['date'];
     $draw_days = $this->lastDraw['version']?->drawDays() ?? [];
 
-    $next_date = array_find(
-      array_map(
+    $next_date = range(1, self::DAYS_PER_WEEK)
+      |> (static fn (array $offsets): array => array_map(
         static fn (int $offset): \DateTimeImmutable => $last_date->modify("+$offset day"),
-        range(1, self::DAYS_PER_WEEK),
-      ),
-      static fn (\DateTimeImmutable $date): bool => in_array(Days::tryFrom($date->format('l')), $draw_days, TRUE),
-    );
+        $offsets,
+      ))
+      |> (static fn (array $dates): ?\DateTimeImmutable => array_find(
+        $dates,
+        static fn (\DateTimeImmutable $date): bool => in_array(
+          Days::tryFrom($date->format('l')),
+          $draw_days,
+          TRUE,
+        ),
+      ));
 
     return $next_date?->getTimestamp();
   }

@@ -410,9 +410,12 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
     $draw = [7, 8, 9, 10, 11];
     $prediction = [...array_slice($draw, 0, $matches), ...array_slice([20, 21, 22, 23, 24], $matches)];
 
+    $prediction_lucky = $lucky
+      ? 2
+      : 3;
     $crawler = $this->renderHomepage([
       '#last_draw' => ['balls' => $draw, 'lucky' => 2],
-      '#last_predict' => ['balls' => $prediction, 'lucky' => $lucky ? 2 : 3],
+      '#last_predict' => ['balls' => $prediction, 'lucky' => $prediction_lucky],
     ]);
 
     $this->assertSame($variant, $crawler->filter('.homepage article.card')->last()->filter('.card__meta .tag')->attr('data-component-variant'));

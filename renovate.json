@@ -142,7 +142,7 @@
   ],
   "pip_requirements": {
     "managerFilePatterns": [
-      "/^\\.ddev/python/requirements$/"
+      "/^\\.ddev/python/requirements(-dev)?$/"
     ]
   },
   "customManagers": [

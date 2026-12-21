@@ -137,8 +137,11 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $http_handler = new MockHandler([new Response(200, [], $body)]);
     $this->testContainer->set('http_client', new Client(['handler' => HandlerStack::create($http_handler)]));
 
+    $import_calls = $imported
+      ? $this->once()
+      : $this->never();
     $database = $this->createMock(DatabaseInterface::class);
-    $database->expects($imported ? $this->once() : $this->never())
+    $database->expects($import_calls)
       ->method('importCsvFile')
       ->with($version, $this->tempFilePath(Versions::FILE_EXTENSION))
       ->willReturnCallback(static function (Versions $version, string $file_path) use (&$imported_content): void {
@@ -147,7 +150,10 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $this->testContainer->set(Database::class, $database);
 
     $module_handler = $this->createMock(ModuleHandlerInterface::class);
-    $module_handler->expects($imported ? $this->once() : $this->never())
+    $hook_calls = $imported
+      ? $this->once()
+      : $this->never();
+    $module_handler->expects($hook_calls)
       ->method('invokeAll')
       ->with(ImportDynamicData::POST_IMPORT_HOOK, [$version]);
     $this->testContainer->set('module_handler', $module_handler);

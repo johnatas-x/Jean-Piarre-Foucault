@@ -1,11 +1,12 @@
 ARG PYTHON_TAG=3.15-alpine
-FROM python:${PYTHON_TAG} AS builder
+FROM python:${PYTHON_TAG} AS base
 
 ARG PYTHON_PORT=5000
 
-# No .pyc (code may be bind-mounted read-only in dev), unbuffered logs.
+# No .pyc (read-only code and filesystem), unbuffered logs.
 ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1
+    PYTHONUNBUFFERED=1 \
+    PYTHON_PORT=${PYTHON_PORT}
 
 WORKDIR /code
 
@@ -13,15 +14,25 @@ COPY .ddev/python/requirements .
 RUN --mount=type=cache,target=/root/.cache/pip \
     pip3 install -r requirements
 
-COPY python/jean-pyarre .
-
-ENV FLASK_APP=jean-pyarre \
-    FLASK_RUN_HOST=0.0.0.0 \
-    FLASK_RUN_PORT=${PYTHON_PORT}
-
 RUN adduser -S -D -H app
-USER app
 
 EXPOSE ${PYTHON_PORT}
 
-CMD ["flask", "run"]
+# Gunicorn reads ./gunicorn.conf.py (bind, workers, limits).
+CMD ["gunicorn"]
+
+# DDEV: code bind-mounted read-only on /code, dev tools (ddev python-check).
+FROM base AS dev
+
+COPY .ddev/python/requirements-dev .
+RUN --mount=type=cache,target=/root/.cache/pip \
+    pip3 install -r requirements-dev
+
+USER app
+
+# Production: code baked in the image, no dev tools.
+FROM base AS prod
+
+COPY python/jean-pyarre .
+
+USER app

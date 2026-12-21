@@ -166,7 +166,7 @@ enum Balls: string {
    */
   public static function classicBallsColumn(): array {
     return array_map(
-      static fn (self $ball) => $ball->columnName(),
+      static fn (self $ball): string => $ball->columnName(),
       self::classicBalls(),
     );
   }

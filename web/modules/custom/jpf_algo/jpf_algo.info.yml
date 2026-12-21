@@ -4,6 +4,7 @@ description: 'All features for algorithm and deep learning.'
 core_version_requirement: ^11.5
 package: Custom
 dependencies:
+  - jpf_utils:jpf_utils
   - jpf_store:jpf_store
   - jpf_stats:jpf_stats
 

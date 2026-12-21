@@ -56,11 +56,9 @@ class Delta extends CustomFieldBase {
     }
 
     $this->ensureMyTable();
-    $formula = sprintf(
-      "DATEDIFF(CURDATE(), STR_TO_DATE(%1\$s.last, '%%Y/%%m/%%d')) - CAST(%1\$s.frequency AS SIGNED)",
-      $this->tableAlias,
-    );
-    $this->query->addOrderBy(NULL, $formula, $order, $this->tableAlias . '_delta_sort');
+    $alias = $this->tableAlias;
+    $formula = "DATEDIFF(CURDATE(), STR_TO_DATE($alias.last, '%Y/%m/%d')) - CAST($alias.frequency AS SIGNED)";
+    $this->query->addOrderBy(NULL, $formula, $order, $alias . '_delta_sort');
   }
 
   /**

@@ -13,6 +13,8 @@ use Drupal\ultimate_cron\CronJobInterface;
 
 /**
  * Callback class for cron jobs.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 final class ImportDynamicData {
 
@@ -32,10 +34,17 @@ final class ImportDynamicData {
    * The archive is downloaded and extracted in the temporary directory: the
    * versioned CSV is only updated by the "Update data" GitHub workflow.
    *
-   * Exceptions are not caught: ultimate_cron logs them and flags the run.
-   *
    * @param \Drupal\ultimate_cron\CronJobInterface $job
    *   The cron job entity.
+   *
+   * @throws \Exception
+   *   CSV import error (Database::importCsvFile()) or post-import hook error.
+   * @throws \GuzzleHttp\Exception\GuzzleException
+   *   Download error (network, HTTP error status).
+   * @throws \RuntimeException
+   *   Archive that cannot be opened or extracted.
+   * @throws \Uri\InvalidUriException
+   *   Invalid download URL (Sto::buildDownloadUrl()).
    *
    * @SuppressWarnings("PHPMD.UnusedFormalParameter")
    */
@@ -65,13 +74,9 @@ final class ImportDynamicData {
       \Drupal::moduleHandler()->invokeAll(self::POST_IMPORT_HOOK, [$current_version]);
     }
     finally {
-      foreach ([$archive_path, $csv_path] as $path) {
-        if (!file_exists($path)) {
-          continue;
-        }
-
-        unlink($path);
-      }
+      [$archive_path, $csv_path]
+        |> (static fn (array $paths): array => array_filter($paths, file_exists(...)))
+        |> (static fn (array $paths): array => array_map(unlink(...), $paths));
 
       Cache::invalidateTags(['custom_tokens', 'homepage_data']);
     }
@@ -116,6 +121,9 @@ final class ImportDynamicData {
    *   The archive path.
    * @param string $directory
    *   The extraction directory.
+   *
+   * @throws \RuntimeException
+   *   Archive that cannot be opened or extracted.
    */
   private static function extractCsv(Versions $version, string $archive_path, string $directory): void {
     $zip = new \ZipArchive();

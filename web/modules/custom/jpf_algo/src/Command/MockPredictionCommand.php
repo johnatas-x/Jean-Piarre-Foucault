@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_algo\Command;
 
-use Drupal\Core\Cache\Cache;
-use Drupal\Core\Database\Connection;
+use Drupal\Core\Database\DatabaseException;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
-use Drupal\jpf_algo\Entity\Prediction;
+use Drupal\jpf_algo\Services\PredictionSaver;
+use Drupal\jpf_algo\Services\PredictionSaverInterface;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\Database;
@@ -52,13 +52,14 @@ final class MockPredictionCommand extends Command {
    *
    * @param \Drupal\jpf_store\Services\DatabaseInterface $jpfDatabase
    *   JPF database service.
-   * @param \Drupal\Core\Database\Connection $databaseConnection
-   *   The database connection.
+   * @param \Drupal\jpf_algo\Services\PredictionSaverInterface $predictionSaver
+   *   The prediction saver.
    */
   public function __construct(
     #[Autowire(service: Database::class)]
     private readonly DatabaseInterface $jpfDatabase,
-    private readonly Connection $databaseConnection,
+    #[Autowire(service: PredictionSaver::class)]
+    private readonly PredictionSaverInterface $predictionSaver,
   ) {
     parent::__construct();
   }
@@ -89,17 +90,14 @@ final class MockPredictionCommand extends Command {
 
   /**
    * {@inheritdoc}
-   *
-   * @throws \Exception
    */
   public function execute(InputInterface $input, OutputInterface $output): int {
     $type = $input->getArgument('type');
 
     if (!in_array($type, self::ALLOWED_TYPES, TRUE)) {
-      $msg = $this->t('Invalid type. Please use one of these allowed types: @types.', ['@types' => implode(
-        ', ',
-        self::ALLOWED_TYPES,
-      )]);
+      $msg = $this->t('Invalid type. Please use one of these allowed types: @types.', [
+        '@types' => implode(', ', self::ALLOWED_TYPES),
+      ]);
       $output->writeln($msg->render());
 
       return Command::FAILURE;
@@ -129,18 +127,18 @@ final class MockPredictionCommand extends Command {
       return Command::FAILURE;
     }
 
-    if (in_array($type, ['last', 'both'], TRUE)) {
-      $this->mockLast($current_version, $last_record, ...$result);
+    try {
+      $this->mock($type, $current_version, $last_record, $result);
     }
+    catch (DatabaseException $exception) {
+      $msg = $this->t('Unable to save the prediction(s): @error', ['@error' => $exception->getMessage()]);
+      $output->writeln($msg->render());
 
-    // The next prediction is linked to the upcoming draw ID.
-    if (in_array($type, ['next', 'both'], TRUE)) {
-      $this->mockNext($current_version, (int) $last_record['id'] + 1);
+      return Command::FAILURE;
     }
 
     $msg = $this->t('@type prediction(s) successfully mocked.', ['@type' => ucfirst($type)]);
     $output->writeln($msg->render());
-    Cache::invalidateTags(['homepage_data']);
 
     return Command::SUCCESS;
   }
@@ -188,6 +186,34 @@ final class MockPredictionCommand extends Command {
   }
 
   /**
+   * Mock the predictions of the given type.
+   *
+   * @param string $type
+   *   The type (last, next, both).
+   * @param \Drupal\jpf_store\Enum\Versions $current_version
+   *   The current version.
+   * @param array<string, string|null> $last_record
+   *   The last draw record.
+   * @param array{matches: int, lucky: bool} $result
+   *   The expected result of the last prediction.
+   *
+   * @throws \Drupal\Core\Database\DatabaseException
+   *   Database error while saving a prediction.
+   */
+  private function mock(string $type, Versions $current_version, array $last_record, array $result): void {
+    if (in_array($type, ['last', 'both'], TRUE)) {
+      $this->mockLast($current_version, $last_record, ...$result);
+    }
+
+    if (!in_array($type, ['next', 'both'], TRUE)) {
+      return;
+    }
+
+    // The next prediction is linked to the upcoming draw ID.
+    $this->mockNext($current_version, (int) $last_record['id'] + 1);
+  }
+
+  /**
    * Mock the prediction of the last draw with the given result.
    *
    * @param \Drupal\jpf_store\Enum\Versions $current_version
@@ -199,16 +225,16 @@ final class MockPredictionCommand extends Command {
    * @param bool $lucky
    *   Whether the lucky ball is matched.
    *
-   * @throws \Exception
+   * @throws \Drupal\Core\Database\DatabaseException
+   *   Database error while saving the prediction.
    */
   private function mockLast(Versions $current_version, array $last_record, int $matches, bool $lucky): void {
-    $draw_balls = array_values(array_map(
-      intval(...),
-      array_filter(
-        array_intersect_key($last_record, array_flip(Balls::classicBallsColumn())),
-        is_numeric(...),
-      ),
-    ));
+    $draw_balls = Balls::classicBallsColumn()
+      |> array_flip(...)
+      |> (static fn (array $columns): array => array_intersect_key($last_record, $columns))
+      |> (static fn (array $values): array => array_filter($values, is_numeric(...)))
+      |> (static fn (array $values): array => array_map(intval(...), $values))
+      |> array_values(...);
     $draw_lucky = (int) ($last_record[Balls::Lucky->columnName()] ?? 0);
 
     $balls = [
@@ -222,9 +248,13 @@ final class MockPredictionCommand extends Command {
 
     $lucky_ball = $lucky
       ? $draw_lucky
-      : array_first($this->randomNumbers(array_diff(Balls::luckyNumbers(), [$draw_lucky]), 1));
+      : (
+        array_diff(Balls::luckyNumbers(), [$draw_lucky])
+          |> (fn (array $numbers): array => $this->randomNumbers($numbers, 1))
+          |> array_first(...)
+      );
 
-    $this->save($current_version, (int) $last_record['id'], $balls, $lucky_ball);
+    $this->predictionSaver->save($current_version, (int) $last_record['id'], $balls, $lucky_ball);
   }
 
   /**
@@ -235,12 +265,16 @@ final class MockPredictionCommand extends Command {
    * @param int $draw_id
    *   The upcoming draw ID.
    *
-   * @throws \Exception
+   * @throws \Drupal\Core\Database\DatabaseException
+   *   Database error while saving the prediction.
    */
   private function mockNext(Versions $current_version, int $draw_id): void {
     $balls = $this->randomNumbers(Balls::classicNumbers(), $current_version->drawnBalls());
+    $lucky_ball = Balls::luckyNumbers()
+      |> (fn (array $numbers): array => $this->randomNumbers($numbers, 1))
+      |> array_first(...);
 
-    $this->save($current_version, $draw_id, $balls, array_first($this->randomNumbers(Balls::luckyNumbers(), 1)));
+    $this->predictionSaver->save($current_version, $draw_id, $balls, $lucky_ball);
   }
 
   /**
@@ -249,12 +283,15 @@ final class MockPredictionCommand extends Command {
    * @param array<int> $numbers
    *   The candidate numbers.
    * @param int $count
-   *   How many numbers to pick.
+   *   How many numbers to pick (at most the candidates count).
    *
    * @return list<int>
    *   The picked numbers.
    */
   private function randomNumbers(array $numbers, int $count): array {
+    // Never more than the candidates (ValueError), e.g. incomplete last draw.
+    $count = min($count, count($numbers));
+
     if ($count <= 0 || $numbers === []) {
       return [];
     }
@@ -262,40 +299,11 @@ final class MockPredictionCommand extends Command {
     $randomizer = new Randomizer();
     $keys = $randomizer->pickArrayKeys($numbers, $count);
 
-    return $randomizer->shuffleArray(array_values(array_intersect_key($numbers, array_flip($keys))));
-  }
-
-  /**
-   * Replace the prediction of a draw in the DB.
-   *
-   * @param \Drupal\jpf_store\Enum\Versions $current_version
-   *   The current version.
-   * @param int $draw_id
-   *   The draw ID linked to the prediction.
-   * @param list<int> $balls
-   *   The classic balls.
-   * @param int|null $lucky
-   *   The lucky ball.
-   *
-   * @throws \Exception
-   */
-  private function save(Versions $current_version, int $draw_id, array $balls, ?int $lucky): void {
-    $fields = [
-      'draw_id' => $draw_id,
-      'version' => $current_version->value,
-      Balls::Lucky->columnName() => $lucky,
-      ...array_combine(array_slice(Balls::classicBallsColumn(), 0, count($balls)), $balls),
-    ];
-
-    $this->databaseConnection
-      ->delete(Prediction::LOTTO_PREDICT_TABLE)
-      ->condition('draw_id', $draw_id)
-      ->execute();
-
-    $this->databaseConnection
-      ->insert(Prediction::LOTTO_PREDICT_TABLE)
-      ->fields($fields)
-      ->execute();
+    return $keys
+      |> array_flip(...)
+      |> (static fn (array $picked): array => array_intersect_key($numbers, $picked))
+      |> array_values(...)
+      |> $randomizer->shuffleArray(...);
   }
 
 }

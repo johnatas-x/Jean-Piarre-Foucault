@@ -20,27 +20,6 @@ use Symfony\Component\Routing\RouteCollection;
 final class RouteSubscriberTest extends UnitTestCase {
 
   #[Test]
-  #[TestDox('Builds the /algo routes of the Python app, restricted to site administrators, without controller')]
-  public function buildsPythonRoutes(): void {
-    $collection = new RouteCollection();
-
-    new RouteSubscriber()->onBuildRoutes(new RouteBuildEvent($collection));
-
-    $route = $collection->get(RouteSubscriber::PYTHON_ROUTE);
-    $this->assertNotNull($route);
-    $this->assertSame('/algo', $route->getPath());
-    $this->assertSame(['_permission' => 'administer site configuration'], $route->getRequirements());
-    $this->assertNull($route->getDefault('_controller'));
-
-    $sub_route = $collection->get(RouteSubscriber::PYTHON_SUB_ROUTE);
-    $this->assertNotNull($sub_route);
-    $this->assertSame('/algo/{path}', $sub_route->getPath());
-    $this->assertSame(['path' => '.+', '_permission' => 'administer site configuration'], $sub_route->getRequirements());
-    $this->assertNull($sub_route->getDefault('_controller'));
-  }
-
-
-  #[Test]
   #[TestDox('Denies the password reset request routes, keeps the one-time login ones')]
   public function deniesPasswordRequestRoutes(): void {
     $collection = new RouteCollection();

@@ -1,161 +1,35 @@
+"""Version v5 engine (level 1): balls with the highest draw percentage.
+
+Contract (see versions/__init__.py): predict(conn) returns the classic balls
+and the lucky ball. Read-only: Drupal saves the prediction.
+"""
+
 from contextlib import closing
-from flask import Blueprint, render_template, redirect, url_for
-import logging
-import mysql.connector
-from typing import Any, Optional
 
-from database import get_connection
+from database import Connection
 
-blueprint = Blueprint("v5", __name__)
-
-logger = logging.getLogger(__name__)
+CLASSIC_BALLS = range(1, 50)
+LUCKY_BALLS = range(1, 11)
+DRAWN_BALLS = 5
 
 
-# --- Data helpers -----------------------------------------------------------
-
-
-def get_last_v5_draw_id(conn: mysql.connector.MySQLConnection) -> int:
+def get_stats(conn: Connection, query: str) -> dict[int, float]:
     with closing(conn.cursor()) as cursor:
-        cursor.execute(
-            "SELECT MAX(id) FROM lotto_draws WHERE version = %s",
-            ("v5",),
-        )
-        row = cursor.fetchone()
-        return int(row[0]) if row and row[0] is not None else 0
+        cursor.execute(query)
+        # Nullable column: balls without percentage are ignored (score 0).
+        return {
+            int(ball): float(percentage)  # type: ignore[arg-type]
+            for ball, percentage in cursor.fetchall()
+            if percentage is not None
+        }
 
 
-def get_ball_stats(conn: mysql.connector.MySQLConnection) -> dict[int, float]:
-    stats: dict[int, float] = {}
-    with closing(conn.cursor()) as cursor:
-        cursor.execute("SELECT ball, percentage FROM lotto_balls_stats")
-        for ball, pct in cursor.fetchall():
-            stats[int(ball)] = float(pct)
-    return stats
+def predict(conn: Connection) -> tuple[list[int], int]:
+    balls_stats = get_stats(conn, "SELECT ball, percentage FROM lotto_balls_stats")
+    lucky_stats = get_stats(conn, "SELECT ball, percentage FROM lotto_lucky_stats")
 
+    # Stable sorts: ties are broken by the smallest ball number.
+    ordered_balls = sorted(CLASSIC_BALLS, key=lambda ball: balls_stats.get(ball, 0.0), reverse=True)
+    lucky_ball = max(LUCKY_BALLS, key=lambda ball: lucky_stats.get(ball, 0.0))
 
-def get_lucky_stats(conn: mysql.connector.MySQLConnection) -> dict[int, float]:
-    stats: dict[int, float] = {}
-    with closing(conn.cursor()) as cursor:
-        cursor.execute("SELECT ball, percentage FROM lotto_lucky_stats")
-        for ball, pct in cursor.fetchall():
-            stats[int(ball)] = float(pct)
-    return stats
-
-
-def get_last_prediction(
-    conn: mysql.connector.MySQLConnection,
-) -> Optional[dict[str, Any]]:
-    with closing(conn.cursor(dictionary=True)) as cursor:
-        cursor.execute(
-            """
-            SELECT
-              id,
-              draw_id,
-              version,
-              ball_1,
-              ball_2,
-              ball_3,
-              ball_4,
-              ball_5,
-              ball_0
-            FROM lotto_prediction
-            WHERE version = %s
-            ORDER BY id DESC
-            LIMIT 1
-            """,
-            ("v5",),
-        )
-        return cursor.fetchone()
-
-
-# --- Prediction logic (level 1) -------------------------------------------------------
-
-
-def compute_prediction(conn: mysql.connector.MySQLConnection) -> dict[str, Any]:
-
-    last_draw_id = get_last_v5_draw_id(conn)
-    next_draw_id = last_draw_id + 1
-
-    balls_stats = get_ball_stats(conn)
-    lucky_stats = get_lucky_stats(conn)
-
-    # Score function for regular balls
-    def ball_score(b: int) -> float:
-        return balls_stats.get(b, 0.0)
-
-    ordered_balls = sorted(range(1, 50), key=ball_score, reverse=True)
-    selected_balls = sorted(ordered_balls[:5])
-
-    # Score function for lucky balls
-    def lucky_score(b: int) -> float:
-        return lucky_stats.get(b, 0.0)
-
-    ordered_lucky = sorted(range(1, 11), key=lucky_score, reverse=True)
-    lucky_ball = ordered_lucky[0]
-
-    return {
-        "draw_id": next_draw_id,
-        "version": "v5",
-        "ball_1": selected_balls[0],
-        "ball_2": selected_balls[1],
-        "ball_3": selected_balls[2],
-        "ball_4": selected_balls[3],
-        "ball_5": selected_balls[4],
-        "ball_0": lucky_ball,
-    }
-
-
-def save_prediction(
-    conn: mysql.connector.MySQLConnection,
-    prediction: dict[str, Any],
-) -> None:
-    with closing(conn.cursor()) as cursor:
-        cursor.execute(
-            """
-            INSERT INTO lotto_prediction
-              (draw_id, version, ball_1, ball_2, ball_3, ball_4, ball_5, ball_0)
-            VALUES
-              (%s, %s, %s, %s, %s, %s, %s, %s)
-            """,
-            (
-                prediction["draw_id"],
-                prediction["version"],
-                prediction["ball_1"],
-                prediction["ball_2"],
-                prediction["ball_3"],
-                prediction["ball_4"],
-                prediction["ball_5"],
-                prediction["ball_0"],
-            ),
-        )
-        conn.commit()
-
-
-# --- Routes -----------------------------------------------------------------
-
-
-@blueprint.get("/")
-def index():
-    last_prediction: Optional[dict[str, Any]] = None
-
-    try:
-        conn = get_connection()
-        with closing(conn):
-            last_prediction = get_last_prediction(conn)
-    except mysql.connector.Error as exc:
-        logger.error("[v5] Database error in index(): %s", exc)
-
-    return render_template("v5.html", last_prediction=last_prediction)
-
-
-@blueprint.post("/predict")
-def predict():
-    try:
-        conn = get_connection()
-        with closing(conn):
-            prediction = compute_prediction(conn)
-            save_prediction(conn, prediction)
-    except mysql.connector.Error as exc:
-        logger.error("[v5] Database error in predict(): %s", exc)
-
-    return redirect(url_for("v5.index"))
+    return sorted(ordered_balls[:DRAWN_BALLS]), lucky_ball

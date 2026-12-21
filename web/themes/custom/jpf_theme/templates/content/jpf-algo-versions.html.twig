@@ -1,0 +1,21 @@
+{#
+/**
+ * @file
+ * Theme override of the algorithm versions list (jpf_algo).
+ *
+ * Available variables:
+ * - versions: list of versions (version, url, current).
+ */
+#}
+<ul class="card-grid">
+  {% for item in versions %}
+    <li>
+      {{ include('jpf_theme:link-card', {
+        url: item.url,
+        title: item.version,
+        description: item.current ? 'Current version'|t : 'Closed version'|t,
+        current: item.current,
+      }, with_context: false) }}
+    </li>
+  {% endfor %}
+</ul>

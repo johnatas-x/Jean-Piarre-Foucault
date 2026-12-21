@@ -1,7 +1,7 @@
-jpf_utils.python.main:
+jpf_algo.versions.main:
   title: 'Algorithms'
   description: 'Prediction algorithms (administrators only).'
-  route_name: jpf_utils.python
+  route_name: jpf_algo.versions
   menu_name: main
   class: Drupal\jpf_utils\Plugin\Menu\PublicMenuLink
   weight: 20

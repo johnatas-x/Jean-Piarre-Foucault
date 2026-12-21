@@ -60,7 +60,7 @@ class HomepageController extends ControllerBase {
         'tags' => [
           'homepage_data',
         ],
-        // Predictions are inserted by the Python app without invalidation.
+        // Safety net: predictions (PredictionSaver) and imports invalidate it.
         'max-age' => self::MAX_AGE,
       ],
     ];

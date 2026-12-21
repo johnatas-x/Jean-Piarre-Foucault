@@ -2,21 +2,20 @@
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
 #  modules/custom/jpf_utils/jpf_utils.info.yml
-#  modules/custom/jpf_utils/jpf_utils.links.menu.yml
 #  modules/custom/jpf_utils/src/Enum/Days.php
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-18 11:08+0100\n"
-"PO-Revision-Date: 2026-12-18 11:08+0100\n"
+"POT-Creation-Date: 2026-12-21 11:45+0100\n"
+"PO-Revision-Date: 2026-12-21 11:45+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #: modules/custom/jpf_utils/jpf_utils.info.yml:0
 msgid "JPF: Utils"
@@ -31,14 +30,6 @@ msgstr ""
 #: modules/custom/jpf_utils/jpf_utils.info.yml:0
 msgid "Custom"
 msgstr "Personnalisé"
-
-#: modules/custom/jpf_utils/jpf_utils.links.menu.yml:0
-msgid "Algorithms"
-msgstr "Algorithmes"
-
-#: modules/custom/jpf_utils/jpf_utils.links.menu.yml:0
-msgid "Prediction algorithms (administrators only)."
-msgstr "Algorithmes de prédiction (administrateurs uniquement)."
 
 #: modules/custom/jpf_utils/src/Enum/Days.php:58
 msgid "Monday"

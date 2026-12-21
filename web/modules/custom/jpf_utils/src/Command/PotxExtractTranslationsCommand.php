@@ -383,7 +383,7 @@ class PotxExtractTranslationsCommand extends Command {
   private function getLanguageCodes(?string $languageCode): array {
     $language_codes = $this->languageManager->getLanguages()
       |> (fn (array $languages): array => array_filter($languages, $this->isValidTranslatableLanguage(...)))
-      |> array_keys(...);
+      |> (static fn (array $languages): array => array_keys($languages));
 
     if ($languageCode === NULL && $language_codes === []) {
       $this->display('ERROR', 'Failed to load any language that is suitable for translations.');
@@ -447,8 +447,12 @@ class PotxExtractTranslationsCommand extends Command {
     $list = [];
 
     foreach ($projects as $project) {
+      $status = property_exists($project, 'status')
+        ? $project->status
+        : 1;
+
       if (
-        (property_exists($project, 'status') ? $project->status : 1) !== 1
+        $status !== 1
         || ($projectType ?? $project->getType()) !== $project->getType()
         || ($projectName ?? $project->getName()) !== $project->getName()
         || !str_contains($project->getPath(), $customGroup . DIRECTORY_SEPARATOR)

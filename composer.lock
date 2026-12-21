@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "aa388bfb4a7f762d02aa81619caa05f8",
+    "content-hash": "5a5a68826586ec1119e773dfceae51e3",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -17876,6 +17876,7 @@
         "ext-pdo": "*",
         "ext-simplexml": "*",
         "ext-tokenizer": "*",
+        "ext-uri": "*",
         "ext-xmlwriter": "*",
         "ext-zip": "*"
     },

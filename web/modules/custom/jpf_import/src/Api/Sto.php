@@ -63,6 +63,9 @@ abstract class Sto {
    *
    * @return string
    *   The download URL.
+   *
+   * @throws \Uri\InvalidUriException
+   *   Invalid URL (constant parts: never in practice).
    */
   #[\NoDiscard]
   public static function buildDownloadUrl(Versions $version): string {

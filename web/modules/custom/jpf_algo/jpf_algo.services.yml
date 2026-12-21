@@ -1,2 +1,8 @@
 parameters:
   jpf_algo.skip_procedural_hook_scan: true
+services:
+  _defaults:
+    autoconfigure: true
+    autowire: true
+  Drupal\jpf_algo\Services\AlgoClient: ~
+  Drupal\jpf_algo\Services\PredictionSaver: ~

@@ -111,13 +111,12 @@ abstract class CustomFieldBase extends FieldPluginBase implements CacheableDepen
    *   The current values or null if not a string.
    */
   protected function getCurrentValues(ResultRow $values): array {
-    return array_combine(
-      static::QUERY_DB_FIELDS,
-      array_map(
-        fn ($field) => $this->getCurrentValue($values, $field),
-        static::QUERY_DB_FIELDS,
-      ),
-    );
+    return static::QUERY_DB_FIELDS
+      |> (fn (array $fields): array => array_map(
+        fn (string $field): ?string => $this->getCurrentValue($values, $field),
+        $fields,
+      ))
+      |> (static fn (array $current_values): array => array_combine(static::QUERY_DB_FIELDS, $current_values));
   }
 
 }

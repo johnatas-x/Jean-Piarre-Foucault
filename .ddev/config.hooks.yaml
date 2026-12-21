@@ -2,3 +2,11 @@ hooks:
   post-start:
     # Generate the Drupal hash salt once per environment (gitignored).
     - exec: test -s /var/www/html/.hash_salt || php -r 'echo base64_encode(random_bytes(55));' > /var/www/html/.hash_salt
+    # Python API secrets (gitignored, owner only): HMAC key shared with Drupal, read-only DB user password.
+    - exec: |
+        cd /var/www/html/.ddev/secrets
+        for secret in algo_api_key algo_db_password; do
+          test -s "$secret" || (umask 077 && php -r 'echo bin2hex(random_bytes(32));' > "$secret")
+        done
+    # Read-only DB user of the Python API (SELECT on existing lotto_* tables).
+    - exec-host: ddev algo-grants

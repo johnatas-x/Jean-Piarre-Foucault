@@ -95,7 +95,7 @@ readonly class Database implements DatabaseInterface {
     $validated_record = [];
 
     foreach ($record as $key => $value) {
-      if (!is_string($key) || !is_string($value) && !is_null($value)) {
+      if (!is_string($key) || (!is_string($value) && !is_null($value))) {
         throw new \UnexpectedValueException('Bad type.');
       }
 

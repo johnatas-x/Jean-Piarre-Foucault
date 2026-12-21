@@ -1,0 +1,20 @@
+{#
+/**
+ * @file
+ * Default theme implementation of the algorithm versions list.
+ *
+ * Available variables:
+ * - versions: list of versions, each with:
+ *   - version: the version (e.g. v5).
+ *   - url: the version page URL.
+ *   - current: whether it is the current version.
+ */
+#}
+<ul class="algo-versions">
+  {% for item in versions %}
+    <li>
+      <a href="{{ item.url }}"{{ item.current ? ' aria-current="true"' }}>{{ item.version }}</a>
+      {% if item.current %}({{ 'current version'|t }}){% endif %}
+    </li>
+  {% endfor %}
+</ul>

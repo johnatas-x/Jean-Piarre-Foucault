@@ -1,3 +1,6 @@
 # Ignore private algo until I'm rich.
-/jean-pyarre/templates/v5.html
 /jean-pyarre/versions/v5.py
+# Obsolete private template (pages rendered by Drupal now).
+/jean-pyarre/templates/
+# Bytecode (host runs).
+__pycache__/

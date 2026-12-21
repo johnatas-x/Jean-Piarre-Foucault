@@ -53,7 +53,10 @@ enum Versions: string {
 
     return array_find(
       self::cases(),
-      static fn ($version) => $version->begin() <= $today && ($version->end() === '' || $version->end() >= $today),
+      static fn (self $version): bool => (
+        $version->begin() <= $today
+        && ($version->end() === '' || $version->end() >= $today)
+      ),
     );
   }
 

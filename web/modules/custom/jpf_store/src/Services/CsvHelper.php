@@ -146,13 +146,16 @@ readonly class CsvHelper implements CsvHelperInterface {
    *   TRUE if all record values match the stored ones.
    */
   private function isSameRecord(array $record, array $last_record): bool {
-    foreach ($record as $key => $value) {
-      if (!array_key_exists($key, $last_record) || (string) $value !== (string) $last_record[$key]) {
-        return FALSE;
-      }
-    }
-
-    return TRUE;
+    return array_all(
+      $record,
+      static fn (int|string|null $value, string $key): bool => (
+        array_key_exists(
+          $key,
+          $last_record,
+        )
+        && (string) $value === (string) $last_record[$key]
+      ),
+    );
   }
 
 }

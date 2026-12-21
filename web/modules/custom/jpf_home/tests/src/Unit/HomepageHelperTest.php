@@ -168,7 +168,7 @@ final class HomepageHelperTest extends UnitTestCase {
     $predict_storage->method('loadByProperties')->willReturn([]);
 
     $this->entityTypeManager->method('getStorage')
-      ->willReturnCallback(fn (string $type) => match ($type) {
+      ->willReturnCallback(static fn (string $type): EntityStorageInterface => match ($type) {
         'draw' => $draw_storage,
         'prediction' => $predict_storage,
       });
@@ -294,10 +294,10 @@ final class HomepageHelperTest extends UnitTestCase {
     [$year, $month, $day] = explode('-', $last);
     $this->jpfDatabase->method('getLastRecord')->willReturn(['version' => $version, 'year' => $year, 'month' => $month, 'day' => $day]);
 
-    $this->assertSame(
-      $expected === NULL ? NULL : new \DateTime("$expected 00:00:00")->getTimestamp(),
-      $this->helper->nextDrawTimestamp(),
-    );
+    $expected_timestamp = $expected === NULL
+      ? NULL
+      : new \DateTime("$expected 00:00:00")->getTimestamp();
+    $this->assertSame($expected_timestamp, $this->helper->nextDrawTimestamp());
   }
 
   #[Test]

@@ -90,7 +90,9 @@ final readonly class JpfThemeHooks {
     }
 
     $query = $main_request->getQueryString();
-    $destination = $main_request->getPathInfo() . ($query === NULL ? '' : '?' . $query);
+    $destination = $query === NULL
+      ? $main_request->getPathInfo()
+      : $main_request->getPathInfo() . '?' . $query;
 
     $variables['login_url'] = Url::fromRoute(
       'user.login',

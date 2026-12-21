@@ -19,6 +19,7 @@
         "ext-pdo": "*",
         "ext-simplexml": "*",
         "ext-tokenizer": "*",
+        "ext-uri": "*",
         "ext-xmlwriter": "*",
         "ext-zip": "*",
         "composer/installers": "^2.3",

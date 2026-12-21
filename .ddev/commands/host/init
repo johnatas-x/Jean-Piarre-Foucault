@@ -47,7 +47,6 @@ copy_if_missing() {
     cp "$1" "$2"
   fi
 }
-copy_if_missing "$DDEV_APPROOT/python/jean-pyarre/templates/v5.html.example" "$DDEV_APPROOT/python/jean-pyarre/templates/v5.html"
 copy_if_missing "$DDEV_APPROOT/python/jean-pyarre/versions/v5.py.example" "$DDEV_APPROOT/python/jean-pyarre/versions/v5.py"
 copy_if_missing "$DDEV_APPROOT/.ddev/files/development.services.example.yml" "$WEB_PATH/sites/development.services.yml"
 yellow_boxed "Start project"
@@ -62,6 +61,8 @@ yellow_boxed "Update site"
 ddev update
 yellow_boxed "Init data"
 ddev dr fill-lotto-draws-data --all
+yellow_boxed "Python API read-only DB user"
+ddev algo-grants
 ddev dr cron
 yellow_boxed "Clear caches"
 ddev dr cr
