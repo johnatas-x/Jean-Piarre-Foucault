@@ -8,7 +8,7 @@
     "johnatas-x"
   ],
   "prHourlyLimit": 3,
-  "minimumReleaseAge": "2 days",
+  "minimumReleaseAge": "1 day",
   "commitMessageTopic": "{{depName}}",
   "commitMessageExtra": "from {{#if (equals currentValue newValue)}}{{{currentVersion}}} to {{{newVersion}}}{{else}}{{{currentValue}}} to {{{newValue}}}{{/if}}",
   "postUpdateOptions": [
