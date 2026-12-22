@@ -6,9 +6,12 @@ namespace Drupal\jpf_utils\Command;
 
 use Drupal\Core\Extension\ExtensionList;
 use Drupal\Core\File\Exception\FileException;
-use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Language\LanguageInterface;
 use Drupal\Core\Language\LanguageManagerInterface;
+use Drupal\jpf_utils\Services\CorePluralForms;
+use Drupal\jpf_utils\Services\CorePluralFormsInterface;
+use Drupal\jpf_utils\Services\TranslationFileWriter;
+use Drupal\jpf_utils\Services\TranslationFileWriterInterface;
 use Drupal\locale\LocaleLanguages;
 use Drupal\potx\ApiVersion;
 use Drupal\potx\Diagnostic\DiagnosticFormatter;
@@ -69,14 +72,16 @@ class PotxExtractTranslationsCommand extends Command {
    *   The theme extension list.
    * @param \Drupal\Core\Extension\ExtensionList $extensionListProfile
    *   The profile extension list.
-   * @param \Drupal\Core\File\FileSystemInterface $fileSystem
-   *   The file system.
    * @param \Drupal\Core\Language\LanguageManagerInterface $languageManager
    *   The language manager.
    * @param \Drupal\potx\Potx $potx
    *   The translation template extractor.
    * @param \Drupal\locale\LocaleLanguages $localeLanguages
    *   The locale languages helper.
+   * @param \Drupal\jpf_utils\Services\CorePluralFormsInterface $corePluralForms
+   *   The plural formulae of the translations of Drupal core.
+   * @param \Drupal\jpf_utils\Services\TranslationFileWriterInterface $poFileWriter
+   *   The writer of the translation files.
    */
   public function __construct(
     #[Autowire(service: 'extension.list.module')]
@@ -85,10 +90,13 @@ class PotxExtractTranslationsCommand extends Command {
     private readonly ExtensionList $extensionListTheme,
     #[Autowire(service: 'extension.list.profile')]
     private readonly ExtensionList $extensionListProfile,
-    private readonly FileSystemInterface $fileSystem,
     private readonly LanguageManagerInterface $languageManager,
     private readonly Potx $potx,
     private readonly LocaleLanguages $localeLanguages,
+    #[Autowire(service: CorePluralForms::class)]
+    private readonly CorePluralFormsInterface $corePluralForms,
+    #[Autowire(service: TranslationFileWriter::class)]
+    private readonly TranslationFileWriterInterface $poFileWriter,
   ) {
     parent::__construct();
   }
@@ -219,6 +227,14 @@ class PotxExtractTranslationsCommand extends Command {
    */
   private function extractTranslations(array $projects, array $languageCodes): array {
     $this->io->title('Extracting translations.');
+    $missing = array_filter($languageCodes, fn (string $code): bool => $this->corePluralForms->get($code) === NULL);
+
+    foreach ($missing as $code) {
+      $this->display('WARNING', strtr('No plural formula found for language @code: fix the header manually.', [
+        '@code' => $code,
+      ]));
+    }
+
     $this->io->progressStart(count($projects) * count($languageCodes));
     $rows = [];
 
@@ -227,7 +243,7 @@ class PotxExtractTranslationsCommand extends Command {
       $catalog = $this->extractCatalog($project_name, $project_path);
 
       foreach ($languageCodes as $language_code) {
-        $file = $this->writeTranslationFile($catalog, $project_name, $project_path, $language_code);
+        $file = $this->poFileWriter->write($catalog, $project_name, $project_path, $language_code);
         $rows[] = [$project_name, $language_code, $file];
         $this->io->progressAdvance();
       }
@@ -312,63 +328,6 @@ class PotxExtractTranslationsCommand extends Command {
     }
 
     return $result->catalog;
-  }
-
-  /**
-   * Writes the translatable strings of one project into one .po file.
-   *
-   * @param \Drupal\potx\Extraction\Catalog|null $catalog
-   *   The catalog of the strings, or NULL when the project has no source files.
-   * @param string $projectName
-   *   The name of the project.
-   * @param string $projectPath
-   *   The path of the project.
-   * @param string $languageCode
-   *   The code of the language.
-   *
-   * @return string|null
-   *   The path of the written translation file, or NULL when the project
-   *   contains no translatable strings and nothing was written.
-   *
-   * @throws \Drupal\Core\File\Exception\FileException
-   *   When the translation file cannot be written.
-   */
-  private function writeTranslationFile(
-    ?Catalog $catalog,
-    string $projectName,
-    string $projectPath,
-    string $languageCode,
-  ): ?string {
-    if ($catalog === NULL) {
-      return NULL;
-    }
-
-    // The name is the title in the header of the file, so use the file name.
-    $name = $projectName . '.' . $languageCode;
-    $template = $this->potx->buildTemplate($catalog, $name, $languageCode, $languageCode);
-
-    if ($template === NULL) {
-      return NULL;
-    }
-
-    $directory = $projectPath . '/translations';
-    $file = $directory . '/' . $name . '.po';
-    $prepared = $this->fileSystem->prepareDirectory(
-      $directory,
-      FileSystemInterface::CREATE_DIRECTORY | FileSystemInterface::MODIFY_PERMISSIONS,
-    );
-
-    if ($prepared === FALSE) {
-      throw new FileException(
-        strtr('Cannot create translations directory for project %project.', ['%project' => $projectName]),
-      );
-    }
-
-    if (file_put_contents($file, $template->content()) === FALSE) {
-      throw new FileException(strtr('Failed to write translation file %file.', ['%file' => $file]));
-    }
-
-    return $file;
   }
 
   /**

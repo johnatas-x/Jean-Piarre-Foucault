@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Drupal\Tests\jpf_utils\Build;
 
 use Drupal\jpf_utils\Routing\RouteSubscriber;
+use Drupal\jpf_utils\Services\CorePluralForms;
+use Drupal\jpf_utils\Services\TranslationFileWriter;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
@@ -34,6 +36,8 @@ final class JpfUtilsBuildTest extends JpfBuildTestBase {
 
     $this->assertCommonServices($services);
     $this->assertArrayHasKey(RouteSubscriber::class, $services['services']);
+    $this->assertArrayHasKey(CorePluralForms::class, $services['services']);
+    $this->assertArrayHasKey(TranslationFileWriter::class, $services['services']);
   }
 
 }

@@ -13,7 +13,8 @@
 #}
 <div class="algo-version">
   {% if end_date %}
-    <p>{{ 'This version has no longer been accessible since @date.'|t({'@date': end_date|format_date('custom', 'd/m/Y')}) }}</p>
+    {% set date = end_date|format_date('custom', 'd/m/Y') %}
+    <p>{{ 'This version has no longer been accessible since @date.'|t({'@date': date}) }}</p>
   {% else %}
     {{ form }}
     <h2>{{ 'Last recorded prediction'|t }}</h2>

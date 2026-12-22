@@ -6,12 +6,15 @@ namespace Drupal\Tests\jpf_utils\Kernel;
 
 use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ExtensionList;
+use Drupal\Core\File\FileSystemInterface;
 use Drupal\Core\Language\Language;
 use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\jpf_utils\Command\PotxExtractTranslationsCommand;
 use Drupal\jpf_utils\Drush\Commands\PotxExtractTranslationsCommand as DrushPotxExtractTranslationsCommand;
+use Drupal\jpf_utils\Services\CorePluralForms;
+use Drupal\jpf_utils\Services\TranslationFileWriter;
 use Drupal\language\Entity\ConfigurableLanguage;
 use Drupal\locale\LocaleLanguages;
 use Drupal\potx\Potx;
@@ -27,6 +30,8 @@ use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(PotxExtractTranslationsCommand::class)]
 #[CoversClass(DrushPotxExtractTranslationsCommand::class)]
+#[CoversClass(CorePluralForms::class)]
+#[CoversClass(TranslationFileWriter::class)]
 #[Group('Custom')]
 #[TestDox('Utils: PotxExtractTranslationsCommand kernel')]
 #[RunTestsInSeparateProcesses]
@@ -128,6 +133,46 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
     $this->assertStringContainsString("msgid \"Fixture string\"\nmsgstr \"Chaîne de test\"", $content);
     $this->assertStringContainsString("msgid \"Untranslated string\"\nmsgstr \"\"", $content);
     $this->assertStringNotContainsString('Submodule string', $content);
+  }
+
+  #[Test]
+  #[TestDox('Writes the plural formula of the translation of Drupal core in the header')]
+  public function writesPluralFormsOfCore(): void {
+    $module = $this->createProject('jpf_potx_test', ['src/Fixture.php' => "<?php\n\nt('Fixture string');\n"]);
+    $file_system = $this->container->get('file_system');
+    $directory = 'translations://';
+    $file_system->prepareDirectory($directory, FileSystemInterface::CREATE_DIRECTORY);
+    $core_file = $directory . 'drupal-11.0.0.fr.po';
+    file_put_contents($core_file, "msgid \"\"\nmsgstr \"\"\n\"Plural-Forms: nplurals=2; plural=(n>1);\\n\"\n");
+
+    $tester = $this->executeCommand([], [$module]);
+    // Not shared with the other methods.
+    $file_system->delete($core_file);
+
+    $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+    $this->assertStringNotContainsString('No plural formula found', $this->getDisplay($tester));
+    $this->assertStringContainsString(
+      '"Plural-Forms: nplurals=2; plural=(n>1);\\n"',
+      (string) file_get_contents($module->getPath() . '/translations/jpf_potx_test.fr.po'),
+    );
+  }
+
+  #[Test]
+  #[TestDox('Keeps the plural formula placeholder without translation of Drupal core')]
+  public function keepsPluralFormsPlaceholder(): void {
+    $module = $this->createProject('jpf_potx_test', ['src/Fixture.php' => "<?php\n\nt('Fixture string');\n"]);
+
+    $tester = $this->executeCommand([], [$module]);
+
+    $this->assertSame(Command::SUCCESS, $tester->getStatusCode());
+    $this->assertStringContainsString(
+      'No plural formula found for language fr: fix the header manually.',
+      $this->getDisplay($tester),
+    );
+    $this->assertStringContainsString(
+      '"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\\n"',
+      (string) file_get_contents($module->getPath() . '/translations/jpf_potx_test.fr.po'),
+    );
   }
 
   #[Test]
@@ -299,10 +344,11 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
       $this->createExtensionList($modules),
       $this->createExtensionList($themes),
       $this->createExtensionList([]),
-      $this->container->get('file_system'),
       $languageManager ?? $this->container->get('language_manager'),
       $this->container->get(Potx::class),
       $this->container->get(LocaleLanguages::class),
+      $this->container->get(CorePluralForms::class),
+      $this->container->get(TranslationFileWriter::class),
     );
     $tester = new CommandTester($command);
     $tester->execute($input);
