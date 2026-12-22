@@ -1,4 +1,4 @@
-"""Version v5 engine (level 3): best day of the week first, then recent draw frequency, then draw percentage.
+"""Version v5 engine (level 4): best day of the week first, then recent draw frequency, then delay, then percentage.
 
 Contract (see versions/__init__.py): predict(conn, draw_day) returns the classic balls
 and the lucky ball. Read-only: Drupal saves the prediction.
@@ -6,7 +6,8 @@ and the lucky ball. Read-only: Drupal saves the prediction.
 
 from collections import Counter
 from contextlib import closing
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import date
 
 from database import Connection
 
@@ -21,63 +22,94 @@ RECENT_DRAWS = 100
 # Separator of tied best days (Drupal FillStatsInterface::DAYS_SEPARATOR).
 DAYS_SEPARATOR = " or "
 
+# Format of the last outing date (Drupal FillStats::getLast()).
+LAST_FORMAT = "%Y/%m/%d"
+
 
 @dataclass(frozen=True)
 class BallStats:
     percentage: float = 0.0
     # Days on which the ball is released the most (empty: all draw days tied).
     best_days: frozenset[str] = frozenset()
+    # Last outing (None: never drawn).
+    last: date | None = None
+    # Average number of days between two outings (None: drawn less than twice).
+    frequency: int | None = None
+
+    def delay(self, reference: date | None) -> int:
+        """Whole number of average gaps elapsed since the last outing (unknown: 0)."""
+        if reference is None or self.last is None or not self.frequency:
+            return 0
+        return max((reference - self.last).days, 0) // self.frequency
+
+
+@dataclass(frozen=True)
+class RecentDraws:
+    classic: Counter[int] = field(default_factory=Counter)
+    lucky: Counter[int] = field(default_factory=Counter)
+    # Date of the last draw of the version (None: no draw).
+    last_date: date | None = None
 
 
 def get_stats(conn: Connection, query: str) -> dict[int, BallStats]:
     with closing(conn.cursor()) as cursor:
         cursor.execute(query)
-        # Nullable columns: balls without percentage are ignored (score 0), no best day = neutral.
+        # Nullable columns: balls without percentage are ignored (score 0), other NULL = neutral.
         return {
             int(ball): BallStats(  # type: ignore[arg-type]
                 float(percentage),  # type: ignore[arg-type]
                 frozenset(str(best_day).split(DAYS_SEPARATOR)) if best_day is not None else frozenset(),
+                date.strptime(str(last), LAST_FORMAT) if last is not None else None,
+                int(frequency) if frequency is not None else None,  # type: ignore[arg-type]
             )
-            for ball, percentage, best_day in cursor.fetchall()
+            for ball, percentage, best_day, last, frequency in cursor.fetchall()
             if percentage is not None
         }
 
 
-def recent_frequencies(conn: Connection) -> tuple[Counter[int], Counter[int]]:
+def recent_draws(conn: Connection) -> RecentDraws:
     """Outings of the classic and lucky balls over the last RECENT_DRAWS draws of the version."""
     with closing(conn.cursor()) as cursor:
         cursor.execute(
-            "SELECT ball_1, ball_2, ball_3, ball_4, ball_5, ball_0 FROM lotto_draws WHERE version = %s"
-            " ORDER BY year DESC, month DESC, day DESC, which_draw DESC LIMIT %s",
+            "SELECT year, month, day, ball_1, ball_2, ball_3, ball_4, ball_5, ball_0 FROM lotto_draws"
+            " WHERE version = %s ORDER BY year DESC, month DESC, day DESC, which_draw DESC LIMIT %s",
             (VERSION, RECENT_DRAWS),
         )
         draws = cursor.fetchall()
-    classic: Counter[int] = Counter()
-    lucky: Counter[int] = Counter()
-    for *balls, lucky_ball in draws:
-        classic.update(int(ball) for ball in balls if ball is not None)  # type: ignore[arg-type]
+    recent = RecentDraws()
+    if draws:
+        # Most recent draw first.
+        year, month, day, *_ = draws[0]
+        recent = RecentDraws(last_date=date(int(year), int(month), int(day)))  # type: ignore[arg-type]
+    for _year, _month, _day, *balls, lucky_ball in draws:
+        recent.classic.update(int(ball) for ball in balls if ball is not None)  # type: ignore[arg-type]
         if lucky_ball is not None:
-            lucky[int(lucky_ball)] += 1  # type: ignore[arg-type]
-    return classic, lucky
+            recent.lucky[int(lucky_ball)] += 1  # type: ignore[arg-type]
+    return recent
 
 
-def ranking(balls: range, stats: dict[int, BallStats], recent: Counter[int], draw_day: str | None) -> list[int]:
-    """Best day of the draw first, then most drawn recently, then by percentage (ties: smallest ball)."""
+def ranking(
+    balls: range, stats: dict[int, BallStats], recent: Counter[int], last_date: date | None, draw_day: str | None
+) -> list[int]:
+    """Best day of the draw first, then most drawn recently, then most delayed, then by percentage.
 
-    def score(ball: int) -> tuple[bool, int, float]:
+    Ties: smallest ball.
+    """
+
+    def score(ball: int) -> tuple[bool, int, int, float]:
         ball_stats = stats.get(ball, BallStats())
-        return draw_day in ball_stats.best_days, recent[ball], ball_stats.percentage
+        return draw_day in ball_stats.best_days, recent[ball], ball_stats.delay(last_date), ball_stats.percentage
 
     # Stable sort.
     return sorted(balls, key=score, reverse=True)
 
 
 def predict(conn: Connection, draw_day: str | None) -> tuple[list[int], int]:
-    balls_stats = get_stats(conn, "SELECT ball, percentage, best_day FROM lotto_balls_stats")
-    lucky_stats = get_stats(conn, "SELECT ball, percentage, best_day FROM lotto_lucky_stats")
-    recent_balls, recent_lucky = recent_frequencies(conn)
+    balls_stats = get_stats(conn, "SELECT ball, percentage, best_day, last, frequency FROM lotto_balls_stats")
+    lucky_stats = get_stats(conn, "SELECT ball, percentage, best_day, last, frequency FROM lotto_lucky_stats")
+    recent = recent_draws(conn)
 
-    ordered_balls = ranking(CLASSIC_BALLS, balls_stats, recent_balls, draw_day)
-    lucky_ball = ranking(LUCKY_BALLS, lucky_stats, recent_lucky, draw_day)[0]
+    ordered_balls = ranking(CLASSIC_BALLS, balls_stats, recent.classic, recent.last_date, draw_day)
+    lucky_ball = ranking(LUCKY_BALLS, lucky_stats, recent.lucky, recent.last_date, draw_day)[0]
 
     return sorted(ordered_balls[:DRAWN_BALLS]), lucky_ball

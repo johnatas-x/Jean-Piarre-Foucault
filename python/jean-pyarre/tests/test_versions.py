@@ -1,5 +1,6 @@
 import importlib.machinery
 import importlib.util
+from datetime import date
 from pathlib import Path
 from types import ModuleType
 from unittest.mock import MagicMock
@@ -18,14 +19,23 @@ def load_example() -> ModuleType:
     return module
 
 
-Stats = list[tuple[int, float | None, str | None]]
+# ball, percentage, best_day[, last, frequency]
+Stats = list[tuple[int | float | str | None, ...]]
 Draws = list[tuple[int | None, ...]]
+
+# Date of the last draw (year, month, day).
+LAST_DRAW = (2026, 12, 19)
+
+
+def stats_rows(stats: Stats) -> Stats:
+    """Missing last/frequency columns = NULL."""
+    return [row + (None,) * (5 - len(row)) for row in stats]
 
 
 def fake_conn(balls: Stats, lucky: Stats, draws: Draws | None = None) -> MagicMock:
-    """Fetched in order: classic balls stats, lucky balls stats, recent draws (ball_1…ball_5, ball_0)."""
+    """Fetched in order: classic balls stats, lucky balls stats, recent draws (date, ball_1…ball_5, ball_0)."""
     conn = MagicMock()
-    conn.cursor.return_value.fetchall.side_effect = [balls, lucky, draws or []]
+    conn.cursor.return_value.fetchall.side_effect = [stats_rows(balls), stats_rows(lucky), draws or []]
     return conn
 
 
@@ -88,7 +98,11 @@ def test_example_engine_prefers_recent_frequency() -> None:
     module = load_example()
     balls = [(ball, float(ball), None) for ball in range(1, 50)]
     lucky = [(ball, float(ball), None) for ball in range(1, 11)]
-    draws: Draws = [(1, 2, 3, 4, 5, 3), (1, 2, 3, 6, 7, 3), (1, 2, 8, 9, None, None)]
+    draws: Draws = [
+        (*LAST_DRAW, 1, 2, 3, 4, 5, 3),
+        (*LAST_DRAW, 1, 2, 3, 6, 7, 3),
+        (*LAST_DRAW, 1, 2, 8, 9, None, None),
+    ]
     # Most drawn recently first (1, 2: 3 times; 3: twice), then the best percentages among the balls drawn once.
     assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([1, 2, 3, 8, 9], 3)
 
@@ -97,7 +111,7 @@ def test_example_engine_best_day_before_recent_frequency() -> None:
     module = load_example()
     balls = [(ball, float(ball), "Saturday" if ball in {40, 41} else None) for ball in range(1, 50)]
     lucky = [(ball, float(ball), "Saturday" if ball == 9 else None) for ball in range(1, 11)]
-    draws: Draws = [(1, 2, 3, 4, 5, 1)] * 2
+    draws: Draws = [(*LAST_DRAW, 1, 2, 3, 4, 5, 1)] * 2
     # Draw day balls first, then the recent ones (tied: by percentage).
     assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([3, 4, 5, 40, 41], 9)
 
@@ -110,3 +124,54 @@ def test_example_engine_queries_recent_draws_of_the_version() -> None:
     assert "FROM lotto_draws WHERE version = %s" in query
     assert "LIMIT %s" in query
     assert params == ("v5", module.RECENT_DRAWS)
+
+
+def test_example_engine_prefers_delayed_balls() -> None:
+    module = load_example()
+    # Last draw 2026/12/19: 30 days / 10 = 3 gaps, 10 days / 5 = 2, 1 day / 30 = 0.
+    delays = {10: ("2026/11/19", 10), 20: ("2026/12/09", 5), 30: ("2026/12/18", 30)}
+    balls: Stats = [(ball, float(ball), None, *delays.get(ball, (None, None))) for ball in range(1, 50)]
+    lucky: Stats = [(ball, float(ball), None, "2026/12/01" if ball == 2 else None, 9) for ball in range(1, 11)]
+    draws: Draws = [(*LAST_DRAW, None, None, None, None, None, None)]
+    # Most delayed first, then the best percentages.
+    assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([10, 20, 47, 48, 49], 2)
+
+
+def test_example_engine_recent_frequency_before_delay() -> None:
+    module = load_example()
+    balls: Stats = [(ball, float(ball), None, "2026/01/01" if ball == 10 else None, 10) for ball in range(1, 50)]
+    lucky: Stats = [(ball, float(ball), None, "2026/01/01" if ball == 2 else None, 10) for ball in range(1, 11)]
+    draws: Draws = [(*LAST_DRAW, 1, 2, 3, 4, None, 1)]
+    # Recent balls first, then the delayed one.
+    assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([1, 2, 3, 4, 10], 1)
+
+
+def test_example_engine_delay_without_draws() -> None:
+    module = load_example()
+    balls: Stats = [(ball, float(ball), None, "2000/01/01" if ball == 10 else None, 10) for ball in range(1, 50)]
+    # No draw: no reference date, delay ignored.
+    assert module.predict(fake_conn(balls, []), "Saturday") == ([45, 46, 47, 48, 49], 1)
+
+
+def test_example_ball_delay() -> None:
+    module = load_example()
+    reference = date(*LAST_DRAW)
+    stats = module.BallStats
+    assert stats(last=date(2026, 11, 19), frequency=10).delay(reference) == 3
+    assert stats(last=date(2026, 12, 10), frequency=10).delay(reference) == 0
+    assert stats(last=date(2026, 12, 9), frequency=10).delay(reference) == 1
+    # Unknown data or reference, last after the reference: neutral.
+    assert stats(last=date(2026, 11, 19), frequency=10).delay(None) == 0
+    assert stats(last=None, frequency=10).delay(reference) == 0
+    assert stats(last=date(2026, 11, 19), frequency=None).delay(reference) == 0
+    assert stats(last=date(2026, 11, 19), frequency=0).delay(reference) == 0
+    assert stats(last=date(2027, 1, 1), frequency=10).delay(reference) == 0
+
+
+def test_example_engine_reads_last_and_frequency() -> None:
+    module = load_example()
+    conn = fake_conn([], [])
+    module.predict(conn, None)
+    queries = [call.args[0] for call in conn.cursor.return_value.execute.call_args_list]
+    assert all("last, frequency" in query for query in queries[:2])
+    assert "SELECT year, month, day," in queries[2]

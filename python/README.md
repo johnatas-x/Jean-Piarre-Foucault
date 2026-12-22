@@ -32,14 +32,16 @@ Returns the balls with the highest draw percentage.
 Takes into account the best day of the week for draws: balls whose best day is the next draw day come first,
 then by draw percentage.
 
-### Level 3 *(current release)*
+### Level 3
 Considers recent draw frequency: after the best day of the week, the balls drawn the most over the last
 100 draws come first, then by draw percentage.
 
-### Level 4 *(next release)*
-Considers the date of the last draw.
+### Level 4 *(current release)*
+Considers the date of the last draw: after the recent frequency, the most delayed balls come first
+(whole number of average gaps between two outings elapsed since their last outing, at the date of the last draw),
+then by draw percentage.
 
-### Level 5
+### Level 5 *(next release)*
 Takes “friend” balls into account (correlated numbers).
 
 ### Level 6
