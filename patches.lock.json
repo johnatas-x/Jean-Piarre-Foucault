@@ -1,5 +1,5 @@
 {
-    "_hash": "fc3b5f1e6e76bf34dd02a6c3d6236ae265c7320ff2f57b2df0075aa02df99a94",
+    "_hash": "ac67212e50b8960ffe927a4b80bb5238b85bf77c119623dc831a9f28e7de437f",
     "patches": {
         "drupal/core": [
             {
@@ -7,6 +7,16 @@
                 "description": "#3483087 - Allow project-relative path for included translation .po files",
                 "url": "./patches/core/3483087-10167.patch",
                 "sha256": "8e4e6f7e399a1a8ef933c67cac85898d82eee6ac43b803eaee64a34c061d2f88",
+                "depth": 2,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            },
+            {
+                "package": "drupal/core",
+                "description": "#3554974 - FormattableMarkup: NULL @ and % placeholder values should log a notice and use empty string",
+                "url": "./patches/core/3554974-16884.patch",
+                "sha256": "fc19c3d6df15becc891909c2b8e5821dc3952aed56af9148669b245a096ef661",
                 "depth": 2,
                 "extra": {
                     "provenance": "patches-file:patches.json"

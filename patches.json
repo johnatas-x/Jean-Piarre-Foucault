@@ -1,7 +1,8 @@
 {
   "patches": {
     "drupal/core": {
-      "#3483087 - Allow project-relative path for included translation .po files": "./patches/core/3483087-10167.patch"
+      "#3483087 - Allow project-relative path for included translation .po files": "./patches/core/3483087-10167.patch",
+      "#3554974 - FormattableMarkup: NULL @ and % placeholder values should log a notice and use empty string": "./patches/core/3554974-16884.patch"
     },
     "drupal/redis": {
       "#3588496 - RedisBackend incorrectly leaves 'gz' flag set when data size changes to less than redis_compress_length threshold": "./patches/redis/3588496-96.patch"
