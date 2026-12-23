@@ -45,15 +45,19 @@ then by draw percentage.
 Takes “friend” balls into account (correlated numbers).
 
 ### Level 6
-Introduces weighted scoring.
+Balances the combination: among the best ranked balls, keeps the combinations whose sum lies in the most
+frequent range of the observed draws, then balanced between even/odd and low/high numbers.
 
 ### Level 7
-Introduces machine learning with dynamic weights.
+Introduces weighted scoring.
 
 ### Level 8
-Adds new statistical indicators.
+Introduces machine learning with dynamic weights.
 
 ### Level 9
+Adds new statistical indicators.
+
+### Level 10
 Achieves full AI autonomy.
 
 ---
