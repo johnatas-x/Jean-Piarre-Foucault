@@ -1,13 +1,15 @@
-"""Version v5 engine (level 4): best day of the week first, then recent draw frequency, then delay, then percentage.
+"""Version v5 engine (level 5): best day of the week first, then recent draw frequency, then delay,
+then friend balls (drawn together with the balls already chosen), then percentage.
 
 Contract (see versions/__init__.py): predict(conn, draw_day) returns the classic balls
 and the lucky ball. Read-only: Drupal saves the prediction.
 """
 
-from collections import Counter
+from collections import Counter, defaultdict
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import date
+from itertools import permutations
 
 from database import Connection
 
@@ -44,11 +46,14 @@ class BallStats:
 
 
 @dataclass(frozen=True)
-class RecentDraws:
+class DrawsHistory:
+    # Outings over the last RECENT_DRAWS draws.
     classic: Counter[int] = field(default_factory=Counter)
     lucky: Counter[int] = field(default_factory=Counter)
     # Date of the last draw of the version (None: no draw).
     last_date: date | None = None
+    # Classic balls drawn together over all the draws of the version: friends[ball][friend] = count.
+    friends: defaultdict[int, Counter[int]] = field(default_factory=lambda: defaultdict(Counter))
 
 
 def get_stats(conn: Connection, query: str) -> dict[int, BallStats]:
@@ -67,49 +72,70 @@ def get_stats(conn: Connection, query: str) -> dict[int, BallStats]:
         }
 
 
-def recent_draws(conn: Connection) -> RecentDraws:
-    """Outings of the classic and lucky balls over the last RECENT_DRAWS draws of the version."""
+def draws_history(conn: Connection) -> DrawsHistory:
+    """Recent outings (last RECENT_DRAWS draws) and friend balls (all draws) of the version."""
     with closing(conn.cursor()) as cursor:
         cursor.execute(
             "SELECT year, month, day, ball_1, ball_2, ball_3, ball_4, ball_5, ball_0 FROM lotto_draws"
-            " WHERE version = %s ORDER BY year DESC, month DESC, day DESC, which_draw DESC LIMIT %s",
-            (VERSION, RECENT_DRAWS),
+            " WHERE version = %s ORDER BY year DESC, month DESC, day DESC, which_draw DESC",
+            (VERSION,),
         )
         draws = cursor.fetchall()
-    recent = RecentDraws()
+    history = DrawsHistory()
     if draws:
         # Most recent draw first.
         year, month, day, *_ = draws[0]
-        recent = RecentDraws(last_date=date(int(year), int(month), int(day)))  # type: ignore[arg-type]
-    for _year, _month, _day, *balls, lucky_ball in draws:
-        recent.classic.update(int(ball) for ball in balls if ball is not None)  # type: ignore[arg-type]
+        history = DrawsHistory(last_date=date(int(year), int(month), int(day)))  # type: ignore[arg-type]
+    for index, (_year, _month, _day, *balls, lucky_ball) in enumerate(draws):
+        classic = [int(ball) for ball in balls if ball is not None]  # type: ignore[arg-type]
+        for ball, friend in permutations(classic, 2):
+            history.friends[ball][friend] += 1
+        if index >= RECENT_DRAWS:
+            continue
+        history.classic.update(classic)
         if lucky_ball is not None:
-            recent.lucky[int(lucky_ball)] += 1  # type: ignore[arg-type]
-    return recent
+            history.lucky[int(lucky_ball)] += 1  # type: ignore[arg-type]
+    return history
 
 
 def ranking(
-    balls: range, stats: dict[int, BallStats], recent: Counter[int], last_date: date | None, draw_day: str | None
+    balls: range, stats: dict[int, BallStats], draw_day: str | None, history: DrawsHistory, *, lucky: bool = False
 ) -> list[int]:
-    """Best day of the draw first, then most drawn recently, then most delayed, then by percentage.
+    """Best day of the draw first, then most drawn recently, then most delayed, then most drawn together
+    with the balls already ranked (friends, classic balls only: separate drum for the lucky ball),
+    then by percentage.
 
-    Ties: smallest ball.
+    Built ball by ball (the friends depend on the previous choices). Ties: smallest ball.
     """
+    recent = history.lucky if lucky else history.classic
+    ordered: list[int] = []
 
-    def score(ball: int) -> tuple[bool, int, int, float]:
+    def score(ball: int) -> tuple[bool, int, int, int, float]:
         ball_stats = stats.get(ball, BallStats())
-        return draw_day in ball_stats.best_days, recent[ball], ball_stats.delay(last_date), ball_stats.percentage
+        friendship = 0 if lucky else sum(history.friends[ball][chosen] for chosen in ordered)
+        return (
+            draw_day in ball_stats.best_days,
+            recent[ball],
+            ball_stats.delay(history.last_date),
+            friendship,
+            ball_stats.percentage,
+        )
 
-    # Stable sort.
-    return sorted(balls, key=score, reverse=True)
+    remaining = list(balls)
+    while remaining:
+        # max() keeps the first (smallest) of the tied balls.
+        best = max(remaining, key=score)
+        ordered.append(best)
+        remaining.remove(best)
+    return ordered
 
 
 def predict(conn: Connection, draw_day: str | None) -> tuple[list[int], int]:
     balls_stats = get_stats(conn, "SELECT ball, percentage, best_day, last, frequency FROM lotto_balls_stats")
     lucky_stats = get_stats(conn, "SELECT ball, percentage, best_day, last, frequency FROM lotto_lucky_stats")
-    recent = recent_draws(conn)
+    history = draws_history(conn)
 
-    ordered_balls = ranking(CLASSIC_BALLS, balls_stats, recent.classic, recent.last_date, draw_day)
-    lucky_ball = ranking(LUCKY_BALLS, lucky_stats, recent.lucky, recent.last_date, draw_day)[0]
+    ordered_balls = ranking(CLASSIC_BALLS, balls_stats, draw_day, history)
+    lucky_ball = ranking(LUCKY_BALLS, lucky_stats, draw_day, history, lucky=True)[0]
 
     return sorted(ordered_balls[:DRAWN_BALLS]), lucky_ball

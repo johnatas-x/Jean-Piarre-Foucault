@@ -1,5 +1,6 @@
 import importlib.machinery
 import importlib.util
+from collections import Counter, defaultdict
 from datetime import date
 from pathlib import Path
 from types import ModuleType
@@ -33,7 +34,7 @@ def stats_rows(stats: Stats) -> Stats:
 
 
 def fake_conn(balls: Stats, lucky: Stats, draws: Draws | None = None) -> MagicMock:
-    """Fetched in order: classic balls stats, lucky balls stats, recent draws (date, ball_1…ball_5, ball_0)."""
+    """Fetched in order: classic balls stats, lucky balls stats, version draws (date, ball_1…ball_5, ball_0)."""
     conn = MagicMock()
     conn.cursor.return_value.fetchall.side_effect = [stats_rows(balls), stats_rows(lucky), draws or []]
     return conn
@@ -103,8 +104,9 @@ def test_example_engine_prefers_recent_frequency() -> None:
         (*LAST_DRAW, 1, 2, 3, 6, 7, 3),
         (*LAST_DRAW, 1, 2, 8, 9, None, None),
     ]
-    # Most drawn recently first (1, 2: 3 times; 3: twice), then the best percentages among the balls drawn once.
-    assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([1, 2, 3, 8, 9], 3)
+    # Most drawn recently first (1, 2: 3 times; 3: twice), then among the balls drawn once the friends
+    # of 1, 2, 3 (4…7: 3 times, 8, 9: twice), then the best percentages.
+    assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([1, 2, 3, 6, 7], 3)
 
 
 def test_example_engine_best_day_before_recent_frequency() -> None:
@@ -116,14 +118,24 @@ def test_example_engine_best_day_before_recent_frequency() -> None:
     assert module.predict(fake_conn(balls, lucky, draws), "Saturday") == ([3, 4, 5, 40, 41], 9)
 
 
-def test_example_engine_queries_recent_draws_of_the_version() -> None:
+def test_example_engine_queries_draws_of_the_version() -> None:
     module = load_example()
     conn = fake_conn([], [])
     module.predict(conn, None)
     query, params = conn.cursor.return_value.execute.call_args.args
     assert "FROM lotto_draws WHERE version = %s" in query
-    assert "LIMIT %s" in query
-    assert params == ("v5", module.RECENT_DRAWS)
+    assert "LIMIT" not in query
+    assert params == ("v5",)
+
+
+def test_example_engine_recent_frequency_window() -> None:
+    module = load_example()
+    balls = [(ball, float(ball), None) for ball in range(1, 50)]
+    lucky = [(ball, float(ball), None) for ball in range(1, 11)]
+    recent: Draws = [(*LAST_DRAW, 1, 2, 3, 4, 5, 1)] * module.RECENT_DRAWS
+    older: Draws = [(2020, 1, 1, 10, 11, 12, 13, 14, 2)] * (module.RECENT_DRAWS + 1)
+    # Draws older than the window ignored by the recent frequency.
+    assert module.predict(fake_conn(balls, lucky, recent + older), "Saturday") == ([1, 2, 3, 4, 5], 1)
 
 
 def test_example_engine_prefers_delayed_balls() -> None:
@@ -175,3 +187,36 @@ def test_example_engine_reads_last_and_frequency() -> None:
     queries = [call.args[0] for call in conn.cursor.return_value.execute.call_args_list]
     assert all("last, frequency" in query for query in queries[:2])
     assert "SELECT year, month, day," in queries[2]
+
+
+def test_example_engine_prefers_friend_balls() -> None:
+    module = load_example()
+    balls = [(ball, float(ball), "Saturday" if ball == 10 else None) for ball in range(1, 50)]
+    # Old draws (outside the recent window): friends counted over all the version draws.
+    old: Draws = [(2020, 1, 1, 10, 20, 30, None, None, None)] * module.RECENT_DRAWS
+    draws: Draws = [(*LAST_DRAW, None, None, None, None, None, None), *old, (2019, 1, 1, 20, 40, 45, None, None, 3)]
+    # 10 first (best day), then its friends 20, 30 (most drawn with the chosen balls: 20 also with 10),
+    # then 45, 40 (friends of 20), percentage between equal friends.
+    assert module.predict(fake_conn(balls, [], draws), "Saturday") == ([10, 20, 30, 40, 45], 1)
+
+
+def test_example_engine_delay_before_friends() -> None:
+    module = load_example()
+    # Last draw 2026/12/19: 5 delayed 35 gaps, 10 delayed 3 gaps.
+    delays = {5: "2026/01/01", 10: "2026/11/19"}
+    balls: Stats = [(ball, float(ball), None, delays.get(ball), 10) for ball in range(1, 50)]
+    empty: Draws = [(*LAST_DRAW, None, None, None, None, None, None)] * module.RECENT_DRAWS
+    draws: Draws = [*empty, (2020, 1, 1, 1, 2, 5, None, None, None)]
+    # Delayed balls first (10 before 1, 2, friends of 5), then the friends, then the best percentages.
+    assert module.predict(fake_conn(balls, [], draws), "Saturday") == ([1, 2, 5, 10, 49], 1)
+
+
+def test_example_ranking_friends() -> None:
+    module = load_example()
+    friends = defaultdict(Counter, {1: Counter({3: 2, 2: 1}), 2: Counter({1: 1}), 3: Counter({1: 2})})
+    history = module.DrawsHistory(friends=friends)
+    stats = {ball: module.BallStats(percentage=10.0 if ball == 1 else 0.0) for ball in range(1, 5)}
+    # 1 (percentage), 3 (best friend of 1), 2 (friend of 1), 4.
+    assert module.ranking(range(1, 5), stats, None, history) == [1, 3, 2, 4]
+    # Lucky ball (separate drum): friends ignored, percentage then smallest ball.
+    assert module.ranking(range(1, 5), stats, None, history, lucky=True) == [1, 2, 3, 4]

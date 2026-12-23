@@ -36,15 +36,17 @@ then by draw percentage.
 Considers recent draw frequency: after the best day of the week, the balls drawn the most over the last
 100 draws come first, then by draw percentage.
 
-### Level 4 *(current release)*
+### Level 4
 Considers the date of the last draw: after the recent frequency, the most delayed balls come first
 (whole number of average gaps between two outings elapsed since their last outing, at the date of the last draw),
 then by draw percentage.
 
-### Level 5 *(next release)*
-Takes “friend” balls into account (correlated numbers).
+### Level 5 *(current release)*
+Takes “friend” balls into account (correlated numbers): the ranking is built ball by ball; after the delay,
+the balls drawn the most together with the balls already chosen (over all the draws of the version) come first,
+then by draw percentage. The lucky ball (separate drum) has no friends.
 
-### Level 6
+### Level 6 *(next release)*
 Balances the combination: among the best ranked balls, keeps the combinations whose sum lies in the most
 frequent range of the observed draws, then balanced between even/odd and low/high numbers.
 
