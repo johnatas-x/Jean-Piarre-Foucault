@@ -69,16 +69,6 @@
       "enabled": false
     },
     {
-      "groupName": "Biome",
-      "matchDepNames": [
-        "@biomejs/biome"
-      ],
-      "matchManagers": [
-        "custom.regex"
-      ],
-      "commitMessageTopic": "Biome"
-    },
-    {
       "groupName": "Composer",
       "matchDepNames": [
         "composer"
@@ -99,6 +89,14 @@
       "matchManagers": [
         "github-actions"
       ]
+    },
+    {
+      "description": "Biome: DDEV binary + biome.json schema (custom.regex) + CI setup-biome version (github-actions). After the GitHub Actions group to win over it.",
+      "groupName": "Biome",
+      "matchDepNames": [
+        "@biomejs/biome"
+      ],
+      "commitMessageTopic": "Biome"
     },
     {
       "description": "Python: DDEV image (PYTHON_TAG) + CI (actions/setup-python python-version).",
@@ -150,13 +148,11 @@
       "customType": "regex",
       "managerFilePatterns": [
         "/^\\.ddev/web-build/Dockerfile\\.biome$/",
-        "/^\\.github/workflows/ci\\.yml$/",
         "/^biome\\.json$/"
       ],
       "matchStrings": [
         "biomejs\\.dev/schemas/(?<currentValue>\\d+\\.\\d+\\.\\d+)/schema\\.json",
-        "ARG BIOME_VERSION=(?<currentValue>\\d+\\.\\d+\\.\\d+)",
-        "setup-biome@[^\\n]+\\n\\s+with:\\s*\\n\\s+version:\\s*(?<currentValue>\\d+\\.\\d+\\.\\d+)"
+        "ARG BIOME_VERSION=(?<currentValue>\\d+\\.\\d+\\.\\d+)"
       ],
       "depNameTemplate": "@biomejs/biome",
       "datasourceTemplate": "npm"

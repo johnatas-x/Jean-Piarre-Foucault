@@ -1,5 +1,5 @@
 # Biome: front linter/formatter (CSS/JS), standalone binary (no Node.js).
-ARG BIOME_VERSION=2.6.11
+ARG BIOME_VERSION=2.6.12
 ARG TARGETARCH
 RUN case "${TARGETARCH:-amd64}" in arm64) arch=arm64 ;; *) arch=x64 ;; esac \
   && curl -fsSL -o /usr/local/bin/biome \
