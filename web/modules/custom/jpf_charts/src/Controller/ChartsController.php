@@ -51,7 +51,7 @@ final class ChartsController implements ContainerInjectionInterface {
   ) {}
 
   /**
-   * Charts of the statistics (current version).
+   * Builds the charts of the statistics (current version).
    *
    * @return array<string, mixed>
    *   The render array.
@@ -68,14 +68,15 @@ final class ChartsController implements ContainerInjectionInterface {
     return [
       '#theme' => 'jpf_charts',
       '#charts' => array_values(array_filter($charts, static fn (array $chart): bool => $chart['chart'] !== [])),
+      // Also for the empty charts (no metadata): no stats or draws yet.
       '#cache' => [
-        'tags' => [SchemaInterface::LOTTO_STATS_CACHE_TAG],
+        'tags' => [SchemaInterface::LOTTO_STATS_CACHE_TAG, SchemaInterface::LOTTO_DRAWS_CACHE_TAG],
       ],
     ];
   }
 
   /**
-   * Charts of the balls statistics (delays and outings), balls or lucky balls.
+   * Builds the charts of the balls and lucky balls stats (delays, outings).
    *
    * @return list<array{title: \Stringable, description: \Stringable, chart: array<string, mixed>}>
    *   The charts.
@@ -104,7 +105,7 @@ final class ChartsController implements ContainerInjectionInterface {
   }
 
   /**
-   * Charts of the draws of a version compared to chance.
+   * Builds the charts of the draws of a version compared to chance.
    *
    * @param \Drupal\jpf_store\Enum\Versions|null $version
    *   The lottery version, NULL if none.
@@ -132,7 +133,7 @@ final class ChartsController implements ContainerInjectionInterface {
   }
 
   /**
-   * Charts of the distributions of the draws of a version vs chance.
+   * Builds the charts of the distributions of the draws of a version vs chance.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
@@ -166,7 +167,7 @@ final class ChartsController implements ContainerInjectionInterface {
   }
 
   /**
-   * Build the tabs of the balls and lucky balls charts (one visible).
+   * Builds the tabs of the balls and lucky balls charts (one visible).
    *
    * @param string $id
    *   The tabs ID suffix.

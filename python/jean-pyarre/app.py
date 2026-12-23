@@ -66,16 +66,20 @@ def create_app(
             return None
         signature = request.headers.get(SIGNATURE_HEADER, "")
         try:
+            key = load_key()
             message = Message(
                 request.method,
                 request.path,
                 request.headers.get(TIMESTAMP_HEADER, ""),
                 request.get_data(cache=True),
             )
-            verify(load_key(), message, signature)
+            verify(key, message, signature)
         except AuthError as exc:
-            logger.warning("Rejected %s %s: %s", request.method, request.path, exc)
+            # repr(): the decoded path may hold control characters (forged log lines).
+            logger.warning("Rejected %r %r: %s", request.method, request.path, exc)
             return error(401, "Unauthorized")
+        # The response is signed with the key of the request (rotation in between).
+        g.key = key
         g.request_signature = signature
         return None
 
@@ -88,7 +92,7 @@ def create_app(
             timestamp = str(int(time.time()))
             response.headers[TIMESTAMP_HEADER] = timestamp
             message = Message(RESPONSE_METHOD, request_signature, timestamp, response.get_data())
-            response.headers[SIGNATURE_HEADER] = sign(load_key(), message)
+            response.headers[SIGNATURE_HEADER] = sign(g.key, message)
         return response
 
     @app.errorhandler(HTTPException)
@@ -125,10 +129,13 @@ def create_app(
 
 
 def check() -> int:
-    """Build the app (no DB access) to validate imports and engines."""
+    """Build the app (no DB access) to validate imports and engines, fail without engine."""
     engines = load_engines()
     create_app(engines)
-    print(f"Check mode: application built successfully (engines: {', '.join(sorted(engines)) or 'none'})")
+    if not engines:
+        print("Check mode: no engine (versions/vN.py, see versions/v5.py.example)", file=sys.stderr)
+        return 1
+    print(f"Check mode: application built successfully (engines: {', '.join(sorted(engines))})")
     return 0
 
 

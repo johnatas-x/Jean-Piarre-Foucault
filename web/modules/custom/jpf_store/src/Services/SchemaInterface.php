@@ -7,7 +7,7 @@ namespace Drupal\jpf_store\Services;
 use Drupal\Core\Database\SchemaDefinition\Column;
 
 /**
- * Provides an interface for all schema definitions.
+ * Interface for the schema definitions of the custom tables.
  */
 interface SchemaInterface {
 
@@ -45,12 +45,17 @@ interface SchemaInterface {
   ];
 
   /**
+   * Cache tag invalidated when new draws are imported.
+   */
+  final public const string LOTTO_DRAWS_CACHE_TAG = 'lotto_draws';
+
+  /**
    * Cache tag invalidated when stats tables are refreshed.
    */
   final public const string LOTTO_STATS_CACHE_TAG = 'lotto_stats';
 
   /**
-   * Serial primary identifier column.
+   * Gets the serial primary identifier column.
    *
    * @return \Drupal\Core\Database\SchemaDefinition\Column
    *   The column.
@@ -58,7 +63,7 @@ interface SchemaInterface {
   public function idColumn(): Column;
 
   /**
-   * Version column.
+   * Gets the version column.
    *
    * @return \Drupal\Core\Database\SchemaDefinition\Column
    *   The column.
@@ -66,7 +71,7 @@ interface SchemaInterface {
   public function versionColumn(): Column;
 
   /**
-   * Ball columns, one per column name (balls sharing a column are merged).
+   * Gets the ball columns, one per name (balls sharing a column are merged).
    *
    * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
    *   The columns.
@@ -74,7 +79,7 @@ interface SchemaInterface {
   public function ballColumns(): array;
 
   /**
-   * Lotto draws schema columns.
+   * Gets the columns of the draws table.
    *
    * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
    *   The columns.
@@ -82,7 +87,7 @@ interface SchemaInterface {
   public function lottoDrawsColumns(): array;
 
   /**
-   * Lotto stats schema columns.
+   * Gets the columns of the stats tables.
    *
    * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
    *   The columns.
@@ -90,7 +95,7 @@ interface SchemaInterface {
   public function lottoStatsColumns(): array;
 
   /**
-   * Friends schema columns (balls stats only).
+   * Gets the friends columns (balls stats only).
    *
    * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
    *   The columns.
@@ -98,7 +103,7 @@ interface SchemaInterface {
   public function friendsColumns(): array;
 
   /**
-   * Version stats schema columns.
+   * Gets the columns of the versions table.
    *
    * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
    *   The columns.

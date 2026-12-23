@@ -40,7 +40,7 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
    *   The draws statistics service.
    * @param \Drupal\jpf_charts\Services\ProbabilitiesInterface $probabilities
    *   The probabilities service.
-   * @param \Drupal\Core\StringTranslation\TranslationInterface $stringTranslation
+   * @param \Drupal\Core\StringTranslation\TranslationInterface $string_translation
    *   The string translation service.
    */
   public function __construct(
@@ -50,9 +50,9 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
     private readonly DrawStatisticsInterface $drawStatistics,
     #[Autowire(service: Probabilities::class)]
     private readonly ProbabilitiesInterface $probabilities,
-    TranslationInterface $stringTranslation,
+    TranslationInterface $string_translation,
   ) {
-    $this->setStringTranslation($stringTranslation);
+    $this->setStringTranslation($string_translation);
   }
 
   /**
@@ -62,7 +62,8 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
   public function outingsChart(string $table): array {
     $counts = $this->chartData->ballCounts($table);
 
-    if ($counts === []) {
+    // No outing (e.g. no lucky ball in the draws): no average to compare to.
+    if (array_sum(array_column($counts, 'count')) === 0) {
       return [];
     }
 
@@ -74,6 +75,8 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
       $texts['title'],
       [
         'series' => $this->outingsSeries(array_column($counts, 'count'), $texts['role']),
+        // Accessible table: the outings, otherwise only in the tooltips.
+        'series_counts' => self::tableSeries($this->t('Outings'), array_column($counts, 'count')),
         'xaxis' => self::axis('chart_xaxis', $texts['label'], ['#labels' => $balls]),
         'yaxis' => self::axis('chart_yaxis', $this->t('Gap to the average (%)'), []),
       ],
@@ -231,7 +234,7 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
   }
 
   /**
-   * Get the texts and role of an outings chart.
+   * Gets the texts and role of an outings chart.
    *
    * No colon in the titles (see ChartBuilder::delayTexts()).
    *
@@ -257,7 +260,7 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
   }
 
   /**
-   * Build the series of an outings chart (gap to the average in percent).
+   * Builds the series of an outings chart (gap to the average in percent).
    *
    * @param list<int> $counts
    *   The outings count of each ball.
@@ -290,7 +293,7 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
   }
 
   /**
-   * Build a distribution chart (observed bars, expected line, legend).
+   * Builds a distribution chart (observed bars, expected line, legend).
    *
    * @param string $id
    *   The chart ID.
@@ -330,13 +333,14 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
     $chart = $this->chart($id, $title, $children, []);
     $chart['#legend'] = TRUE;
     $chart['#legend_position'] = 'top';
-    $chart['#cache'] = ['tags' => [SchemaInterface::LOTTO_STATS_CACHE_TAG]];
+    // Computed from the draws.
+    $chart['#cache'] = ['tags' => [SchemaInterface::LOTTO_DRAWS_CACHE_TAG]];
 
     return $chart;
   }
 
   /**
-   * Build the expected series of chance (line).
+   * Builds the expected series of chance (line).
    *
    * @param list<float> $data
    *   The expected count per category.
@@ -355,7 +359,7 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
   }
 
   /**
-   * Build an observed series (bars).
+   * Builds an observed series (bars).
    *
    * @param \Stringable $title
    *   The series title.
@@ -377,7 +381,7 @@ class DistributionChartBuilder implements DistributionChartBuilderInterface {
   }
 
   /**
-   * Get the labels of the counts from 0 to a maximum.
+   * Gets the labels of the counts from 0 to a maximum.
    *
    * @param int $max
    *   The maximum.

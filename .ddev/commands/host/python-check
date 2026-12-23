@@ -1,16 +1,21 @@
 #!/usr/bin/env bash
 
-## Description: Check the Python API (ruff lint + format, mypy, pytest, pip-audit)
+## Description: Check the Python API (app check, ruff lint + format, mypy, pytest, pip-audit)
 ## Usage: python-check
 ## Example: ddev python-check
 
 set -euo pipefail
 
 # Host command: the python service doesn't mount .ddev (no /mnt/ddev_config).
+# The public example engine is checked too (the private one may differ).
 ddev exec -s python sh -euc '
+  python app.py --check
   ruff check .
+  ruff check --extension example:python versions/v5.py.example
   ruff format --check .
+  ruff format --check --extension example:python versions/v5.py.example
   mypy .
+  mypy versions/v5.py.example
   pytest
   pip-audit --cache-dir /tmp/pip-audit --progress-spinner off
 '

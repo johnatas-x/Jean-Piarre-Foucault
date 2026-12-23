@@ -51,6 +51,8 @@ final class ChartDataKernelTest extends KernelTestBase {
     $draws->values([1, 'v5', 2026, 12, 16, 1, 'MERCREDI', 1, 2, 3, 4, 5, 6]);
     $draws->values([2, 'v5', 2026, 12, 19, 1, 'SAMEDI', 10, 20, 30, 40, 49, 2]);
     $draws->values([3, 'v5', 2026, 12, 21, 1, 'LUNDI', 11, 22, 33, 44, 45, 9]);
+    // First draw of the next version.
+    $draws->values([4, 'v6', 2026, 12, 23, 1, 'MERCREDI', 1, 2, 3, 4, 5, 1]);
     $draws->execute();
 
     $predictions = $database->insert(Prediction::LOTTO_PREDICT_TABLE)
@@ -58,8 +60,10 @@ final class ChartDataKernelTest extends KernelTestBase {
     $predictions->values([1, 'v5', 1, 2, 3, 4, 5, 6]);
     $predictions->values([2, 'v5', 10, 20, 31, 41, 48, 2]);
     $predictions->values([3, 'v5', 1, 2, 3, 4, 5, 1]);
-    // Next draw (not drawn yet): skipped.
+    // Draw of another version (predicted before the version change): skipped.
     $predictions->values([4, 'v5', 1, 2, 3, 4, 5, 1]);
+    // Next draw (not drawn yet): skipped.
+    $predictions->values([5, 'v5', 1, 2, 3, 4, 5, 1]);
     $predictions->execute();
   }
 

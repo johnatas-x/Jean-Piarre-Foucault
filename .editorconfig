@@ -13,8 +13,17 @@ charset = utf-8
 trim_trailing_whitespace = true
 insert_final_newline = true
 
+# Composer: 4 spaces.
 [composer.{json,lock}]
 indent_size = 4
+
+# Python: 4 spaces (ruff format).
+[*.py{,.example}]
+indent_size = 4
+
+# Caddy configuration: tabs (caddy fmt).
+[{Caddyfile*,*.caddyfile}]
+indent_style = tab
 
 [*{.md,patch}]
 trim_trailing_whitespace = false

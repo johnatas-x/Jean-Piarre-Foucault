@@ -5,6 +5,8 @@
 ## Example: ddev cron stop
 ## AutocompleteTerms: ["start","stop"]
 
+set -euo pipefail
+
 source "$DDEV_APPROOT/scripts/custom-outputs.sh"
 
 if [[ "${1:-}" != "start" && "${1:-}" != "stop" ]]; then

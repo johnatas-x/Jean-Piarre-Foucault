@@ -12,7 +12,7 @@ use Drupal\jpf_store\Enum\Versions;
 interface ChartDataInterface {
 
   /**
-   * Get the delays of the balls (days since the last outing vs average gap).
+   * Gets the delays of the balls (days since the last outing vs average gap).
    *
    * @param string $table
    *   The stats table (SchemaInterface::LOTTO_STATS_BALLS_TABLE or
@@ -24,7 +24,7 @@ interface ChartDataInterface {
   public function ballDelays(string $table): array;
 
   /**
-   * Get the results of the last predictions having a draw.
+   * Gets the results of the last predictions having a draw.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
@@ -37,7 +37,7 @@ interface ChartDataInterface {
   public function predictionResults(Versions $version, int $limit): array;
 
   /**
-   * Get the outings count of the balls.
+   * Gets the outings count of the balls.
    *
    * @param string $table
    *   The stats table (SchemaInterface::LOTTO_STATS_BALLS_TABLE or
@@ -49,7 +49,7 @@ interface ChartDataInterface {
   public function ballCounts(string $table): array;
 
   /**
-   * Get the classic numbers of the draws of a version.
+   * Gets the classic numbers of the draws of a version.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
@@ -60,7 +60,7 @@ interface ChartDataInterface {
   public function drawsNumbers(Versions $version): array;
 
   /**
-   * Get the dated draws of a version.
+   * Gets the dated draws of a version.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.

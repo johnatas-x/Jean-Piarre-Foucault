@@ -6,4 +6,5 @@ services:
     autowire: true
   Drupal\jpf_utils\Routing\RouteSubscriber: ~
   Drupal\jpf_utils\Services\CorePluralForms: ~
+  Drupal\jpf_utils\Services\DayClock: ~
   Drupal\jpf_utils\Services\TranslationFileWriter: ~

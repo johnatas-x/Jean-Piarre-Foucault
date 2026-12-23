@@ -15,3 +15,5 @@ limit_request_fields = 32
 limit_request_field_size = 1024
 accesslog = "-"
 reload = os.environ.get("GUNICORN_RELOAD") == "1"
+# No control socket (~/.gunicorn: read-only root filesystem, no remote control needed).
+control_socket_disable = True

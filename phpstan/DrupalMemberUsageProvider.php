@@ -29,6 +29,7 @@ final class DrupalMemberUsageProvider extends ReflectionBasedMemberUsageProvider
    */
   private const array NAMESPACE_PATTERNS = [
     '\\Access\\',
+    '\\Command\\',
     '\\Commands\\',
     '\\Controller\\',
     '\\Cron\\',
@@ -46,14 +47,14 @@ final class DrupalMemberUsageProvider extends ReflectionBasedMemberUsageProvider
    */
   public function shouldMarkMethodAsUsed(ReflectionMethod $method): ?VirtualUsageData {
     $class = $method->getDeclaringClass();
-    $className = $class->getName();
+    $class_name = $class->getName();
 
     if (!$method->isPublic()) {
       return NULL;
     }
 
     foreach (self::NAMESPACE_PATTERNS as $pattern) {
-      if (str_contains($className, $pattern)) {
+      if (str_contains($class_name, $pattern)) {
         return VirtualUsageData::withNote('Drupal magic namespace: ' . $pattern);
       }
     }
@@ -98,14 +99,14 @@ final class DrupalMemberUsageProvider extends ReflectionBasedMemberUsageProvider
    */
   private function shouldMarkEntityProperty(ReflectionProperty $property): ?VirtualUsageData {
     $class = $property->getDeclaringClass();
-    $className = $class->getName();
-    $propertyName = $property->getName();
+    $class_name = $class->getName();
+    $property_name = $property->getName();
 
-    if (!str_contains($className, '\\Entity\\')) {
+    if (!str_contains($class_name, '\\Entity\\')) {
       return NULL;
     }
 
-    if (in_array($propertyName, ['id', 'label'], TRUE)) {
+    if (in_array($property_name, ['id', 'label'], TRUE)) {
       return VirtualUsageData::withNote('Drupal magic property');
     }
 

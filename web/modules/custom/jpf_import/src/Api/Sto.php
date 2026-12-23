@@ -8,7 +8,7 @@ use Drupal\jpf_store\Enum\Versions;
 use Uri\Rfc3986\Uri;
 
 /**
- * Use of the FDJ private API "Sto" (thanks noobs !).
+ * Use of the FDJ private API "Sto" (thanks noobs!).
  */
 abstract class Sto {
 
@@ -56,7 +56,7 @@ abstract class Sto {
   ];
 
   /**
-   * Build URL to download FDJ loto file.
+   * Builds the download URL of the FDJ loto file.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The file version.
@@ -85,7 +85,7 @@ abstract class Sto {
   }
 
   /**
-   * Build API token for the given version.
+   * Builds the API token of the given version.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The version.

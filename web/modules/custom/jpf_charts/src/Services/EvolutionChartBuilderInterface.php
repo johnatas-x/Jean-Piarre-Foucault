@@ -22,7 +22,7 @@ interface EvolutionChartBuilderInterface {
   public const int STEP = 10;
 
   /**
-   * Build the evolution chart: outings of a ball over the last draws.
+   * Builds the evolution chart: outings of a ball over the last draws.
    *
    * Ball chosen with a select (one dataset per ball, one visible).
    *
@@ -35,7 +35,7 @@ interface EvolutionChartBuilderInterface {
   public function evolutionChart(Versions $version): array;
 
   /**
-   * Build the evolution chart of the lucky balls (see evolutionChart()).
+   * Builds the evolution chart of the lucky balls (see evolutionChart()).
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.

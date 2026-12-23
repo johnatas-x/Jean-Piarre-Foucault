@@ -28,6 +28,12 @@
     }
   }
 
+  /* Jackpot: the pause of the animations above the hero, on the right. */
+  .homepage__motion {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+
   /* Jackpot: the hero takes the full width, the other cards share a row. */
   .homepage--jackpot .card--featured {
     @media (width >= 48rem) {

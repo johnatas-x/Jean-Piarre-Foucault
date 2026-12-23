@@ -18,7 +18,8 @@
     <ini name="memory_limit" value="-1" />
     <env name="SIMPLETEST_BASE_URL" value="http://jean-piarre-foucault.ddev.site" force="true" />
     <env name="SIMPLETEST_DB" value="mysql://db:db@db/db" />
-    <env name="BROWSERTEST_OUTPUT_BASE_URL" value="/var/www/html/web/sites/simpletest/browser_output"/>
+    <!-- URL of the site: links of the browser output (Functional tests). -->
+    <env name="BROWSERTEST_OUTPUT_BASE_URL" value="https://jean-piarre-foucault.ddev.site"/>
     <env name="MINK_DRIVER_CLASS" value=""/>
     <env name="MINK_DRIVER_ARGS" value=""/>
     <env name="MINK_DRIVER_ARGS_WEBDRIVER" value=""/>
@@ -78,9 +79,11 @@
   <source ignoreSuppressionOfDeprecations="true">
     <include>
       <directory>web/modules/custom</directory>
+      <directory>web/themes/custom</directory>
     </include>
     <exclude>
       <directory>web/modules/custom/*/tests</directory>
+      <directory>web/themes/custom/*/tests</directory>
       <directory suffix="Interface.php">web/modules/custom</directory>
       <directory suffix="Controller.php">web/modules/custom</directory>
       <directory suffix=".deploy.php">web/modules/custom</directory>

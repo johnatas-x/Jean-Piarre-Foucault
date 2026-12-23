@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_utils\Command;
 
+use Drupal\Core\Extension\Extension;
 use Drupal\Core\Extension\ExtensionList;
 use Drupal\Core\File\Exception\FileException;
 use Drupal\Core\Language\LanguageInterface;
@@ -215,7 +216,7 @@ class PotxExtractTranslationsCommand extends Command {
    *
    * @param array<string, string> $projects
    *   The paths of the projects, keyed by project name.
-   * @param string[] $languageCodes
+   * @param string[] $language_codes
    *   The codes of the languages.
    *
    * @return array<int, array{string, string, string|null}>
@@ -225,9 +226,9 @@ class PotxExtractTranslationsCommand extends Command {
    * @throws \Drupal\Core\File\Exception\FileException
    *   When a translation file cannot be written.
    */
-  private function extractTranslations(array $projects, array $languageCodes): array {
+  private function extractTranslations(array $projects, array $language_codes): array {
     $this->io->title('Extracting translations.');
-    $missing = array_filter($languageCodes, fn (string $code): bool => $this->corePluralForms->get($code) === NULL);
+    $missing = array_filter($language_codes, fn (string $code): bool => $this->corePluralForms->get($code) === NULL);
 
     foreach ($missing as $code) {
       $this->display('WARNING', strtr('No plural formula found for language @code: fix the header manually.', [
@@ -235,14 +236,14 @@ class PotxExtractTranslationsCommand extends Command {
       ]));
     }
 
-    $this->io->progressStart(count($projects) * count($languageCodes));
+    $this->io->progressStart(count($projects) * count($language_codes));
     $rows = [];
 
     foreach ($projects as $project_name => $project_path) {
       // The strings do not depend on the language, so extract them once.
       $catalog = $this->extractCatalog($project_name, $project_path);
 
-      foreach ($languageCodes as $language_code) {
+      foreach ($language_codes as $language_code) {
         $file = $this->poFileWriter->write($catalog, $project_name, $project_path, $language_code);
         $rows[] = [$project_name, $language_code, $file];
         $this->io->progressAdvance();
@@ -294,22 +295,22 @@ class PotxExtractTranslationsCommand extends Command {
   /**
    * Extracts the translatable strings of one project.
    *
-   * @param string $projectName
+   * @param string $project_name
    *   The name of the project.
-   * @param string $projectPath
+   * @param string $project_path
    *   The path of the project.
    *
    * @return \Drupal\potx\Extraction\Catalog|null
    *   The catalog of the strings, or NULL when the project has no source files.
    */
-  private function extractCatalog(string $projectName, string $projectPath): ?Catalog {
+  private function extractCatalog(string $project_name, string $project_path): ?Catalog {
     // Runs share no state, so one run per project. The Drupal root is the
     // codebase of the config schema of the shipped configuration.
     $run = $this->potx->startRun(new ExtractionOptions(ApiVersion::Modern, DRUPAL_ROOT));
     // The submodules are projects of their own.
-    $submodules = $projectName . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR;
+    $submodules = $project_name . DIRECTORY_SEPARATOR . 'modules' . DIRECTORY_SEPARATOR;
     $files = array_filter(
-      $run->sourceFiles($projectPath . DIRECTORY_SEPARATOR),
+      $run->sourceFiles($project_path . DIRECTORY_SEPARATOR),
       static fn (string $file): bool => !str_contains($file, $submodules),
     );
 
@@ -333,31 +334,31 @@ class PotxExtractTranslationsCommand extends Command {
   /**
    * Gets the codes of the languages to extract.
    *
-   * @param string|null $languageCode
+   * @param string|null $language_code
    *   The code of the language to extract, or NULL for all the languages.
    *
    * @return string[]
    *   The codes of the languages, or an empty array on error.
    */
-  private function getLanguageCodes(?string $languageCode): array {
+  private function getLanguageCodes(?string $language_code): array {
     $language_codes = $this->languageManager->getLanguages()
       |> (fn (array $languages): array => array_filter($languages, $this->isValidTranslatableLanguage(...)))
       |> (static fn (array $languages): array => array_keys($languages));
 
-    if ($languageCode === NULL && $language_codes === []) {
+    if ($language_code === NULL && $language_codes === []) {
       $this->display('ERROR', 'Failed to load any language that is suitable for translations.');
     }
 
-    if ($languageCode === NULL || $language_codes === []) {
+    if ($language_code === NULL || $language_codes === []) {
       return $language_codes;
     }
 
-    if (in_array($languageCode, $language_codes, TRUE)) {
-      return [$languageCode];
+    if (in_array($language_code, $language_codes, TRUE)) {
+      return [$language_code];
     }
 
     $this->display('ERROR', strtr('Failed to load given language @code. Valid options are: @languageCodes.', [
-      '@code' => $languageCode,
+      '@code' => $language_code,
       '@languageCodes' => implode(', ', $language_codes),
     ]));
 
@@ -380,25 +381,25 @@ class PotxExtractTranslationsCommand extends Command {
   /**
    * Gets the enabled projects to extract.
    *
-   * @param string|null $projectName
+   * @param string|null $project_name
    *   The name of the project, or NULL for all the projects.
-   * @param string|null $projectType
+   * @param string|null $project_type
    *   The type of the projects, or NULL for all the types.
-   * @param string $customGroup
+   * @param string $custom_group
    *   The directory name the path of the projects must contain.
    *
    * @return array<string, string>
    *   The paths of the projects, keyed by project name.
    */
-  private function getCustomProjects(?string $projectName, ?string $projectType, string $customGroup): array {
+  private function getCustomProjects(?string $project_name, ?string $project_type, string $custom_group): array {
     $projects = array_merge(
       $this->extensionListModule->getList(),
       $this->extensionListTheme->getList(),
       $this->extensionListProfile->getList(),
     );
 
-    if ($projectName !== NULL && !isset($projects[$projectName])) {
-      $this->display('ERROR', strtr('Project @project does not exist.', ['@project' => $projectName]));
+    if ($project_name !== NULL && !isset($projects[$project_name])) {
+      $this->display('ERROR', strtr('Project @project does not exist.', ['@project' => $project_name]));
 
       return [];
     }
@@ -406,23 +407,50 @@ class PotxExtractTranslationsCommand extends Command {
     $list = [];
 
     foreach ($projects as $project) {
-      $status = property_exists($project, 'status')
-        ? $project->status
-        : 1;
-
-      if (
-        $status !== 1
-        || ($projectType ?? $project->getType()) !== $project->getType()
-        || ($projectName ?? $project->getName()) !== $project->getName()
-        || !str_contains($project->getPath(), $customGroup . DIRECTORY_SEPARATOR)
-      ) {
+      if (!$this->isSelectedProject($project, $project_name, $project_type, $custom_group)) {
         continue;
       }
 
       $list[$project->getName()] = $project->getPath();
     }
 
+    if ($list === []) {
+      $this->display('ERROR', 'No enabled project matches the given name, type and group.');
+    }
+
     return $list;
+  }
+
+  /**
+   * Checks whether a project is enabled, of the given name, type and group.
+   *
+   * @param \Drupal\Core\Extension\Extension $project
+   *   The project.
+   * @param string|null $project_name
+   *   The name of the project, or NULL for all the projects.
+   * @param string|null $project_type
+   *   The type of the projects, or NULL for all the types.
+   * @param string $custom_group
+   *   The directory name the path of the projects must contain.
+   *
+   * @return bool
+   *   TRUE when the project is to extract.
+   */
+  private function isSelectedProject(
+    Extension $project,
+    ?string $project_name,
+    ?string $project_type,
+    string $custom_group,
+  ): bool {
+    $status = property_exists($project, 'status')
+      ? $project->status
+      : 1;
+
+    $type_matches = ($project_type ?? $project->getType()) === $project->getType();
+    $name_matches = ($project_name ?? $project->getName()) === $project->getName();
+    $in_group = str_contains($project->getPath(), $custom_group . DIRECTORY_SEPARATOR);
+
+    return $status === 1 && $type_matches && $name_matches && $in_group;
   }
 
 }

@@ -28,6 +28,8 @@ services:
       - "./secrets:/run/secrets/jpf:ro"
     environment:
       GUNICORN_RELOAD: 1
+      # Writable home (tmpfs) for the tools caches (pip-audit), the host user has none.
+      HOME: /tmp
       DB_HOST: db
       DB_NAME: db
       DB_USER: algo

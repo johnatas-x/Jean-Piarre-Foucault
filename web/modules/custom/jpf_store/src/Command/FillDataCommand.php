@@ -16,7 +16,7 @@ use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Fill data from CSV to DB.
+ * Imports the draws of the versioned CSV files into the DB.
  *
  * A Symfony Console command of the Drupal command line tool (vendor/bin/dr).
  */
@@ -53,7 +53,7 @@ final class FillDataCommand extends Command {
     $this->addOption(
       'loto-versions',
       NULL,
-      InputOption::VALUE_OPTIONAL,
+      InputOption::VALUE_REQUIRED,
       'List of versions to fill, separated with a comma.',
     )
       ->addOption('all', NULL, InputOption::VALUE_NONE, 'Fill all versions.')
@@ -86,7 +86,7 @@ final class FillDataCommand extends Command {
   }
 
   /**
-   * Check options and returns versions to fill.
+   * Checks the options and gets the versions to fill.
    *
    * @param mixed $versions
    *   List of versions to fill, separated with a comma.
@@ -100,21 +100,23 @@ final class FillDataCommand extends Command {
    */
   private function optionsChecker(mixed $versions, mixed $all, OutputInterface $output): ?array {
     if (is_string($versions) && $all === TRUE) {
-      $msg = $this->t('Do not use "versions" and "all" options together.');
+      $msg = $this->t('Do not use "loto-versions" and "all" options together.');
       $output->writeln($msg->render());
 
       return NULL;
     }
 
     if ($versions === NULL && $all === FALSE) {
-      $msg = $this->t('You must use at least one option between "versions" and "all".');
+      $msg = $this->t('You must use at least one option between "loto-versions" and "all".');
       $output->writeln($msg->render());
 
       return NULL;
     }
 
     if (is_string($versions)) {
-      $versions_array = explode(',', $versions);
+      $versions_array = explode(',', $versions)
+        |> (static fn (array $values): array => array_map(trim(...), $values))
+        |> array_unique(...);
       $not_allowed_versions = array_diff($versions_array, Versions::values());
 
       if (!empty($not_allowed_versions)) {

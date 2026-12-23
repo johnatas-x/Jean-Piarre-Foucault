@@ -39,10 +39,16 @@ def test_expired_timestamp(timestamp: str) -> None:
         verify(KEY, Message("POST", "/", timestamp, b""), signature, now=NOW)
 
 
-@pytest.mark.parametrize("timestamp", ["", "abc", "-1", "1.5"])
+@pytest.mark.parametrize("timestamp", ["", "abc", "-1", "1.5", "²", "1" * 13])
 def test_invalid_timestamp(timestamp: str) -> None:
     with pytest.raises(AuthError, match="Invalid timestamp"):
         verify(KEY, Message("POST", "/", timestamp, b""), "", now=NOW)
+
+
+@pytest.mark.parametrize("signature", ["", "é", "é" * 64, "A" * 64, "0" * 63])
+def test_malformed_signature(signature: str) -> None:
+    with pytest.raises(AuthError, match="Invalid signature"):
+        verify(KEY, Message("POST", "/", str(NOW), b""), signature, now=NOW)
 
 
 @pytest.mark.parametrize("value", ["", "short"])

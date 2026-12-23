@@ -2,7 +2,7 @@
   <ul class="main-nav__list">
     {% for item in items %}
       <li class="main-nav__item">
-        <a class="main-nav__link" href="{{ item.url }}"{% if item.in_active_trail %} aria-current="page"{% endif %}>{{ item.title }}</a>
+        <a class="main-nav__link" href="{{ item.url }}"{% if item.current %} aria-current="page"{% elseif item.in_active_trail %} aria-current="true"{% endif %}>{{ item.title }}</a>
       </li>
     {% endfor %}
   </ul>

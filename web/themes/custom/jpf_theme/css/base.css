@@ -13,6 +13,15 @@
     box-sizing: border-box;
   }
 
+  /* Anchors and focused elements kept below the sticky site header. */
+  html {
+    scroll-padding-block-start: 8rem;
+
+    @media (width >= 48rem) {
+      scroll-padding-block-start: 6rem;
+    }
+  }
+
   body {
     min-height: 100dvh;
     margin: 0;
@@ -66,6 +75,11 @@
     border-radius: 4px;
   }
 
+  /* Target of the skip link (focused by script): no outline around the page. */
+  #main-content:focus-visible {
+    outline: none;
+  }
+
   .button,
   :where(.layout-container) button[type="submit"] {
     display: inline-flex;
@@ -74,7 +88,9 @@
     padding: var(--jpf-space-2) var(--jpf-space-6);
     font: inherit;
     font-weight: 700;
-    color: #fff;
+    color: var(--jpf-color-text-loud);
+    /* Link buttons too (error pages, local actions). */
+    text-decoration: none;
     cursor: pointer;
     background: var(--jpf-color-accent);
     border: 0;
@@ -137,6 +153,28 @@
     overflow: hidden;
     white-space: nowrap;
     clip-path: inset(50%);
+  }
+
+  /*
+   * Focused skip link (outside .layout-container): core only resets "clip",
+   * not "clip-path". Over the header, no layout shift: a layered !important
+   * beats the unlayered "position: static !important" of core.
+   */
+  .visually-hidden.focusable:is(:active, :focus-within) {
+    /* biome-ignore lint/complexity/noImportantStyles: beats the core skip link position. */
+    position: fixed !important;
+    inset-block-start: var(--jpf-space-2);
+    inset-inline-start: var(--jpf-space-2);
+    z-index: 20;
+    width: auto;
+    height: auto;
+    padding: var(--jpf-space-2) var(--jpf-space-4);
+    font-weight: 700;
+    color: var(--jpf-color-text-loud);
+    white-space: normal;
+    background: var(--jpf-color-accent);
+    border-radius: var(--jpf-radius-pill);
+    clip-path: none;
   }
 
   @media (prefers-reduced-motion: reduce) {

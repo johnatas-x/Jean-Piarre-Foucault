@@ -1,0 +1,18 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Motion toggle
+description: Toggle button pausing every animation of the page (WCAG 2.2.2), shown with JavaScript only, hidden with reduced motion.
+status: stable
+group: Atoms
+props:
+  type: object
+  additionalProperties: false
+  properties:
+    label:
+      type: string
+      title: Label
+      description: Constant label (the state is in aria-pressed), "Pause the animations" by default.
+libraryOverrides:
+  dependencies:
+    - core/drupal
+    - core/once

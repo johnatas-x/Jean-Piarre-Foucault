@@ -91,11 +91,11 @@ final readonly class AlgoClient implements AlgoClientInterface {
   /**
    * {@inheritdoc}
    */
-  public function predict(Versions $version, ?Days $drawDay): array {
+  public function predict(Versions $version, ?Days $draw_day): array {
     $key = $this->key();
     $path = '/' . $version->value . '/prediction';
     $timestamp = (string) $this->time->getCurrentTime();
-    $request_body = $this->requestBody($drawDay);
+    $request_body = $this->requestBody($draw_day);
     $signature = self::sign($key, 'POST', $path, $timestamp, $request_body);
 
     $response = $this->send($path, $timestamp, $signature, $request_body);
@@ -106,7 +106,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
   }
 
   /**
-   * Sign a message.
+   * Signs a message.
    *
    * @param string $key
    *   The shared key.
@@ -129,7 +129,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
   }
 
   /**
-   * Get the shared key, fail closed when missing or too short.
+   * Gets the shared key, fails closed when missing or too short.
    *
    * @return string
    *   The key.
@@ -148,9 +148,9 @@ final readonly class AlgoClient implements AlgoClientInterface {
   }
 
   /**
-   * Build the request body: the week day of the next draw (NULL if unknown).
+   * Builds the request body: the week day of the next draw (NULL if unknown).
    *
-   * @param \Drupal\jpf_utils\Enum\Days|null $drawDay
+   * @param \Drupal\jpf_utils\Enum\Days|null $draw_day
    *   The week day of the next draw.
    *
    * @return string
@@ -159,9 +159,9 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
    *   JSON encoding failure.
    */
-  private function requestBody(?Days $drawDay): string {
+  private function requestBody(?Days $draw_day): string {
     try {
-      return json_encode(['draw_day' => $drawDay?->value], JSON_THROW_ON_ERROR);
+      return json_encode(['draw_day' => $draw_day?->value], JSON_THROW_ON_ERROR);
     }
     catch (\JsonException $exception) {
       throw new AlgoApiFailure('Invalid Python API request.', previous: $exception);
@@ -169,7 +169,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
   }
 
   /**
-   * Send the signed request.
+   * Sends the signed request.
    *
    * @param string $path
    *   The request path.
@@ -220,7 +220,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
   }
 
   /**
-   * Check the response signature (bound to the request) and its freshness.
+   * Checks the response signature (bound to the request) and its freshness.
    *
    * @param string $key
    *   The shared key.
@@ -251,7 +251,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
   }
 
   /**
-   * Validate the prediction: version, distinct numbers in the allowed ranges.
+   * Validates the prediction: version, distinct numbers in the allowed ranges.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The requested version.
@@ -287,7 +287,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
   }
 
   /**
-   * Validate the classic balls: count, range and uniqueness.
+   * Validates the classic balls: count, range and uniqueness.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The requested version.

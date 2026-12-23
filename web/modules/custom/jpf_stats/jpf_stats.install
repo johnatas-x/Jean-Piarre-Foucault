@@ -7,6 +7,7 @@
 
 declare(strict_types=1);
 
+use Drupal\Core\Database\SchemaDefinition\Column;
 use Drupal\Core\Database\SchemaDefinition\PrimaryKey;
 use Drupal\Core\Database\SchemaDefinition\Schema;
 use Drupal\Core\Database\SchemaDefinition\SchemaDefinitionType;
@@ -37,4 +38,24 @@ function jpf_stats_schema(): Schema {
   }
 
   return new Schema(type: SchemaDefinitionType::Module, name: 'jpf_stats', tables: $tables);
+}
+
+/**
+ * Widen the percentage column of the stats tables (100 % did not fit).
+ */
+function jpf_stats_update_11001(): void {
+  $percentage = array_find(
+    \Drupal::service(SchemaService::class)->lottoStatsColumns(),
+    static fn (Column $column): bool => $column->name === 'percentage',
+  );
+
+  if (!$percentage instanceof Column) {
+    return;
+  }
+
+  $schema = \Drupal::database()->schema();
+
+  foreach (SchemaInterface::LOTTO_STATS_TABLES as $table_name) {
+    $schema->changeField($table_name, 'percentage', 'percentage', $percentage->toArray());
+  }
 }

@@ -239,7 +239,7 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
     $language_manager = $this->createStub(LanguageManagerInterface::class);
     $language_manager->method('getLanguages')->willReturn(['en' => new Language(['id' => 'en'])]);
 
-    $tester = $this->executeCommand([], languageManager: $language_manager);
+    $tester = $this->executeCommand([], language_manager: $language_manager);
 
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertStringContainsString(
@@ -255,6 +255,21 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
 
     $this->assertSame(Command::FAILURE, $tester->getStatusCode());
     $this->assertStringContainsString('Project jpf_potx_unknown does not exist.', $this->getDisplay($tester));
+  }
+
+  #[Test]
+  #[TestDox('Fails when no enabled project matches')]
+  public function failsWithoutMatchingProject(): void {
+    $disabled = $this->createProject('jpf_potx_disabled', ['disabled.php' => "<?php\n\nt('Disabled');\n"], status: 0);
+
+    $tester = $this->executeCommand(['project' => 'jpf_potx_disabled'], [$disabled]);
+
+    $this->assertSame(Command::FAILURE, $tester->getStatusCode());
+    $this->assertStringContainsString(
+      'No enabled project matches the given name, type and group.',
+      $this->getDisplay($tester),
+    );
+    $this->assertFileDoesNotExist($disabled->getPath() . '/translations/jpf_potx_disabled.fr.po');
   }
 
   #[Test]
@@ -328,7 +343,7 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
    *   The modules.
    * @param \Drupal\Core\Extension\Extension[] $themes
    *   The themes.
-   * @param \Drupal\Core\Language\LanguageManagerInterface|null $languageManager
+   * @param \Drupal\Core\Language\LanguageManagerInterface|null $language_manager
    *   The language manager, the container one if NULL.
    *
    * @return \Symfony\Component\Console\Tester\CommandTester
@@ -338,13 +353,13 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
     array $input,
     array $modules = [],
     array $themes = [],
-    ?LanguageManagerInterface $languageManager = NULL,
+    ?LanguageManagerInterface $language_manager = NULL,
   ): CommandTester {
     $command = new PotxExtractTranslationsCommand(
       $this->createExtensionList($modules),
       $this->createExtensionList($themes),
       $this->createExtensionList([]),
-      $languageManager ?? $this->container->get('language_manager'),
+      $language_manager ?? $this->container->get('language_manager'),
       $this->container->get(Potx::class),
       $this->container->get(LocaleLanguages::class),
       $this->container->get(CorePluralForms::class),

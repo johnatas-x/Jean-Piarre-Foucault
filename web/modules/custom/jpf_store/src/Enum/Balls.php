@@ -61,7 +61,7 @@ enum Balls: string {
   final public const string DIAMETER_UNIT = 'cm';
 
   /**
-   * Translatable label.
+   * Gets the translatable label.
    *
    * @return \Drupal\Core\StringTranslation\TranslatableMarkup
    *   The label.
@@ -80,7 +80,7 @@ enum Balls: string {
   }
 
   /**
-   * Numeric ball value.
+   * Gets the number of the ball row (0 for the complementary and lucky balls).
    *
    * @return int
    *   The number of ball row (0 for complementary).
@@ -98,7 +98,7 @@ enum Balls: string {
   }
 
   /**
-   * Column name in DB "lotto_draws" table.
+   * Gets the column name in the "lotto_draws" table.
    *
    * @return string
    *   The column name.
@@ -108,7 +108,7 @@ enum Balls: string {
   }
 
   /**
-   * Name in FDJ CSV file.
+   * Gets the column name in the FDJ CSV files.
    *
    * @return string
    *   The CSV name.
@@ -122,7 +122,7 @@ enum Balls: string {
   }
 
   /**
-   * Get classic balls.
+   * Gets the classic balls.
    *
    * @return \Drupal\jpf_store\Enum\Balls[]
    *   Array of balls enum cases.
@@ -139,7 +139,7 @@ enum Balls: string {
   }
 
   /**
-   * Get all possible numbers for classic balls.
+   * Gets all the possible numbers of the classic balls.
    *
    * @return list<int>
    *   The numbers.
@@ -149,7 +149,7 @@ enum Balls: string {
   }
 
   /**
-   * Get all possible numbers for lucky balls.
+   * Gets all the possible numbers of the lucky balls.
    *
    * @return list<int>
    *   The numbers.
@@ -159,7 +159,7 @@ enum Balls: string {
   }
 
   /**
-   * Get DB column name for each classic ball.
+   * Gets the DB column name of each classic ball.
    *
    * @return array<string>
    *   The column names.

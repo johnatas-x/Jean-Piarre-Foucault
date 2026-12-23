@@ -1,6 +1,6 @@
 /**
  * @file
- * Page layout (container, regions), also loaded by the Python pages.
+ * Page layout (container, regions).
  */
 
 /* Layer order (also declared by tokens.css, which may load after this file). */
@@ -23,7 +23,8 @@
     padding-block: var(--jpf-space-8) var(--jpf-space-12);
   }
 
-  .region-highlighted:not(:empty) {
+  /* Not for the empty messages placeholder, always rendered by core. */
+  .region-highlighted:has(> :not([data-drupal-messages-fallback])) {
     margin-bottom: var(--jpf-space-6);
   }
 

@@ -11,8 +11,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-22 23:09+0100\n"
-"PO-Revision-Date: 2026-12-22 23:09+0100\n"
+"POT-Creation-Date: 2026-12-23 21:37+0100\n"
+"PO-Revision-Date: 2026-12-23 21:37+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -33,18 +33,20 @@ msgid "Custom"
 msgstr "Personnalisé"
 
 #: modules/custom/jpf_store/src/Command/FillDataCommand.php:103
-msgid "Do not use \"versions\" and \"all\" options together."
-msgstr "N'utilisez pas les options \"versions\" et \"all\" ensemble."
+msgid "Do not use \"loto-versions\" and \"all\" options together."
+msgstr "N'utilisez pas les options \"loto-versions\" et \"all\" ensemble."
 
 #: modules/custom/jpf_store/src/Command/FillDataCommand.php:110
-msgid "You must use at least one option between \"versions\" and \"all\"."
-msgstr "Vous devez utiliser au moins une option parmi \"versions\" et \"all\"."
+msgid "You must use at least one option between \"loto-versions\" and \"all\"."
+msgstr ""
+"Vous devez utiliser au moins une option parmi \"loto-versions\" et "
+"\"all\"."
 
-#: modules/custom/jpf_store/src/Command/FillDataCommand.php:124
+#: modules/custom/jpf_store/src/Command/FillDataCommand.php:126
 msgid "This version is undefined or not allowed: @items"
 msgstr "Cette version est indéfinie ou non autorisée : @items"
 
-#: modules/custom/jpf_store/src/Command/FillDataCommand.php:130
+#: modules/custom/jpf_store/src/Command/FillDataCommand.php:132
 msgid "These versions are undefined or not allowed: @items"
 msgstr "Ces versions sont indéfinies ou non autorisées : @items"
 

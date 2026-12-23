@@ -75,12 +75,19 @@ final class JpfTokensHooks {
 
     /** @var string[] $tokens */
     foreach ($tokens as $name => $original) {
-      $replacements[$original] = match ($name) {
+      $replacement = match ($name) {
         'current_version' => $current_version->value ?? $this->t('unknown version')->render(),
         'start' => $current_version?->humanReadableBeginDate() ?? $this->t('unknown date')->render(),
         'last_update' => ImportDynamicData::lastRun(),
-        default => '',
+        // Unknown tokens are left to the token service ("clear" option).
+        default => NULL,
       };
+
+      if ($replacement === NULL) {
+        continue;
+      }
+
+      $replacements[$original] = $replacement;
     }
 
     $bubbleable_metadata->addCacheTags(['custom_tokens']);

@@ -192,11 +192,18 @@ def test_example_engine_reads_last_and_frequency() -> None:
 def test_example_engine_prefers_friend_balls() -> None:
     module = load_example()
     balls = [(ball, float(ball), "Saturday" if ball == 10 else None) for ball in range(1, 50)]
-    # Old draws (outside the recent window): friends counted over all the version draws.
-    old: Draws = [(2020, 1, 1, 10, 20, 30, None, None, None)] * module.RECENT_DRAWS
-    draws: Draws = [(*LAST_DRAW, None, None, None, None, None, None), *old, (2019, 1, 1, 20, 40, 45, None, None, 3)]
-    # 10 first (best day), then its friends 20, 30 (most drawn with the chosen balls: 20 also with 10),
-    # then 45, 40 (friends of 20), percentage between equal friends.
+    # Recent draws without balls: the old draws (outside the recent window) only count as friends,
+    # over all the version draws.
+    empty: Draws = [(*LAST_DRAW, None, None, None, None, None, None)] * module.RECENT_DRAWS
+    old: Draws = [(2020, 1, 1, 10, 20, 30, None, None, None)] * 2 + [(2020, 1, 1, 10, 20, None, None, None, None)]
+    draws: Draws = [*empty, *old, (2019, 1, 1, 20, 40, 45, None, None, 3)]
+    conn = fake_conn(balls, [], draws)
+    balls_stats = module.get_stats(conn, "balls stats")
+    module.get_stats(conn, "lucky stats")
+    history = module.draws_history(conn)
+    # 10 first (best day), then its best friend 20 (3 draws together, before 30 despite the percentage),
+    # then 30 (friend of 10 and 20), then 45, 40 (friends of 20 only, tied: percentage).
+    assert module.ranking(module.CLASSIC_BALLS, balls_stats, "Saturday", history)[:5] == [10, 20, 30, 45, 40]
     assert module.predict(fake_conn(balls, [], draws), "Saturday") == ([10, 20, 30, 40, 45], 1)
 
 

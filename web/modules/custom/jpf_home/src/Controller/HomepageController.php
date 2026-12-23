@@ -10,10 +10,11 @@ use Drupal\jpf_home\Services\HomepageHelper;
 use Drupal\jpf_home\Services\HomepageHelperInterface;
 use Drupal\jpf_store\Services\DrawCalendar;
 use Drupal\jpf_store\Services\DrawCalendarInterface;
+use Drupal\jpf_store\Services\SchemaInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Controller for site homepage.
+ * Controller of the site homepage.
  */
 class HomepageController extends ControllerBase {
 
@@ -38,7 +39,7 @@ class HomepageController extends ControllerBase {
   ) {}
 
   /**
-   * Page content.
+   * Builds the homepage content.
    *
    * @return array<string, mixed>
    *   The page content renderer array.
@@ -63,10 +64,12 @@ class HomepageController extends ControllerBase {
         ],
       ],
       '#cache' => [
+        // Predictions (PredictionSaver) and imported draws (Database).
         'tags' => [
           'homepage_data',
+          SchemaInterface::LOTTO_DRAWS_CACHE_TAG,
         ],
-        // Safety net: predictions (PredictionSaver) and imports invalidate it.
+        // Safety net (render cache only: the page cache ignores it).
         'max-age' => self::MAX_AGE,
       ],
     ];

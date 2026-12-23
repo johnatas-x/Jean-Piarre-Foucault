@@ -56,6 +56,24 @@ final class DistributionChartBuilderTest extends UnitTestCase {
   }
 
   #[Test]
+  #[TestDox('outingsChart() is empty without any outing (no average, no division by zero)')]
+  public function outingsChartWithoutOuting(): void {
+    $this->chartData->method('ballCounts')->willReturn([['ball' => 1, 'count' => 0], ['ball' => 2, 'count' => 0]]);
+
+    $this->assertSame([], $this->builder->outingsChart(SchemaInterface::LOTTO_STATS_LUCKY_TABLE));
+  }
+
+  #[Test]
+  #[TestDox('Draws based charts carry the draws cache tag')]
+  public function drawsChartsCacheTag(): void {
+    $this->chartData->method('drawsNumbers')->willReturn(self::DRAWS);
+
+    foreach (['sumChart', 'parityChart', 'repeatChart', 'lastDigitChart'] as $method) {
+      $this->assertSame([SchemaInterface::LOTTO_DRAWS_CACHE_TAG], $this->builder->$method(Versions::Fifth)['#cache']['tags'], $method);
+    }
+  }
+
+  #[Test]
   #[TestDox('outingsChart() gives the gap to the average in percent, outings in the tooltips')]
   public function outingsChart(): void {
     $this->chartData->method('ballCounts')->willReturn([
@@ -67,6 +85,9 @@ final class DistributionChartBuilderTest extends UnitTestCase {
 
     $this->assertSame('column', $chart['#chart_type']);
     $this->assertSame([-10.0, 10.0], $chart['series']['#data']);
+    // The outings, otherwise only in the tooltips: accessible table only.
+    $this->assertSame(array_column($this->chartData->ballCounts(SchemaInterface::LOTTO_STATS_BALLS_TABLE), 'count'), $chart['series_counts']['#data']);
+    $this->assertTrue($chart['series_counts']['#raw_options']['hidden']);
     $this->assertSame('lucky', $chart['series']['#raw_options']['jpfRole']);
     $this->assertSame(['90 outings (average: 100)', '110 outings (average: 100)'], $chart['series']['#raw_options']['jpfTooltips']);
     $this->assertSame(['1', '2'], $chart['xaxis']['#labels']);

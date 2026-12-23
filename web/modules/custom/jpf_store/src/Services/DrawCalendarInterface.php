@@ -12,7 +12,7 @@ use Drupal\jpf_utils\Enum\Days;
 interface DrawCalendarInterface {
 
   /**
-   * Get the date of the last draw.
+   * Gets the date of the last draw.
    *
    * @return int|null
    *   The timestamp (midnight, site timezone), NULL if no draw.
@@ -20,7 +20,7 @@ interface DrawCalendarInterface {
   public function lastDrawTimestamp(): ?int;
 
   /**
-   * Get the date of the next draw (after the last recorded one).
+   * Gets the date of the next draw (after the last recorded one).
    *
    * @return int|null
    *   The timestamp (midnight, site timezone), NULL if unknown.
@@ -28,7 +28,7 @@ interface DrawCalendarInterface {
   public function nextDrawTimestamp(): ?int;
 
   /**
-   * Get the week day of the next draw (after the last recorded one).
+   * Gets the week day of the next draw (after the last recorded one).
    *
    * @return \Drupal\jpf_utils\Enum\Days|null
    *   The week day, NULL if unknown.

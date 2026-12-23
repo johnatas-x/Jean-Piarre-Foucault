@@ -59,7 +59,7 @@ final readonly class AlgoController implements ContainerInjectionInterface {
   ) {}
 
   /**
-   * List of the lottery versions.
+   * Builds the list of the lottery versions.
    *
    * @return array<string, mixed>
    *   The render array.
@@ -88,7 +88,7 @@ final readonly class AlgoController implements ContainerInjectionInterface {
   }
 
   /**
-   * Page of a version: closed, or last prediction + predict form.
+   * Builds the page of a version: closed, or last prediction and predict form.
    *
    * @param string $version
    *   The version (e.g. v5).
@@ -128,7 +128,7 @@ final readonly class AlgoController implements ContainerInjectionInterface {
   }
 
   /**
-   * Title of a version page.
+   * Gets the title of a version page.
    *
    * @param string $version
    *   The version (e.g. v5).
@@ -144,7 +144,7 @@ final readonly class AlgoController implements ContainerInjectionInterface {
   }
 
   /**
-   * Convert the route parameter, 404 if unknown.
+   * Converts the route parameter, 404 if unknown.
    *
    * @param string $version
    *   The version (e.g. v5).
@@ -160,7 +160,7 @@ final readonly class AlgoController implements ContainerInjectionInterface {
   }
 
   /**
-   * Last day of a closed version.
+   * Gets the last day of a closed version.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
@@ -169,6 +169,7 @@ final readonly class AlgoController implements ContainerInjectionInterface {
    *   The timestamp (midnight), NULL if unknown.
    */
   private function endTimestamp(Versions $version): ?int {
+    // "!": midnight (the fields missing from the format are reset).
     $date = date_create_immutable_from_format('!Ymd', $version->end());
 
     return $date === FALSE
@@ -177,7 +178,7 @@ final readonly class AlgoController implements ContainerInjectionInterface {
   }
 
   /**
-   * Last recorded prediction of a version.
+   * Gets the last recorded prediction of a version.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.

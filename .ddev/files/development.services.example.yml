@@ -3,8 +3,8 @@
 # The development.services.yml file allows the developer to override
 # container parameters for debugging.
 #
-# To activate this feature, follow the instructions at the top of the
-# 'example.settings.local.php' file, which sits next to this file.
+# Copied to web/sites/development.services.yml by "ddev init", loaded by
+# web/sites/default/settings.local.php (see .ddev/files/settings.local.example.php).
 #
 # Be aware that in Drupal's configuration system, all the files that
 # provide container definitions are merged using a shallow merge approach
@@ -16,7 +16,7 @@ parameters:
   http.response.debug_cacheability_headers: true
   twig.config:
     debug: true
-    auto_reload: false
+    auto_reload: null
     cache: true
 services:
   cache.backend.null:

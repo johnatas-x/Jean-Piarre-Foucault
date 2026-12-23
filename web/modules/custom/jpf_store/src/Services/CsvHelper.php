@@ -19,39 +19,41 @@ readonly class CsvHelper implements CsvHelperInterface {
    */
   #[\NoDiscard]
   public function csvToArray(string $file_path): array {
-    $data = [];
-
-    $handle = fopen($file_path, 'rb');
+    $handle = is_readable($file_path)
+      ? fopen($file_path, 'rb')
+      : FALSE;
 
     if ($handle === FALSE) {
-      return $data;
+      throw new \RuntimeException(sprintf('Cannot read the CSV file %s.', $file_path));
     }
 
-    while (!feof($handle)) {
-      $line = fgets($handle);
+    $rows = [];
 
-      if (!is_string($line)) {
+    while (($row = fgetcsv($handle, separator: ';', escape: '')) !== FALSE) {
+      // A blank line is a single NULL field.
+      if ($row === [NULL]) {
         continue;
       }
 
-      $data[] = str_getcsv(string: $line, separator: ';', escape: '');
+      $rows[] = $row;
     }
 
     fclose($handle);
 
-    $count = count($data);
-
-    if ($count < self::MIN_ROWS) {
+    if (count($rows) < self::MIN_ROWS) {
       throw new \RuntimeException('Not enough data in the CSV file');
     }
 
+    /** @var non-empty-list<string> $headers */
+    $headers = array_shift($rows);
     $combined = [];
 
-    /** @var non-empty-list<string> $headers */
-    $headers = array_first($data);
+    foreach ($rows as $index => $row) {
+      if (count($row) !== count($headers)) {
+        throw new \RuntimeException(sprintf('Unexpected columns count in data row %d of the CSV file.', $index + 1));
+      }
 
-    for ($increment = 1; $increment < $count; $increment++) {
-      $combined[] = array_combine($headers, $data[$increment]);
+      $combined[] = array_combine($headers, $row);
     }
 
     return $combined;
@@ -61,24 +63,28 @@ readonly class CsvHelper implements CsvHelperInterface {
    * {@inheritdoc}
    */
   #[\NoDiscard]
-  public function arrayFilter(array $csv_data, Versions $version, array|bool|null $last_record): array {
+  public function arrayFilter(array $csv_data, Versions $version, ?array $last_record): array {
+    // Compared by date, not by values: a corrected draw is not imported twice.
+    $last_key = $last_record === NULL
+      ? 0
+      : $this->drawKey($last_record);
     $data_to_insert = [];
 
     foreach ($csv_data as $row) {
-      $csv_date = $row['date_de_tirage'];
+      $csv_date = $row['date_de_tirage'] ?? NULL;
 
       if (!is_string($csv_date)) {
         continue;
       }
 
       $record = $this->buildRecord($row, $version, $csv_date);
+      $key = $this->drawKey($record);
 
-      if (is_array($last_record) && $this->isSameRecord($record, $last_record)) {
-        break;
+      // Already imported: the CSV holds all the draws of the version.
+      if ($key <= $last_key) {
+        continue;
       }
 
-      // Same date can hold two draws (v1), so the draw number is in the key.
-      $key = (int) sprintf('%04d%02d%02d%d', $record['year'], $record['month'], $record['day'], $record['which_draw']);
       $data_to_insert[$key] = $record;
     }
 
@@ -88,7 +94,7 @@ readonly class CsvHelper implements CsvHelperInterface {
   }
 
   /**
-   * Build a DB record from a CSV row.
+   * Builds a DB record from a CSV row.
    *
    * @param array<int|string, string|null> $row
    *   The CSV row.
@@ -99,6 +105,11 @@ readonly class CsvHelper implements CsvHelperInterface {
    *
    * @return array<string, int|string|null>
    *   The record.
+   *
+   * @throws \InvalidArgumentException
+   *   Draw date not matching the date format of the version.
+   * @throws \UnexpectedValueException
+   *   Invalid draw date or unknown draw day.
    */
   private function buildRecord(array $row, Versions $version, string $csv_date): array {
     // Reset time fields, so the date is deterministic.
@@ -135,26 +146,23 @@ readonly class CsvHelper implements CsvHelperInterface {
   }
 
   /**
-   * Check if a record matches the last record stored in DB.
+   * Gets the sortable key of a draw: date and draw number of the day (YmdN).
+   *
+   * Same date can hold two draws (v1), so the draw number is in the key.
    *
    * @param array<string, int|string|null> $record
-   *   The record built from CSV.
-   * @param array<string, string|null> $last_record
-   *   The last record stored in DB.
+   *   The draw record, built from the CSV or fetched from the DB.
    *
-   * @return bool
-   *   TRUE if all record values match the stored ones.
+   * @return int
+   *   The key.
    */
-  private function isSameRecord(array $record, array $last_record): bool {
-    return array_all(
-      $record,
-      static fn (int|string|null $value, string $key): bool => (
-        array_key_exists(
-          $key,
-          $last_record,
-        )
-        && (string) $value === (string) $last_record[$key]
-      ),
+  private function drawKey(array $record): int {
+    return (int) sprintf(
+      '%04d%02d%02d%d',
+      (int) ($record['year'] ?? 0),
+      (int) ($record['month'] ?? 0),
+      (int) ($record['day'] ?? 0),
+      (int) ($record['which_draw'] ?? 1),
     );
   }
 

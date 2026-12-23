@@ -87,7 +87,7 @@ class DrawCalendar implements DrawCalendarInterface {
   }
 
   /**
-   * Get the next draw date: first draw day of the version after the last draw.
+   * Gets the next draw date: first draw day of the version after the last draw.
    *
    * @return \DateTimeImmutable|null
    *   The next draw date (midnight, site timezone), NULL if unknown.
@@ -100,9 +100,11 @@ class DrawCalendar implements DrawCalendarInterface {
     $last_date = $this->lastDraw['date'];
     $draw_days = $this->lastDraw['version']?->drawDays() ?? [];
 
+    // Hours beyond 23 roll over to the next days (unlike modify(), it can't
+    // throw): midnight on the wall clock, DST change days included.
     return range(1, self::DAYS_PER_WEEK)
       |> (static fn (array $offsets): array => array_map(
-        static fn (int $offset): \DateTimeImmutable => $last_date->modify("+$offset day"),
+        static fn (int $offset): \DateTimeImmutable => $last_date->setTime($offset * 24, 0),
         $offsets,
       ))
       |> (static fn (array $dates): ?\DateTimeImmutable => array_find(
@@ -116,7 +118,7 @@ class DrawCalendar implements DrawCalendarInterface {
   }
 
   /**
-   * Load the last draw date and version.
+   * Loads the last draw date and version.
    *
    * @return array{date: \DateTimeImmutable, version: \Drupal\jpf_store\Enum\Versions|null}|false
    *   The last draw date (midnight, site timezone) and version, FALSE if none.
@@ -134,13 +136,21 @@ class DrawCalendar implements DrawCalendarInterface {
       return FALSE;
     }
 
+    // Unlike the \DateTimeImmutable constructor, it can't throw.
+    $date = date_create_immutable_from_format('!Y-n-j', sprintf(
+      '%d-%d-%d',
+      $record['year'],
+      $record['month'],
+      $record['day'],
+    ));
+
+    if ($date === FALSE) {
+      return FALSE;
+    }
+
     return [
-      'date' => new \DateTimeImmutable('today')->setDate(
-        (int) $record['year'],
-        (int) $record['month'],
-        (int) $record['day'],
-      ),
-      'version' => Versions::tryFrom((string) ($record['version'] ?? '')),
+      'date' => $date,
+      'version' => Versions::tryFrom($record['version'] ?? ''),
     ];
   }
 

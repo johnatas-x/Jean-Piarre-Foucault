@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 #[Group('Custom')]
 #[TestDox('Stats: Install hooks kernel')]
 #[CoversFunction('jpf_stats_schema')]
+#[CoversFunction('jpf_stats_update_11001')]
 #[RunTestsInSeparateProcesses]
 final class JpfStatsInstallKernelTest extends KernelTestBase {
 
@@ -43,6 +44,38 @@ final class JpfStatsInstallKernelTest extends KernelTestBase {
       $this->assertFalse(
         $this->container->get('database')->schema()->fieldExists(SchemaInterface::LOTTO_STATS_LUCKY_TABLE, $column),
         "Column $column does not exist on lucky stats table.",
+      );
+    }
+  }
+
+  #[Test]
+  #[TestDox('hook_update_11001() widens the percentage column of existing stats tables to store 100 %')]
+  public function update11001WidensPercentage(): void {
+    $this->installSchema('jpf_stats', array_values(SchemaInterface::LOTTO_STATS_TABLES));
+    $database = $this->container->get('database');
+    $old_spec = [
+      'type' => 'numeric',
+      'description' => 'Percentage',
+      'not null' => FALSE,
+      'unsigned' => TRUE,
+      'precision' => 6,
+      'scale' => 4,
+    ];
+
+    foreach (SchemaInterface::LOTTO_STATS_TABLES as $table) {
+      $database->schema()->changeField($table, 'percentage', 'percentage', $old_spec);
+    }
+
+    $this->container->get('module_handler')->loadInclude('jpf_stats', 'install');
+    jpf_stats_update_11001();
+
+    foreach (SchemaInterface::LOTTO_STATS_TABLES as $table) {
+      $database->insert($table)->fields(['ball' => 1, 'count' => 3, 'percentage' => 100])->execute();
+
+      $this->assertSame(
+        '100.0000',
+        $database->select($table, 't')->fields('t', ['percentage'])->execute()?->fetchField(),
+        "Table $table stores 100 %.",
       );
     }
   }

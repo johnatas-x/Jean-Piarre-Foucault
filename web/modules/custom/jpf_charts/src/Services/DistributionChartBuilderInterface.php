@@ -17,7 +17,7 @@ interface DistributionChartBuilderInterface {
   public const int SUM_CLASS_WIDTH = 10;
 
   /**
-   * Build the outings chart of the balls (count vs average).
+   * Builds the outings chart of the balls (count vs average).
    *
    * @param string $table
    *   The stats table (SchemaInterface::LOTTO_STATS_BALLS_TABLE or
@@ -29,7 +29,7 @@ interface DistributionChartBuilderInterface {
   public function outingsChart(string $table): array;
 
   /**
-   * Build the chart of the sum of the numbers of the draws vs chance.
+   * Builds the chart of the sum of the numbers of the draws vs chance.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
@@ -40,7 +40,7 @@ interface DistributionChartBuilderInterface {
   public function sumChart(Versions $version): array;
 
   /**
-   * Build the chart of the even and low numbers per draw vs chance.
+   * Builds the chart of the even and low numbers per draw vs chance.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
@@ -51,7 +51,7 @@ interface DistributionChartBuilderInterface {
   public function parityChart(Versions $version): array;
 
   /**
-   * Build the chart of the numbers of the previous draw drawn again.
+   * Builds the chart of the numbers of the previous draw drawn again.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
@@ -62,7 +62,7 @@ interface DistributionChartBuilderInterface {
   public function repeatChart(Versions $version): array;
 
   /**
-   * Build the chart of the outings by last digit vs chance.
+   * Builds the chart of the outings by last digit vs chance.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.

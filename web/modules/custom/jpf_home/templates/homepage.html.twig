@@ -1,3 +1,14 @@
+{#
+/**
+ * @file
+ * Default theme implementation of the homepage (unstyled, see jpf_theme).
+ *
+ * Available variables:
+ * - last_draw, last_predict, next_predict: each with "balls" and "lucky" keys.
+ * - last_draw_date: timestamp of the last draw, NULL if unknown.
+ * - next_draw_date: timestamp of the next draw, NULL if unknown.
+ */
+#}
 {% macro renderBall(ball, type) %}
   <li>
     <svg viewBox="0 0 100 100" aria-label="{{ type == 'lucky' ? 'Lucky ball @ball'|t({'@ball': ball}) : 'Ball @ball'|t({'@ball': ball}) }}">

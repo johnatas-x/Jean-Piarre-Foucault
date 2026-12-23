@@ -1,3 +1,5 @@
+"""Read-only connection of the engines to the Drupal database."""
+
 import os
 from contextlib import closing
 
@@ -19,6 +21,10 @@ def connection_params() -> dict[str, str | int]:
         "host": os.environ.get("DB_HOST", "db"),
         "port": int(os.environ.get("DB_PORT", "3306")),
         "connection_timeout": 5,
+        # The connection timeout only covers the handshake: a stuck query would hold the worker
+        # until the Gunicorn timeout (120 s).
+        "read_timeout": 30,
+        "write_timeout": 30,
     }
 
 

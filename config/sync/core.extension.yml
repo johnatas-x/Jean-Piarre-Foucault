@@ -35,7 +35,6 @@ module:
   navigation: 0
   navigation_extra: 0
   navigation_extra_tools: 0
-  node: 0
   page_cache: 0
   path_alias: 0
   potx: 0

@@ -13,7 +13,7 @@ props:
     items:
       type: array
       title: Items
-      description: Menu items (title, url, in_active_trail).
+      description: Menu items (title, url, in_active_trail, current = link of the current page).
       items:
         type: object
     label:

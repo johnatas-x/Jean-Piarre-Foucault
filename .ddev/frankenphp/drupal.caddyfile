@@ -1,24 +1,40 @@
 # Drupal denials, imported in the :80/:443 site blocks of the add-on Caddyfile
 # (CADDY_SERVER_EXTRA_DIRECTIVES, docker-compose.frankenphp_extra.yaml).
-# Port of the nginx rules (DDEV drupal11 template + former security.conf):
-# `error` runs before `php_server` (Caddy directive order); 403/404 rendered by
-# the add-on `handle_errors`. Caddy regexps are RE2 (no lookahead).
+# Port of the nginx rules (DDEV drupal11 template + former security.conf) and
+# of web/.htaccess: `error` runs before `php_server` (Caddy directive order);
+# 403/404 rendered by the add-on `handle_errors`. Caddy regexps are RE2 (no
+# lookahead); case-insensitive: case-insensitive file systems (macOS mounts).
 
-# Former security.conf: 404.
+# Former security.conf: 404 (PATH_INFO included: /core/rebuild.php/x).
 @jpfHidden {
-	path /core/install.php /core/authorize.php /core/rebuild.php
-	path /core/assets/scaffold/* /core/scripts/*
+	path_regexp hiddenScripts (?i)^/core/(?:install|authorize|rebuild)\.php(?:/|$)
 }
-@jpfDocs path_regexp ^/(core|modules|themes)/.*\.(txt|md)$
-@jpfCoreJson path_regexp ^/core/.*\.json$
+@jpfHiddenDirs path /core/assets/scaffold/* /core/scripts/*
+@jpfDocs path_regexp (?i)^/(core|modules|themes)/.*\.(txt|md)$
+@jpfCoreJson path_regexp (?i)^/core/.*\.json$
 error @jpfHidden 404
+error @jpfHiddenDirs 404
 error @jpfDocs 404
 error @jpfCoreJson 404
+
+# web/.htaccess: no other PHP file than the front controllers (index.php,
+# /core/*.php, the test ones), no autoload.php: php_server runs any existing
+# PHP file (core, contrib, libraries, test fixtures): 403.
+@jpfOtherPhp {
+	path_regexp otherPhp (?i)^/(?:.+/.*|autoload(?:_runtime)?)\.php(?:/|$)
+	not path_regexp allowedPhp ^/core/(?:[^/]*\.php|modules/system/tests/https?\.php|modules/system/tests/modules/legacy_front_controller_test/test_index\.php)$
+}
+error @jpfOtherPhp 403
+
+# Private files (if file_private_path is set below the public files): only
+# served by Drupal (system.private_file_download route), never directly: 404.
+@jpfPrivate path_regexp (?i)^/sites/[^/]+/files/private(?:/|$)
+error @jpfPrivate 404
 
 # DDEV drupal11 template (php in files/ only, widened to /sites/: no
 # settings.php output): 403.
 @jpfFilesPhp path_regexp (?i)^/sites/.*\.php(/|$)
-@jpfDrupalFiles path_regexp \.(?:engine|inc|install|make|module|profile|po|sh|[^/]*sql|theme|twig|tpl(?:\.php)?|xtmpl|yml)(?:~|\.sw[op]|\.bak|\.orig|\.save)?$|/(?:Entries[^/]*|Repository|Root|Tag|Template|composer\.(?:json|lock)|web\.config|yarn\.lock|package\.json)$|/#[^/]*#$|\.php(?:~|\.sw[op]|\.bak|\.orig|\.save)$
+@jpfDrupalFiles path_regexp (?i)\.(?:engine|inc|install|make|module|profile|po|sh|[^/]*sql|theme|twig|tpl(?:\.php)?|xtmpl|yml)(?:~|\.sw[op]|\.bak|\.orig|\.save)?$|/(?:Entries[^/]*|Repository|Root|Tag|Template|composer\.(?:json|lock)|web\.config|yarn\.lock|package\.json)$|/#[^/]*#$|\.php(?:~|\.sw[op]|\.bak|\.orig|\.save)$
 @jpfDotFiles {
 	path_regexp /\.
 	not path /.well-known/*
@@ -28,3 +44,12 @@ error @jpfFilesPhp 403
 error @jpfDrupalFiles 403
 error @jpfDotFiles 403
 error @jpfBackups 403
+
+# web/.htaccess headers: no MIME sniffing (static files too: Drupal only sets
+# it on its responses, "?" keeps its value), no Proxy request header (httpoxy),
+# no server signature.
+header {
+	?X-Content-Type-Options nosniff
+	-Server
+}
+request_header -Proxy

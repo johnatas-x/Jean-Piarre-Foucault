@@ -44,7 +44,8 @@ jobs:
           ddev drush php:eval '$v = \Drupal\jpf_store\Enum\Versions::currentVersion(); echo "CSV_VERSION=" . $v->value . PHP_EOL . "CSV_FILENAME=" . $v->filename() . PHP_EOL . "ZIP_URL=" . \Drupal\jpf_import\Api\Sto::buildDownloadUrl($v) . PHP_EOL;' | tr -d '\r' > /tmp/version.env
           cat /tmp/version.env
           grep -q '^CSV_FILENAME=.\+' /tmp/version.env
-          cat /tmp/version.env >> "$GITHUB_ENV"
+          # Expected variables only (a PHP notice would be an invalid line).
+          grep -E '^(CSV_VERSION|CSV_FILENAME|ZIP_URL)=' /tmp/version.env >> "$GITHUB_ENV"
 
       - name: Download ZIP & extract CSV file
         run: |
@@ -55,15 +56,34 @@ jobs:
         run: |
           OLD_FILE="web/modules/custom/jpf_store/assets/doc/$CSV_VERSION/$CSV_FILENAME.csv"
           NEW_FILE="/tmp/$CSV_FILENAME.csv"
-          OLD_LINES=$(wc -l < "$OLD_FILE")
+          # No versioned file yet: first run of a new version.
+          OLD_LINES=0
+          if [ -f "$OLD_FILE" ]; then
+            OLD_LINES=$(wc -l < "$OLD_FILE")
+          fi
           NEW_LINES=$(wc -l < "$NEW_FILE")
 
           if [ "$NEW_LINES" -gt "$OLD_LINES" ]; then
+            mkdir -p "$(dirname "$OLD_FILE")"
             mv "$NEW_FILE" "$OLD_FILE"
             echo "update_needed=true" >> "$GITHUB_ENV"
           else
             echo "update_needed=false" >> "$GITHUB_ENV"
           fi
+
+      # Never push a CSV that cannot be imported (FDJ format change, truncated
+      # file): the bot commits do not trigger the CI. The batch command exits
+      # successfully even when an operation fails: every row must be in the DB.
+      - name: Test new data import
+        if: env.update_needed == 'true'
+        run: |
+          ddev dr fill-lotto-draws-data --loto-versions="$CSV_VERSION"
+          CSV_FILE="web/modules/custom/jpf_store/assets/doc/$CSV_VERSION/$CSV_FILENAME.csv"
+          CSV_DRAWS=$(( $(grep -c . "$CSV_FILE") - 1 ))
+          DB_DRAWS=$(ddev drush sql:query "SELECT COUNT(*) FROM lotto_draws WHERE version = '$CSV_VERSION'" | tr -d '[:space:]')
+          echo "CSV draws: $CSV_DRAWS, imported draws: $DB_DRAWS"
+          [ "$CSV_DRAWS" -eq "$DB_DRAWS" ]
+          ddev dr fill-lotto-stats
 
       - name: Push diff
         if: env.update_needed == 'true'

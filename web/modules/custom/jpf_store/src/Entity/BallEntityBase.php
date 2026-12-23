@@ -17,7 +17,7 @@ use Drupal\jpf_store\Enum\Versions;
 abstract class BallEntityBase extends ContentEntityBase {
 
   /**
-   * Get the number of the draw's lucky ball.
+   * Gets the number of the lucky ball.
    *
    * @return int|null
    *   The number, NULL if empty.
@@ -28,7 +28,7 @@ abstract class BallEntityBase extends ContentEntityBase {
   }
 
   /**
-   * Get the draw's balls number.
+   * Gets the numbers of the classic balls, sorted.
    *
    * @return list<int|null>
    *   The balls.
@@ -57,6 +57,7 @@ abstract class BallEntityBase extends ContentEntityBase {
       ->setLabel(new TranslatableMarkup('Version'))
       ->setRequired(TRUE);
 
+    // The complementary and lucky balls share their field (lucky ball label).
     foreach (Balls::cases() as $ball) {
       $fields[$ball->columnName()] = BaseFieldDefinition::create('integer')
         ->setLabel($ball->label())
@@ -67,7 +68,7 @@ abstract class BallEntityBase extends ContentEntityBase {
   }
 
   /**
-   * Check if value exists and return as integer.
+   * Gets the integer value of a field, NULL if empty.
    *
    * @param string $field_name
    *   The field name.

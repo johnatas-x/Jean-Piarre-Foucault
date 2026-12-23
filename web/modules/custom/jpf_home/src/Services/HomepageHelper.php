@@ -71,18 +71,19 @@ class HomepageHelper implements HomepageHelperInterface {
    */
   #[\NoDiscard]
   public function nextPrediction(): array {
+    // Linked to the upcoming draw ID (PredictForm, mockpred).
     return $this->getData('prediction', 'draw_id', (int) $this->lastRecordId + 1);
   }
 
   /**
-   * Get Homepage data.
+   * Gets the balls and the lucky ball of an entity.
    *
    * @param string $data_type
    *   The data type.
    * @param string $property
    *   The entity property to load.
    * @param int|null $value
-   *   The entity property value to load.
+   *   The entity property value to load, NULL without draw.
    *
    * @return array{
    *   balls: list<int|null>,
@@ -96,8 +97,8 @@ class HomepageHelper implements HomepageHelperInterface {
       'lucky' => NULL,
     ];
 
-    // Optional entity types (e.g. prediction without jpf_algo).
-    if (!$this->entityTypeManager->hasDefinition($data_type)) {
+    // No draw yet, or optional entity type (e.g. prediction without jpf_algo).
+    if ($value === NULL || !$this->entityTypeManager->hasDefinition($data_type)) {
       return $data;
     }
 

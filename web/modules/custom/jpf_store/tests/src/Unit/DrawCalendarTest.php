@@ -87,7 +87,7 @@ final class DrawCalendarTest extends UnitTestCase {
   #[Test]
   #[TestDox('nextDrawTimestamp() returns NULL without last draw')]
   public function nextDrawTimestampReturnsNullWithoutLastDraw(): void {
-    $this->jpfDatabase->method('getLastRecord')->willReturn(FALSE);
+    $this->jpfDatabase->method('getLastRecord')->willReturn(NULL);
 
     $this->assertNull($this->calendar->nextDrawTimestamp());
   }
@@ -95,13 +95,12 @@ final class DrawCalendarTest extends UnitTestCase {
   /**
    * Last records without a usable date.
    *
-   * @return array<string, array{array<string, string|null>|bool|null}>
+   * @return array<string, array{array<string, string|null>|null}>
    *   The records.
    */
   public static function recordsWithoutDateProvider(): array {
     return [
-      'no record' => [FALSE],
-      'null' => [NULL],
+      'no record' => [NULL],
       'missing day' => [['year' => '2026', 'month' => '12']],
       'null month' => [['year' => '2026', 'month' => NULL, 'day' => '16']],
     ];
@@ -110,13 +109,13 @@ final class DrawCalendarTest extends UnitTestCase {
   /**
    * Tests lastDrawTimestamp() without a usable record.
    *
-   * @param array<string, string|null>|bool|null $record
+   * @param array<string, string|null>|null $record
    *   The last record.
    */
   #[Test]
   #[TestDox('lastDrawTimestamp() returns NULL without a usable record')]
   #[DataProvider('recordsWithoutDateProvider')]
-  public function lastDrawTimestampReturnsNullWithoutDate(array|bool|null $record): void {
+  public function lastDrawTimestampReturnsNullWithoutDate(?array $record): void {
     $this->jpfDatabase->method('getLastRecord')->willReturn($record);
 
     $this->assertNull($this->calendar->lastDrawTimestamp());
@@ -148,7 +147,7 @@ final class DrawCalendarTest extends UnitTestCase {
   #[Test]
   #[TestDox('nextDrawDay() returns NULL without last draw')]
   public function nextDrawDayReturnsNullWithoutLastDraw(): void {
-    $this->jpfDatabase->method('getLastRecord')->willReturn(FALSE);
+    $this->jpfDatabase->method('getLastRecord')->willReturn(NULL);
 
     $this->assertNull($this->calendar->nextDrawDay());
   }

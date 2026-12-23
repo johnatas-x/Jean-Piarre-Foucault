@@ -7,7 +7,7 @@ namespace Drupal\jpf_store\Services;
 use Drupal\jpf_store\Enum\Versions;
 
 /**
- * Interface for CSV methods.
+ * Interface for the CSV helper service.
  */
 interface CsvHelperInterface {
 
@@ -17,31 +17,37 @@ interface CsvHelperInterface {
   final public const int MIN_ROWS = 2;
 
   /**
-   * Extract needed data from CSV and store in array.
+   * Reads the rows of a CSV file.
    *
    * @param string $file_path
    *   The CSV file path.
    *
    * @return array<int, array<int|string, string|null>>
-   *   Array of data.
+   *   The data rows, keyed by the header names (blank lines skipped).
    *
    * @throws \RuntimeException
+   *   Unreadable file, not enough rows or a row without the header columns.
    */
   public function csvToArray(string $file_path): array;
 
   /**
-   * Filter array data to keep only needed data.
+   * Filters the CSV rows to keep only the draws newer than the last record.
    *
    * @param array<int, array<int|string, string|null>> $csv_data
    *   Full data from CSV.
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   CSV version.
-   * @param array<string, string|null>|bool|null $last_record
-   *   The last record.
+   * @param array<string, string|null>|null $last_record
+   *   The last record of the version, NULL if none.
    *
    * @return array<int, array<string, int|string|null>>
-   *   Filtered data.
+   *   The new records, oldest first, keyed by date and draw number (YmdN).
+   *
+   * @throws \InvalidArgumentException
+   *   Draw date not matching the date format of the version.
+   * @throws \UnexpectedValueException
+   *   Invalid draw date or unknown draw day.
    */
-  public function arrayFilter(array $csv_data, Versions $version, array|bool|null $last_record): array;
+  public function arrayFilter(array $csv_data, Versions $version, ?array $last_record): array;
 
 }

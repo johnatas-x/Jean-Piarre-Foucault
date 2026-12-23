@@ -9,6 +9,7 @@ use Drupal\Core\Hook\Attribute\HookDependsOnModule;
 use Drupal\jpf_charts\Services\ChartBuilder;
 use Drupal\jpf_charts\Services\ChartBuilderInterface;
 use Drupal\jpf_store\Enum\Versions;
+use Drupal\jpf_store\Services\SchemaInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -61,7 +62,7 @@ final readonly class JpfChartsHooks {
   }
 
   /**
-   * Implements hook_preprocess_HOOK().
+   * Implements hook_preprocess_HOOK() for jpf_algo_version templates.
    */
   #[Hook('preprocess_jpf_algo_version')]
   #[HookDependsOnModule('jpf_algo')]
@@ -76,6 +77,8 @@ final readonly class JpfChartsHooks {
 
     $variables['performance_chart'] = $this->chartBuilder->performanceChart($version);
     $variables['trend_chart'] = $this->chartBuilder->trendChart($version);
+    // The empty charts (no prediction having a draw yet) bubble no metadata.
+    $variables['#cache']['tags'][] = SchemaInterface::LOTTO_DRAWS_CACHE_TAG;
   }
 
 }

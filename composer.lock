@@ -12913,20 +12913,20 @@
         },
         {
             "name": "php-http/discovery",
-            "version": "1.21.0",
+            "version": "1.22.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/php-http/discovery.git",
-                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6"
+                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/php-http/discovery/zipball/ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
-                "reference": "ada129ac8a187eadcd9ebaaa48ff6f989bd179f6",
+                "url": "https://api.github.com/repos/php-http/discovery/zipball/8fdd81fe05de32d28b33391771124a6080f6b8ce",
+                "reference": "8fdd81fe05de32d28b33391771124a6080f6b8ce",
                 "shasum": ""
             },
             "require": {
-                "composer-plugin-api": "^1.0|^2.0",
+                "composer-plugin-api": "^1.0 || ^2.2",
                 "php": "^7.1 || ^8.0"
             },
             "conflict": {
@@ -12941,11 +12941,9 @@
                 "psr/http-message-implementation": "*"
             },
             "require-dev": {
-                "composer/composer": "^1.0.2|^2.0",
+                "composer/composer": "^2.2.27",
                 "php-http/httplug": "^1.0 || ^2.0",
                 "php-http/message-factory": "^1.0",
-                "phpspec/phpspec": "^5.1 || ^6.1 || ^7.3 || ^8.0",
-                "sebastian/comparator": "^3.0.5 || ^4.0.8",
                 "symfony/phpunit-bridge": "^6.4.4 || ^7.0.1 || ^8.0"
             },
             "type": "composer-plugin",
@@ -12985,10 +12983,10 @@
             ],
             "support": {
                 "issues": "https://github.com/php-http/discovery/issues",
-                "source": "https://github.com/php-http/discovery/tree/1.21.0"
+                "source": "https://github.com/php-http/discovery/tree/1.22.0"
             },
-            "time": "2026-11-29T13:21:59+00:00",
-            "published-time": "2026-11-29T13:22:22+00:00"
+            "time": "2026-12-22T15:19:57+00:00",
+            "published-time": "2026-12-22T15:21:17+00:00"
         },
         {
             "name": "php-parallel-lint/php-console-color",
@@ -13161,12 +13159,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPCompatibility/PHPCompatibility.git",
-                "reference": "062569bfa0bd6d4a6a83ea8b1a3410c802d013fa"
+                "reference": "e006d5f8be60ee7fdb5406af512ddcd5607cb3a0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibility/zipball/062569bfa0bd6d4a6a83ea8b1a3410c802d013fa",
-                "reference": "062569bfa0bd6d4a6a83ea8b1a3410c802d013fa",
+                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibility/zipball/e006d5f8be60ee7fdb5406af512ddcd5607cb3a0",
+                "reference": "e006d5f8be60ee7fdb5406af512ddcd5607cb3a0",
                 "shasum": ""
             },
             "require": {
@@ -13244,8 +13242,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-21T04:38:02+00:00",
-            "published-time": "2026-12-21T04:38:07+00:00"
+            "time": "2026-12-22T19:39:21+00:00",
+            "published-time": "2026-12-22T19:39:27+00:00"
         },
         {
             "name": "phpcsstandards/phpcsutils",

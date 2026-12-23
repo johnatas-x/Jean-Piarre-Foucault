@@ -52,41 +52,42 @@ class CorePluralForms implements CorePluralFormsInterface {
    * {@inheritdoc}
    */
   #[\NoDiscard]
-  public function get(string $languageCode): ?string {
-    if (!array_key_exists($languageCode, $this->pluralForms)) {
-      $this->pluralForms[$languageCode] = $this->read($languageCode);
+  public function get(string $language_code): ?string {
+    if (!array_key_exists($language_code, $this->pluralForms)) {
+      $this->pluralForms[$language_code] = $this->read($language_code);
     }
 
-    return $this->pluralForms[$languageCode];
+    return $this->pluralForms[$language_code];
   }
 
   /**
    * {@inheritdoc}
    */
   #[\NoDiscard]
-  public function fillHeader(string $content, string $languageCode): string {
-    return str_replace(self::PLACEHOLDER, $this->get($languageCode) ?? self::PLACEHOLDER, $content);
+  public function fillHeader(string $content, string $language_code): string {
+    return str_replace(self::PLACEHOLDER, $this->get($language_code) ?? self::PLACEHOLDER, $content);
   }
 
   /**
    * Reads the plural formula of a language in the translation of core.
    *
-   * @param string $languageCode
+   * @param string $language_code
    *   The code of the language.
    *
    * @return string|null
    *   The plural formula, or NULL when not found or invalid.
    */
-  private function read(string $languageCode): ?string {
+  private function read(string $language_code): ?string {
     try {
       $uri = $this->fileSystem->scanDirectory(
         self::TRANSLATIONS_DIRECTORY,
-        '/^drupal-.+\.' . preg_quote($languageCode, '/') . '\.po$/',
+        '/^drupal-.+\.' . preg_quote($language_code, '/') . '\.po$/',
       )
         |> array_key_first(...);
       $header = $uri === NULL
         ? ''
         : (string) file_get_contents((string) $uri, length: self::HEADER_LENGTH);
+      // Header line: "Plural-Forms: nplurals=2; plural=(n>1);\n".
       preg_match('/^"Plural-Forms: (.+)\\\\n"$/m', $header, $matches);
       $plural_forms = $matches[1] ?? NULL;
 

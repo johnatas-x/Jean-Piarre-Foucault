@@ -16,11 +16,11 @@ interface TranslationFileWriterInterface {
    *
    * @param \Drupal\potx\Extraction\Catalog|null $catalog
    *   The catalog of the strings, or NULL when the project has no source files.
-   * @param string $projectName
+   * @param string $project_name
    *   The name of the project.
-   * @param string $projectPath
+   * @param string $project_path
    *   The path of the project.
-   * @param string $languageCode
+   * @param string $language_code
    *   The code of the language.
    *
    * @return string|null
@@ -30,6 +30,6 @@ interface TranslationFileWriterInterface {
    * @throws \Drupal\Core\File\Exception\FileException
    *   When the translation file cannot be written.
    */
-  public function write(?Catalog $catalog, string $projectName, string $projectPath, string $languageCode): ?string;
+  public function write(?Catalog $catalog, string $project_name, string $project_path, string $language_code): ?string;
 
 }

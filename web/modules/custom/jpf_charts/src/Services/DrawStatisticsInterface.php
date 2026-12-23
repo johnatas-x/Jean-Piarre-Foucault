@@ -10,7 +10,7 @@ namespace Drupal\jpf_charts\Services;
 interface DrawStatisticsInterface {
 
   /**
-   * Count the draws by class of the sum of their numbers.
+   * Counts the draws by class of the sum of their numbers.
    *
    * @param list<list<int>> $draws
    *   The numbers of the draws.
@@ -24,7 +24,7 @@ interface DrawStatisticsInterface {
   public function sumClasses(array $draws, int $width): array;
 
   /**
-   * Count the draws by number of their numbers matching a condition.
+   * Counts the draws by number of their numbers matching a condition.
    *
    * @param list<list<int>> $draws
    *   The numbers of the draws.
@@ -39,7 +39,7 @@ interface DrawStatisticsInterface {
   public function matchingCounts(array $draws, int $picked, callable $condition): array;
 
   /**
-   * Count the draws by number of numbers of the previous draw drawn again.
+   * Counts the draws by number of numbers of the previous draw drawn again.
    *
    * @param list<list<int>> $draws
    *   The numbers of the draws (chronological).
@@ -53,7 +53,7 @@ interface DrawStatisticsInterface {
   public function repeatCounts(array $draws, int $picked): array;
 
   /**
-   * Count the outings by last digit.
+   * Counts the outings by last digit.
    *
    * @param list<int> $numbers
    *   The drawn numbers (all draws).
@@ -64,7 +64,7 @@ interface DrawStatisticsInterface {
   public function lastDigitCounts(array $numbers): array;
 
   /**
-   * Count the outings of each number over a rolling window of draws.
+   * Counts the outings of each number over a rolling window of draws.
    *
    * @param list<list<int>> $draws
    *   The numbers of the draws (chronological).

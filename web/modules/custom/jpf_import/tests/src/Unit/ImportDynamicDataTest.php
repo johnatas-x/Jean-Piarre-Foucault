@@ -125,14 +125,17 @@ final class ImportDynamicDataTest extends UnitTestCase {
    * @param string $body
    *   The downloaded archive content.
    * @param bool $imported
-   *   Whether the import and the post import hook are expected.
+   *   Whether the import is expected.
    * @param string|null $imported_content
    *   Collects the content of the imported CSV file.
+   * @param int $new_draws
+   *   The number of draws imported: the post import hook is only expected
+   *   with new draws.
    *
    * @return \GuzzleHttp\Handler\MockHandler
    *   The HTTP mock handler.
    */
-  private function setUpImportServices(string $body, bool $imported, ?string &$imported_content = NULL): MockHandler {
+  private function setUpImportServices(string $body, bool $imported, ?string &$imported_content = NULL, int $new_draws = 1): MockHandler {
     $version = $this->currentVersion();
     $http_handler = new MockHandler([new Response(200, [], $body)]);
     $this->testContainer->set('http_client', new Client(['handler' => HandlerStack::create($http_handler)]));
@@ -144,13 +147,15 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $database->expects($import_calls)
       ->method('importCsvFile')
       ->with($version, $this->tempFilePath(Versions::FILE_EXTENSION))
-      ->willReturnCallback(static function (Versions $version, string $file_path) use (&$imported_content): void {
+      ->willReturnCallback(static function (Versions $version, string $file_path) use (&$imported_content, $new_draws): int {
         $imported_content = file_get_contents($file_path);
+
+        return $new_draws;
       });
     $this->testContainer->set(Database::class, $database);
 
     $module_handler = $this->createMock(ModuleHandlerInterface::class);
-    $hook_calls = $imported
+    $hook_calls = $imported && $new_draws > 0
       ? $this->once()
       : $this->never();
     $module_handler->expects($hook_calls)
@@ -158,11 +163,11 @@ final class ImportDynamicDataTest extends UnitTestCase {
       ->with(ImportDynamicData::POST_IMPORT_HOOK, [$version]);
     $this->testContainer->set('module_handler', $module_handler);
 
-    // Cache tags are invalidated even on failure.
+    // The tokens cache tag is invalidated even on failure (last run date).
     $invalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
     $invalidator->expects($this->once())
       ->method('invalidateTags')
-      ->with(['custom_tokens', 'homepage_data']);
+      ->with(['custom_tokens']);
     $this->testContainer->set('cache_tags.invalidator', $invalidator);
 
     return $http_handler;
@@ -275,6 +280,26 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $this->assertFileDoesNotExist($this->tempFilePath(Versions::FILE_EXTENSION));
     // The versioned CSV is never modified by the cron.
     $this->assertSame($versioned_csv_hash, md5_file($version->filePath()));
+  }
+
+  #[Test]
+  #[TestDox('import() does not invoke the post import hook when no new draw is imported')]
+  public function importSkipsHookWithoutNewDraws(): void {
+    $version = $this->currentVersion();
+    $zip_path = $this->tempDirectory . '/test.zip';
+
+    $zip = new \ZipArchive();
+    $zip->open($zip_path, \ZipArchive::CREATE);
+    $zip->addFromString($version->filename() . Versions::FILE_EXTENSION, "date_de_tirage;boule_1\n04/11/2023;1\n");
+    $zip->close();
+    $imported_content = NULL;
+    $this->setUpImportServices((string) file_get_contents($zip_path), TRUE, $imported_content, 0);
+    unlink($zip_path);
+
+    ImportDynamicData::import($this->createMock(CronJobInterface::class));
+
+    $this->assertNotNull($imported_content);
+    $this->assertFileDoesNotExist($this->tempFilePath(Versions::FILE_EXTENSION));
   }
 
 }

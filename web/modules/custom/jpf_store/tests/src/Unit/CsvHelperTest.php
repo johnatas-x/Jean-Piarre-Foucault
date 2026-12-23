@@ -121,18 +121,12 @@ final class CsvHelperTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('csvToArray() returns empty array when file does not exist')]
-  public function csvToArrayReturnsEmptyArrayWhenFileNotFound(): void {
-    set_error_handler(static fn (): bool => TRUE);
+  #[TestDox('csvToArray() throws RuntimeException when the file cannot be read')]
+  public function csvToArrayThrowsWhenFileNotFound(): void {
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Cannot read the CSV file /nonexistent/path/file.csv.');
 
-    try {
-      $result = $this->service->csvToArray('/nonexistent/path/file.csv');
-    }
-    finally {
-      restore_error_handler();
-    }
-
-    $this->assertSame([], $result);
+    (void) $this->service->csvToArray('/nonexistent/path/file.csv');
   }
 
   #[Test]
@@ -152,6 +146,30 @@ final class CsvHelperTest extends UnitTestCase {
     $result = $this->service->csvToArray($path);
 
     $this->assertSame([['date_de_tirage' => '04/11/2023', 'boule_1' => '7']], $result);
+  }
+
+  #[Test]
+  #[TestDox('csvToArray() skips blank lines and handles CRLF line endings')]
+  public function csvToArraySkipsBlankLines(): void {
+    $path = $this->writeTempCsv("date_de_tirage;boule_1\r\n\r\n04/11/2023;7\r\n\n06/11/2023;8\r\n\r\n");
+
+    $result = $this->service->csvToArray($path);
+
+    $this->assertSame([
+      ['date_de_tirage' => '04/11/2023', 'boule_1' => '7'],
+      ['date_de_tirage' => '06/11/2023', 'boule_1' => '8'],
+    ], $result);
+  }
+
+  #[Test]
+  #[TestDox('csvToArray() throws RuntimeException when a row has not the header columns count')]
+  public function csvToArrayThrowsOnColumnsCountMismatch(): void {
+    $path = $this->writeTempCsv("date_de_tirage;boule_1\n04/11/2023;7\n06/11/2023\n");
+
+    $this->expectException(\RuntimeException::class);
+    $this->expectExceptionMessage('Unexpected columns count in data row 2 of the CSV file.');
+
+    (void) $this->service->csvToArray($path);
   }
 
   #[Test]
@@ -233,6 +251,34 @@ final class CsvHelperTest extends UnitTestCase {
     $this->assertSame([202311061, 202311111], array_keys($result));
     $this->assertSame(8, $result[202311061]['ball_1']);
     $this->assertSame(1, $result[202311111]['ball_1']);
+  }
+
+  #[Test]
+  #[TestDox('arrayFilter() compares the draw dates: a corrected last draw is not imported again')]
+  public function arrayFilterComparesDrawDatesNotValues(): void {
+    $newer = $this->buildV5Row('06/11/2023', 'LUNDI', ['8', '9', '10', '11', '13'], '2');
+    // Same date as the last record, different values (corrected by FDJ).
+    $corrected = $this->buildV5Row('04/11/2023', 'SAMEDI', ['7', '12', '23', '34', '46'], '3');
+    $older = $this->buildV5Row('01/11/2023', 'MERCREDI', ['14', '15', '16', '17', '18'], '4');
+    $last_record = ['id' => '1234', 'version' => 'v5', 'year' => '2023', 'month' => '11', 'day' => '4', 'which_draw' => '1'];
+
+    $result = $this->service->arrayFilter([$newer, $corrected, $older], Versions::Fifth, $last_record);
+
+    $this->assertSame([202311061], array_keys($result));
+  }
+
+  #[Test]
+  #[TestDox('arrayFilter() keeps the second draw of the date of the last record (v1)')]
+  public function arrayFilterKeepsSecondDrawOfLastRecordDate(): void {
+    $rows = [
+      $this->buildV1Row('20081004', '2', '33'),
+      $this->buildV1Row('20081004', '1', '36'),
+    ];
+    $last_record = ['id' => '1', 'version' => 'v1', 'year' => '2008', 'month' => '10', 'day' => '4', 'which_draw' => '1'];
+
+    $result = $this->service->arrayFilter($rows, Versions::First, $last_record);
+
+    $this->assertSame([200810042], array_keys($result));
   }
 
   #[Test]

@@ -3,8 +3,9 @@
  * @file
  * Theme override for the language switcher block links.
  *
- * Displays the language code (FR, EN) and keeps the native name as accessible
- * name. Active state ("is-active", aria-current) is added by core.
+ * Displays the language code (FR, EN): accessible name = code and native name
+ * (from the theme preprocess, label of the language otherwise). Active state
+ * ("is-active", aria-current) is added by core.
  */
 #}
 {% if links %}
@@ -15,7 +16,7 @@
         '#title': langcode|upper,
         '#options': options|merge({
           attributes: options.attributes|default({})|merge({
-            'aria-label': item.link['#title'],
+            'aria-label': langcode|upper ~ ' – ' ~ item.native_name|default(item.link['#title']),
             lang: langcode,
           }),
         }),

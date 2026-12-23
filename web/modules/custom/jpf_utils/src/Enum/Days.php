@@ -23,7 +23,7 @@ enum Days: string {
   case Sunday = 'Sunday';
 
   /**
-   * Get enum case from value obtained by a method.
+   * Gets the day from the value given by one of its methods (e.g. a CSV day).
    *
    * @param string $method
    *   The method name.
@@ -48,7 +48,7 @@ enum Days: string {
   }
 
   /**
-   * Translatable label.
+   * Gets the translatable label.
    *
    * @return \Drupal\Core\StringTranslation\TranslatableMarkup
    *   The label.
@@ -66,7 +66,7 @@ enum Days: string {
   }
 
   /**
-   * French uppercase day code (used as CSV value).
+   * Gets the French uppercase day code (CSV value of v1).
    *
    * @return string
    *   The uppercase day code.
@@ -76,7 +76,7 @@ enum Days: string {
   }
 
   /**
-   * French uppercase French label.
+   * Gets the French uppercase label (CSV value since v2).
    *
    * @return string
    *   The uppercase French label.
@@ -86,7 +86,7 @@ enum Days: string {
   }
 
   /**
-   * French capitalize French label.
+   * Gets the French capitalized label (value of the draws table).
    *
    * @return string
    *   The capitalize French label.
@@ -96,7 +96,7 @@ enum Days: string {
   }
 
   /**
-   * French day labels.
+   * Gets the French label.
    *
    * @return string
    *   The French label.
@@ -114,7 +114,7 @@ enum Days: string {
   }
 
   /**
-   * French day code.
+   * Gets the French day code (the first two letters).
    *
    * @return string
    *   The day code.

@@ -62,7 +62,7 @@ final class PredictFormTest extends UnitTestCase {
   }
 
   /**
-   * Submit the form for the given version.
+   * Submits the form for the given version.
    *
    * @param \Drupal\jpf_store\Enum\Versions|null $version
    *   The version.

@@ -7,6 +7,7 @@ namespace Drupal\Tests\jpf_charts\Unit;
 use Drupal\jpf_charts\Hook\JpfChartsHooks;
 use Drupal\jpf_charts\Services\ChartBuilderInterface;
 use Drupal\jpf_store\Enum\Versions;
+use Drupal\jpf_store\Services\SchemaInterface;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -48,6 +49,8 @@ final class JpfChartsHooksTest extends UnitTestCase {
 
     $this->assertSame(['#type' => 'chart'], $variables['performance_chart']);
     $this->assertSame([], $variables['trend_chart']);
+    // Charts appearing with the next imported draw.
+    $this->assertSame([SchemaInterface::LOTTO_DRAWS_CACHE_TAG], $variables['#cache']['tags']);
   }
 
   #[Test]

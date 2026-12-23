@@ -10,7 +10,8 @@
  *
  * The last prediction is the one made for the last draw: its missed numbers
  * are greyed out. Jackpot (5 good numbers + lucky ball): the last prediction
- * becomes the first card (hero) and confetti rain over the page.
+ * becomes the first card (hero), confetti rain over the page and a toggle
+ * button pauses the animations.
  */
 #}
 {{ attach_library('jpf_theme/homepage') }}
@@ -46,6 +47,7 @@
     content: include('jpf_theme:ball-list', {
       balls: last_predict.balls,
       lucky: last_predict.lucky,
+      label: 'Balls of the last prediction'|t,
     }|merge(last_draw.balls is not empty ? {matches: []|merge(matches), lucky_matched: lucky_matched} : {}), with_context: false),
   }, with_context: false) %}
 {% endif %}
@@ -53,6 +55,7 @@
 <div class="homepage{{ jackpot ? ' homepage--jackpot' }}">
   {% if jackpot %}
     {{ include('jpf_theme:confetti', {}, with_context: false) }}
+    <div class="homepage__motion">{{ include('jpf_theme:motion-toggle', {}, with_context: false) }}</div>
     {{ last_predict_card }}
   {% endif %}
 
@@ -61,7 +64,7 @@
       title: 'Next prediction'|t,
       featured: true,
       meta: include('jpf_theme:tag', {label: next_draw_date ? next_draw_date|format_date('custom', 'l d/m/Y') : 'Next draw'|t, variant: 'gold'}, with_context: false),
-      content: include('jpf_theme:ball-list', {balls: next_predict.balls, lucky: next_predict.lucky}, with_context: false),
+      content: include('jpf_theme:ball-list', {balls: next_predict.balls, lucky: next_predict.lucky, label: 'Balls of the next prediction'|t}, with_context: false),
     }, with_context: false) }}
   {% endif %}
 
@@ -74,7 +77,7 @@
         '#attributes': {datetime: last_draw_date|format_date('custom', 'Y-m-d')},
         '#value': last_draw_date|format_date('custom', 'l d/m/Y'),
       } : '',
-      content: include('jpf_theme:ball-list', {balls: last_draw.balls, lucky: last_draw.lucky}, with_context: false),
+      content: include('jpf_theme:ball-list', {balls: last_draw.balls, lucky: last_draw.lucky, label: 'Balls of the last draw'|t}, with_context: false),
     }, with_context: false) }}
   {% endif %}
 

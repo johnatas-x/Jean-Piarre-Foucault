@@ -13,7 +13,8 @@
 #}
 <div class="jpf-charts__select">
   <label for="{{ id }}">{{ label }}</label>
-  <select id="{{ id }}" data-jpf-chart="{{ chart }}">
+  {# No value restored by the browser (reload): the chart shows the selected one. #}
+  <select id="{{ id }}" data-jpf-chart="{{ chart }}" autocomplete="off">
     {% for index, option in options %}
       <option value="{{ index }}"{{ option == selected ? ' selected' }}>{{ option }}</option>
     {% endfor %}

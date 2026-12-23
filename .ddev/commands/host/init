@@ -10,30 +10,23 @@ source "$DDEV_APPROOT/scripts/custom-outputs.sh"
 
 # Global variables.
 WEB_PATH="$DDEV_APPROOT/web"
-EXCLUDES_PATH=(
-  "$WEB_PATH/sites/default"
-  "$WEB_PATH/sites/default/settings.local.php"
-  "$WEB_PATH/sites/default/settings.php"
-  "$WEB_PATH/sites/default/settings.ddev.php"
-  "$WEB_PATH/sites/default/services.yml"
-  "$WEB_PATH/sites/development.services.yml"
-)
-EXCLUDE_EXPR=""
-
-# Exclude expression args for find command.
-for e in "${EXCLUDES_PATH[@]}"; do
-  if [ -z "$EXCLUDE_EXPR" ]; then
-    EXCLUDE_EXPR="-path \"$e\""
-  else
-    EXCLUDE_EXPR="$EXCLUDE_EXPR -o -path \"$e\""
-  fi
-done
 
 yellow_boxed "Stop project if running"
 ddev stop
 echo_yellow "Remove unversioned files if exists"
-rm -Rf "$DDEV_APPROOT/vendor" "$DDEV_APPROOT/web/modules/contrib" "$DDEV_APPROOT/web/themes/contrib" "$DDEV_APPROOT/web/core"
-eval "find \"$WEB_PATH/sites\" -mindepth 1 ! \( $EXCLUDE_EXPR \) -exec rm -rf {} +"
+rm -Rf "$DDEV_APPROOT/vendor" "$WEB_PATH/modules/contrib" "$WEB_PATH/themes/contrib" "$WEB_PATH/core" "$WEB_PATH/libraries"
+# Everything in sites/ but the settings files, one level at a time: find never
+# walks into a directory being removed (batched rm of thousands of files).
+find "$WEB_PATH/sites" -mindepth 1 -maxdepth 1 \
+  ! -path "$WEB_PATH/sites/default" \
+  ! -path "$WEB_PATH/sites/development.services.yml" \
+  -exec rm -rf {} +
+find "$WEB_PATH/sites/default" -mindepth 1 -maxdepth 1 \
+  ! -name settings.local.php \
+  ! -name settings.php \
+  ! -name settings.ddev.php \
+  ! -name services.yml \
+  -exec rm -rf {} +
 echo_yellow "Set up git config for project"
 git -C "$DDEV_APPROOT" config --local push.autosetupremote true
 git -C "$DDEV_APPROOT" config --local core.eol lf

@@ -13,14 +13,14 @@ use Drupal\jpf_utils\Enum\Days;
 interface AlgoClientInterface {
 
   /**
-   * Ask the engine of a version for the prediction of the next draw.
+   * Asks the engine of a version for the prediction of the next draw.
    *
    * Requests and responses are signed (HMAC-SHA256, shared key), the
    * response is strictly validated.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
-   * @param \Drupal\jpf_utils\Enum\Days|null $drawDay
+   * @param \Drupal\jpf_utils\Enum\Days|null $draw_day
    *   The week day of the next draw (sent to the engine), NULL if unknown.
    *
    * @return array{balls: list<int>, lucky: int}
@@ -29,6 +29,6 @@ interface AlgoClientInterface {
    * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
    *   Missing key, unreachable API, invalid signature or invalid data.
    */
-  public function predict(Versions $version, ?Days $drawDay): array;
+  public function predict(Versions $version, ?Days $draw_day): array;
 
 }

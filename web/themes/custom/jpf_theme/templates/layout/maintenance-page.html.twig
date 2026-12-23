@@ -23,6 +23,9 @@
       <h1>{{ title }}</h1>
     {% endif %}
     {{ page.highlighted }}
+    {% if page.sidebar_first %}
+      <aside class="layout-sidebar-first">{{ page.sidebar_first }}</aside>
+    {% endif %}
     {{ page.content }}
   </main>
 

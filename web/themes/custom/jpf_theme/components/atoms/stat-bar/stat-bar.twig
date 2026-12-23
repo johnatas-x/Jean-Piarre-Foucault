@@ -1,6 +1,9 @@
 {% set max = max|default(100) %}
 {% set ratio = min(value / max, 1) * 100 %}
+{% set decimal_separator = '.'|t({}, {context: 'Decimal separator'}) %}
+{# Formatted first: potx skips a string followed by a filter in the same tag. #}
+{% set formatted_value = value|number_format(1, decimal_separator, '') %}
 <span{{ attributes.addClass('stat-bar').setAttribute('style', '--jpf-stat-ratio: ' ~ ratio|round(2) ~ '%') }}>
   <span class="stat-bar__track" aria-hidden="true"></span>
-  <span class="stat-bar__value">{{ value|round(1) }} %</span>
+  <span class="stat-bar__value">{{ '@value%'|t({'@value': formatted_value}) }}</span>
 </span>

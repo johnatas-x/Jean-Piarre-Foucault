@@ -28,6 +28,7 @@
         <value>
           \DateInterval,
           \DateTime,
+          \DateTimeImmutable,
           \DateTimeZone,
           \Drupal,
           \Drupal\Component\Datetime\DateTimePlus,

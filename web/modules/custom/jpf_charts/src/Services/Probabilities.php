@@ -58,7 +58,7 @@ readonly class Probabilities implements ProbabilitiesInterface {
   }
 
   /**
-   * Get the number of combinations of K among N.
+   * Gets the number of combinations of K among N.
    *
    * @param int $total
    *   N.

@@ -37,6 +37,15 @@
   // Height given by the CSS (css/charts.css), readable on small screens.
   Chart.defaults.maintainAspectRatio = false;
 
+  // No animation at all with reduced motion (Chart.js animates by default).
+  const reducedMotion = window.matchMedia(
+    '(prefers-reduced-motion: reduce)',
+  ).matches;
+
+  if (reducedMotion) {
+    Chart.defaults.animation = false;
+  }
+
   const colorDataset = (dataset) => {
     const colors = dataset.jpfRoles
       ? dataset.jpfRoles.map((role) => roles[role])
@@ -76,9 +85,6 @@
   // hidden tab) and when another dataset is selected.
   // See the Chart.js "Progressive Line" sample.
   const progressiveDuration = 1500;
-  const reducedMotion = window.matchMedia(
-    '(prefers-reduced-motion: reduce)',
-  ).matches;
   const progressiveAnimation = (points) => {
     const delayBetweenPoints = progressiveDuration / Math.max(points, 1);
     // Each point animated once per run (a new run replays the animation).
@@ -128,7 +134,7 @@
       if (chart.config.type === 'line' && !reducedMotion) {
         chart.jpfRun = 0;
         chart.config.options.animation = progressiveAnimation(
-          chart.config.data.labels.length,
+          chart.config.data.labels?.length ?? 0,
         );
       }
       Object.values(
@@ -146,18 +152,22 @@
         return;
       }
 
-      const observer = new IntersectionObserver(
+      chart.jpfObserver = new IntersectionObserver(
         (entries) => {
           if (!entries.some((entry) => entry.isIntersecting)) {
             return;
           }
-          observer.disconnect();
+          chart.jpfObserver.disconnect();
           chart.reset();
           chart.update();
         },
         { threshold: 0.3 },
       );
-      observer.observe(chart.canvas);
+      chart.jpfObserver.observe(chart.canvas);
+    },
+    // Destroyed before being visible (e.g. Drupal behaviors detached).
+    afterDestroy(chart) {
+      chart.jpfObserver?.disconnect();
     },
   });
 })(Chart);

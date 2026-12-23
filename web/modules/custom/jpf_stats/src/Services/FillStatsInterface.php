@@ -7,7 +7,7 @@ namespace Drupal\jpf_stats\Services;
 use Drupal\jpf_store\Enum\Versions;
 
 /**
- * Provides an interface for stats filling methods.
+ * Interface for the stats filling service.
  */
 interface FillStatsInterface {
 
@@ -17,7 +17,7 @@ interface FillStatsInterface {
   final public const string DAYS_SEPARATOR = ' or ';
 
   /**
-   * Fill stats in database for current ball & version.
+   * Fills the stats of a ball for a version in the database.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The version.

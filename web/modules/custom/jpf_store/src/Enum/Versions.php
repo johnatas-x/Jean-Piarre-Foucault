@@ -39,7 +39,7 @@ enum Versions: string {
   private const string MODULE_PATH = 'modules/custom/jpf_store';
 
   /**
-   * Get the current version depending on current date.
+   * Gets the current version, depending on the current date.
    *
    * @return self|null
    *   The version.
@@ -61,7 +61,7 @@ enum Versions: string {
   }
 
   /**
-   * Filename of versions.
+   * Gets the filename of the version.
    *
    * @return string
    *   The filename of the version.
@@ -77,7 +77,7 @@ enum Versions: string {
   }
 
   /**
-   * Begin date.
+   * Gets the first day of the version.
    *
    * @return string
    *   The first day of the version.
@@ -93,7 +93,7 @@ enum Versions: string {
   }
 
   /**
-   * End date.
+   * Gets the last day of the version.
    *
    * @return string
    *   The last day of the version.
@@ -109,7 +109,7 @@ enum Versions: string {
   }
 
   /**
-   * Version folder path.
+   * Gets the folder path of the version.
    *
    * @return string
    *   The path of directory.
@@ -119,7 +119,7 @@ enum Versions: string {
   }
 
   /**
-   * Version file path.
+   * Gets the CSV file path of the version.
    *
    * @return string
    *   The path of CSV file.
@@ -129,7 +129,7 @@ enum Versions: string {
   }
 
   /**
-   * The date format in CSV file depends on version.
+   * Gets the date format of the CSV file (depends on the version).
    *
    * @return string
    *   The date format.
@@ -142,7 +142,7 @@ enum Versions: string {
   }
 
   /**
-   * The day method to use depends on version.
+   * Gets the Days method reading the CSV day (depends on the version).
    *
    * @return string
    *   The day method.
@@ -155,7 +155,7 @@ enum Versions: string {
   }
 
   /**
-   * Version letter identifier using in API token.
+   * Gets the letter identifier of the version in the API token.
    *
    * @return string
    *   The letter.
@@ -171,7 +171,7 @@ enum Versions: string {
   }
 
   /**
-   * Number of balls drawn.
+   * Gets the number of balls drawn.
    *
    * @return int
    *   The number of balls drawn.
@@ -184,7 +184,7 @@ enum Versions: string {
   }
 
   /**
-   * Week days of the draws (deduced from the draws data).
+   * Gets the week days of the draws (deduced from the draws data).
    *
    * Version v1 had irregular days at first (Wednesday only, some Thursdays
    * until 1983, one Friday): its Wednesday + Saturday rhythm is the one from
@@ -201,7 +201,7 @@ enum Versions: string {
   }
 
   /**
-   * Human-readable date from begin method.
+   * Gets the first day of the version, human-readable.
    *
    * @return string
    *   The date.

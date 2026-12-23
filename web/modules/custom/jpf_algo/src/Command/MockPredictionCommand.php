@@ -22,7 +22,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * Mock a prediction in the DB.
+ * Mocks predictions in the DB (last and next draws).
  *
  * A Symfony Console command of the Drupal command line tool (vendor/bin/dr).
  *
@@ -144,7 +144,7 @@ final class MockPredictionCommand extends Command {
   }
 
   /**
-   * Read the expected result of the last prediction from the options.
+   * Reads the expected result of the last prediction from the options.
    *
    * @param \Symfony\Component\Console\Input\InputInterface $input
    *   The input.
@@ -186,7 +186,7 @@ final class MockPredictionCommand extends Command {
   }
 
   /**
-   * Mock the predictions of the given type.
+   * Mocks the predictions of the given type.
    *
    * @param string $type
    *   The type (last, next, both).
@@ -214,7 +214,7 @@ final class MockPredictionCommand extends Command {
   }
 
   /**
-   * Mock the prediction of the last draw with the given result.
+   * Mocks the prediction of the last draw with the given result.
    *
    * @param \Drupal\jpf_store\Enum\Versions $current_version
    *   The current version.
@@ -258,7 +258,7 @@ final class MockPredictionCommand extends Command {
   }
 
   /**
-   * Mock the prediction of the upcoming draw (random balls).
+   * Mocks the prediction of the upcoming draw (random balls).
    *
    * @param \Drupal\jpf_store\Enum\Versions $current_version
    *   The current version.
@@ -270,6 +270,8 @@ final class MockPredictionCommand extends Command {
    */
   private function mockNext(Versions $current_version, int $draw_id): void {
     $balls = $this->randomNumbers(Balls::classicNumbers(), $current_version->drawnBalls());
+    // Sorted, as the predictions of the engines.
+    sort($balls);
     $lucky_ball = Balls::luckyNumbers()
       |> (fn (array $numbers): array => $this->randomNumbers($numbers, 1))
       |> array_first(...);
@@ -278,7 +280,7 @@ final class MockPredictionCommand extends Command {
   }
 
   /**
-   * Pick distinct random numbers.
+   * Picks distinct random numbers.
    *
    * @param array<int> $numbers
    *   The candidate numbers.

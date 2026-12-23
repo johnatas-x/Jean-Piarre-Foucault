@@ -11,7 +11,7 @@ use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
 
 /**
- * Batch methods for FillCommands.
+ * Batch operations of the stats filling (fill-lotto-stats command).
  */
 class FillStatsBatch extends BatchBarBase {
 
@@ -21,7 +21,7 @@ class FillStatsBatch extends BatchBarBase {
   protected const string SUCCESS_MESSAGE = 'stats generated';
 
   /**
-   * Operation maker.
+   * Builds the batch operations of a stats type (one per ball).
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The current version.
@@ -56,7 +56,7 @@ class FillStatsBatch extends BatchBarBase {
   }
 
   /**
-   * Generate stats in the database.
+   * Generates the stats of a ball in the database.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The version.

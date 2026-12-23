@@ -13,7 +13,7 @@ use Drupal\Core\Url;
 readonly class LoginHelper {
 
   /**
-   * After login callback.
+   * Redirects to the front page after the login (form submit callback).
    *
    * @param array<mixed> $form
    *   The login form.

@@ -34,7 +34,7 @@ Drupal runs on [FrankenPHP](https://frankenphp.dev) (Caddy + PHP 8.5 ZTS) via th
 ## Quality Code? You Bet. 🔍
 Run `ddev quality` to unleash the *“very hard”* quality check tools. If your code survives this, it's ready for anything.
 
-You can also pass a comma-separated list of tasks as an argument — for example, `ddev quality phpcs,phpmd` will run only the phpcs and phpmd tasks.
+You can also pass a comma-separated list of tasks as an argument — for example, `ddev quality phpcs,phpmd3` will run only the phpcs and phpmd3 tasks (unknown task names are silently ignored).
 
 ## Features 🖇️
 - **Real FDJ Data** (shhh...) 📊: Yep, we’re grabbing real lotto draw data via an FDJ API call. Let’s keep this one between us.

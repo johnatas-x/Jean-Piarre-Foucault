@@ -25,7 +25,7 @@ trait ChartRenderTrait {
   private const int TICKS_PADDING = 16;
 
   /**
-   * Build a chart render array.
+   * Builds a chart render array.
    *
    * @param string $id
    *   The chart ID.
@@ -78,7 +78,7 @@ trait ChartRenderTrait {
   }
 
   /**
-   * Build an axis without colors (theme or Chart.js defaults).
+   * Builds an axis without colors (theme or Chart.js defaults).
    *
    * @param string $type
    *   The axis element type (chart_xaxis or chart_yaxis).
@@ -102,7 +102,30 @@ trait ChartRenderTrait {
   }
 
   /**
-   * Build a reference line.
+   * Builds a series of the accessible table only (hidden dataset).
+   *
+   * For the values otherwise only given by the tooltips or the colors: a
+   * hidden Chart.js dataset takes no room and is out of the scales.
+   *
+   * @param \Stringable $title
+   *   The series title (column of the accessible table).
+   * @param list<float|int> $data
+   *   The values.
+   *
+   * @return array<string, mixed>
+   *   The series render array.
+   */
+  protected static function tableSeries(\Stringable $title, array $data): array {
+    return [
+      '#type' => 'chart_data',
+      '#title' => $title,
+      '#data' => $data,
+      '#raw_options' => ['hidden' => TRUE],
+    ];
+  }
+
+  /**
+   * Builds a reference line.
    *
    * @param float|int $value
    *   The value.

@@ -66,8 +66,12 @@
     "prefer-stable": true,
     "autoload": {
         "psr-4": {
-            "App\\PHPStan\\": "phpstan/",
             "Scripts\\": "scripts/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "App\\PHPStan\\": "phpstan/"
         }
     },
     "config": {

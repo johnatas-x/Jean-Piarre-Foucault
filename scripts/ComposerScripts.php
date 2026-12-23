@@ -61,6 +61,7 @@ class ComposerScripts {
     'web/libraries/chartjs-plugin-datalabels/LICENSE.md',
     'web/libraries/chartjs-plugin-datalabels/package.json',
     'web/libraries/chartjs-plugin-datalabels/bower.json',
+    'web/libraries/kurkle--color',
   ];
 
   /**
@@ -157,7 +158,7 @@ class ComposerScripts {
   /**
    * Adds the missing hardening directories of the installed packages.
    *
-   * @param string $vendorDir
+   * @param string $vendor_dir
    *   The vendor directory.
    * @param array<string, list<string>|false> $hardening
    *   The vendor hardening configuration, updated in place.
@@ -168,14 +169,14 @@ class ComposerScripts {
    * @throws \JsonException
    * @throws \RuntimeException
    */
-  private static function collectHardening(string $vendorDir, array &$hardening): array {
-    $installed = json_decode(self::readFile($vendorDir . '/composer/installed.json'), TRUE, 512, JSON_THROW_ON_ERROR);
+  private static function collectHardening(string $vendor_dir, array &$hardening): array {
+    $installed = json_decode(self::readFile($vendor_dir . '/composer/installed.json'), TRUE, 512, JSON_THROW_ON_ERROR);
     $updated = [];
 
     foreach ($installed['packages'] as $package) {
       $name = $package['name'];
       $existing_dirs = $hardening[$name] ?? [];
-      $install_path = realpath($vendorDir . '/composer/' . ($package['install-path'] ?? ''));
+      $install_path = realpath($vendor_dir . '/composer/' . ($package['install-path'] ?? ''));
 
       // FALSE means "do not clean": keep special entries untouched.
       if (
@@ -203,24 +204,24 @@ class ComposerScripts {
   /**
    * Refreshes the content hash of composer.lock.
    *
-   * @param string $lockPath
+   * @param string $lock_path
    *   The path of composer.lock.
-   * @param string $composerJson
+   * @param string $composer_json
    *   The contents of composer.json.
    *
    * @throws \RuntimeException
    *
    * @SuppressWarnings("PHPMD.StaticAccess")
    */
-  private static function refreshLockHash(string $lockPath, string $composerJson): void {
-    if (!file_exists($lockPath)) {
+  private static function refreshLockHash(string $lock_path, string $composer_json): void {
+    if (!file_exists($lock_path)) {
       return;
     }
 
     $lock = preg_replace(
       '/"content-hash": "[0-9a-f]+"/',
-      '"content-hash": "' . Locker::getContentHash($composerJson) . '"',
-      self::readFile($lockPath),
+      '"content-hash": "' . Locker::getContentHash($composer_json) . '"',
+      self::readFile($lock_path),
       1,
     );
 
@@ -228,21 +229,21 @@ class ComposerScripts {
       throw new \RuntimeException('Unable to refresh the content hash of composer.lock.');
     }
 
-    self::writeFile($lockPath, $lock);
+    self::writeFile($lock_path, $lock);
   }
 
   /**
    * Finds directories that should be hardened in a package.
    *
-   * @param string $packagePath
+   * @param string $package_path
    *   The install path of the package.
    *
    * @return list<string>
    *   The directories to remove, relative to the package.
    */
-  private static function findHardeningDirs(string $packagePath): array {
+  private static function findHardeningDirs(string $package_path): array {
     return array_values(
-      array_filter(self::HARDENING_DIRS, static fn (string $dir): bool => is_dir($packagePath . '/' . $dir)),
+      array_filter(self::HARDENING_DIRS, static fn (string $dir): bool => is_dir($package_path . '/' . $dir)),
     );
   }
 

@@ -8,12 +8,12 @@ use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\jpf_store\Enum\Versions;
 
 /**
- * Provides an interface for all database methods.
+ * Interface for the database service of the draws.
  */
 interface DatabaseInterface {
 
   /**
-   * Init a select query in lotto draws table.
+   * Starts a select query on the draws table.
    *
    * @return \Drupal\Core\Database\Query\SelectInterface
    *   The select query.
@@ -21,30 +21,42 @@ interface DatabaseInterface {
   public function selectLotto(): SelectInterface;
 
   /**
-   * Import data from CSV file to database.
+   * Imports the new draws of a CSV file into the database.
+   *
+   * The draws and the draws count of the version are saved in one transaction,
+   * then the draws cache tag is invalidated.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The file version.
-   * @param string|null $filePath
+   * @param string|null $file_path
    *   The CSV file path, NULL for the versioned file of the version.
    *
-   * @throws \Exception
+   * @return int
+   *   The number of imported draws.
+   *
+   * @throws \Throwable
+   *   Invalid CSV file (\RuntimeException, \InvalidArgumentException or
+   *   \UnexpectedValueException) or error of the draws transaction (database
+   *   error included), rethrown after rollback.
    */
-  public function importCsvFile(Versions $version, ?string $filePath = NULL): void;
+  public function importCsvFile(Versions $version, ?string $file_path = NULL): int;
 
   /**
-   * Get the last record.
+   * Gets the last record.
    *
    * @param \Drupal\jpf_store\Enum\Versions|null $version
    *   Restrict to the given version, NULL for all versions.
    *
-   * @return array<string, string|null>|bool|null
-   *   Associative array of the last record.
+   * @return array<string, string|null>|null
+   *   Associative array of the last record, NULL if none.
+   *
+   * @throws \UnexpectedValueException
+   *   Unexpected key or value type in the record.
    */
-  public function getLastRecord(?Versions $version = NULL): array|bool|null;
+  public function getLastRecord(?Versions $version = NULL): ?array;
 
   /**
-   * Get the ID of the last record.
+   * Gets the ID of the last record.
    *
    * @return int|null
    *   The ID, NULL if no record.
@@ -52,7 +64,7 @@ interface DatabaseInterface {
   public function getLastRecordId(): ?int;
 
   /**
-   * Get count of draws for the given version.
+   * Gets the count of draws of the given version.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The version.
@@ -63,7 +75,7 @@ interface DatabaseInterface {
   public function getCountRecords(Versions $version): int;
 
   /**
-   * Update draws count in version table.
+   * Updates the draws count in the versions table.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The file version.

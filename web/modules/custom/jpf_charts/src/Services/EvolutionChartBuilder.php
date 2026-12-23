@@ -37,7 +37,7 @@ class EvolutionChartBuilder implements EvolutionChartBuilderInterface {
    *   The draws statistics service.
    * @param \Drupal\Core\Datetime\DateFormatterInterface $dateFormatter
    *   The date formatter.
-   * @param \Drupal\Core\StringTranslation\TranslationInterface $stringTranslation
+   * @param \Drupal\Core\StringTranslation\TranslationInterface $string_translation
    *   The string translation service.
    */
   public function __construct(
@@ -46,9 +46,9 @@ class EvolutionChartBuilder implements EvolutionChartBuilderInterface {
     #[Autowire(service: DrawStatistics::class)]
     private readonly DrawStatisticsInterface $drawStatistics,
     private readonly DateFormatterInterface $dateFormatter,
-    TranslationInterface $stringTranslation,
+    TranslationInterface $string_translation,
   ) {
-    $this->setStringTranslation($stringTranslation);
+    $this->setStringTranslation($string_translation);
   }
 
   /**
@@ -87,7 +87,7 @@ class EvolutionChartBuilder implements EvolutionChartBuilderInterface {
   }
 
   /**
-   * Build an evolution chart and its select.
+   * Builds an evolution chart and its select.
    *
    * @param list<array{date: int, numbers: list<int>, lucky: int}> $draws
    *   The dated draws.
@@ -133,7 +133,7 @@ class EvolutionChartBuilder implements EvolutionChartBuilderInterface {
   }
 
   /**
-   * Build the lines chart (one line per ball, the selected one visible).
+   * Builds the lines chart (one line per ball, the selected one visible).
    *
    * @param array{id: string, title: \Stringable, label: \Stringable, role: string, max: int, drawn: int} $spec
    *   The chart specification (see evolution()).
@@ -166,13 +166,14 @@ class EvolutionChartBuilder implements EvolutionChartBuilderInterface {
     );
     // One series per ball: the data table would have thousands of cells.
     $chart = ['#id' => $spec['id'], '#chart_type' => 'line', '#accessible_table' => 'disabled'] + $chart;
-    $chart['#cache'] = ['tags' => [SchemaInterface::LOTTO_STATS_CACHE_TAG]];
+    // Computed from the draws.
+    $chart['#cache'] = ['tags' => [SchemaInterface::LOTTO_DRAWS_CACHE_TAG]];
 
     return $chart;
   }
 
   /**
-   * Build one series per ball, the selected one visible.
+   * Builds one series per ball, the selected one visible.
    *
    * Series before the axes: Charts merges the raw options of each child into
    * the categories, the x axis resets them.
@@ -207,7 +208,7 @@ class EvolutionChartBuilder implements EvolutionChartBuilderInterface {
   }
 
   /**
-   * Get the ball most drawn in the last window (default ball).
+   * Gets the ball most drawn in the last window (default ball).
    *
    * @param array<int, list<int>> $outings
    *   The outings of each ball, keyed by ball.

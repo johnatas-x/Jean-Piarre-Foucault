@@ -76,11 +76,11 @@ final class AlgoClientTest extends UnitTestCase {
   }
 
   /**
-   * Build the client answering the given responses or exceptions.
+   * Builds the client answering the given responses or exceptions.
    *
    * @param list<\Psr\Http\Message\ResponseInterface|\Throwable> $responses
    *   The queued responses.
-
+   *
    * @return \Drupal\jpf_algo\Services\AlgoClient
    *   The client.
    */
@@ -94,7 +94,7 @@ final class AlgoClientTest extends UnitTestCase {
   }
 
   /**
-   * Build a response signed for the v5 request at NOW.
+   * Builds a response signed for the v5 request at NOW.
    *
    * @param string $body
    *   The body.
@@ -127,7 +127,7 @@ final class AlgoClientTest extends UnitTestCase {
   }
 
   /**
-   * Assert predict() fails with the given message.
+   * Asserts predict() fails with the given message.
    *
    * @param \Drupal\jpf_algo\Services\AlgoClient $client
    *   The client.

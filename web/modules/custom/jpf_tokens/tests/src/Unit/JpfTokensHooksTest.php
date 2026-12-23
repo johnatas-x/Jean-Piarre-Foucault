@@ -129,8 +129,8 @@ final class JpfTokensHooksTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('tokens() returns empty string for unknown token name')]
-  public function tokensReturnsEmptyStringForUnknownToken(): void {
+  #[TestDox('tokens() does not replace an unknown token name')]
+  public function tokensSkipsUnknownToken(): void {
     $result = $this->hooks->tokens(
       'versions',
       ['unknown_token' => '[versions:unknown_token]'],
@@ -139,7 +139,7 @@ final class JpfTokensHooksTest extends UnitTestCase {
       new BubbleableMetadata(),
     );
 
-    $this->assertSame('', $result['[versions:unknown_token]']);
+    $this->assertArrayNotHasKey('[versions:unknown_token]', $result);
   }
 
   #[Test]

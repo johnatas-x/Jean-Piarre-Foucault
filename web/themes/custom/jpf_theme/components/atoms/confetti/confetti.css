@@ -1,6 +1,7 @@
 /**
  * @file
- * Confetti atom (falls over the whole viewport, in a loop).
+ * Confetti atom (falls over the whole viewport, in a loop: paused by the
+ * motion-toggle atom).
  */
 
 /* Layer order (also declared by tokens.css, which may load after this file). */

@@ -15,18 +15,18 @@
     color: var(--jpf-color-brand-light);
     text-transform: uppercase;
     letter-spacing: 0.06em;
-    background: rgb(47 107 255 / 18%);
+    background: color-mix(in srgb, var(--jpf-color-brand) 18%, transparent);
     border-radius: var(--jpf-radius-pill);
   }
 
   .tag--blue {
     color: var(--jpf-color-brand-light);
-    background: rgb(47 107 255 / 18%);
+    background: color-mix(in srgb, var(--jpf-color-brand) 18%, transparent);
   }
 
   .tag--gold {
     color: var(--jpf-color-gold);
-    background: rgb(255 201 64 / 16%);
+    background: color-mix(in srgb, var(--jpf-color-gold) 16%, transparent);
   }
 
   .tag--green {

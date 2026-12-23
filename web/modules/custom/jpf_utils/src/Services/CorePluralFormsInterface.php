@@ -12,7 +12,7 @@ interface CorePluralFormsInterface {
   /**
    * Gets the plural formula of a language, from the translation of core.
    *
-   * @param string $languageCode
+   * @param string $language_code
    *   The code of the language.
    *
    * @return string|null
@@ -20,14 +20,14 @@ interface CorePluralFormsInterface {
    *   found or invalid.
    */
   #[\NoDiscard]
-  public function get(string $languageCode): ?string;
+  public function get(string $language_code): ?string;
 
   /**
    * Replaces the plural formula placeholder of potx in a .po file.
    *
    * @param string $content
    *   The content of the .po file.
-   * @param string $languageCode
+   * @param string $language_code
    *   The code of the language.
    *
    * @return string
@@ -35,6 +35,6 @@ interface CorePluralFormsInterface {
    *   found.
    */
   #[\NoDiscard]
-  public function fillHeader(string $content, string $languageCode): string;
+  public function fillHeader(string $content, string $language_code): string;
 
 }

@@ -47,13 +47,12 @@ final readonly class JpfAlgoHooks {
 
   /**
    * Implements hook_menu_links_discovered_alter().
-   *
-   * One child link per version (not displayed: first level only, as the
-   * "Statistics" children) so the version pages keep "Algorithms" in the
-   * main menu active trail.
    */
   #[Hook('menu_links_discovered_alter')]
   public function menuLinksDiscoveredAlter(array &$links): void {
+    // One child link per version (not displayed: first level only, as the
+    // "Statistics" children) so the version pages keep "Algorithms" in the
+    // main menu active trail.
     $parent = $links[self::MENU_LINK] ?? NULL;
 
     if (!is_array($parent)) {

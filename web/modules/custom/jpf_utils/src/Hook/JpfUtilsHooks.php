@@ -14,7 +14,7 @@ use Drupal\jpf_utils\LoginHelper;
 final readonly class JpfUtilsHooks {
 
   /**
-   * Implements hook_form_FORM_ID_alter().
+   * Implements hook_form_FORM_ID_alter() for user_login_form.
    *
    * @SuppressWarnings("PHPMD.UnusedFormalParameter")
    */

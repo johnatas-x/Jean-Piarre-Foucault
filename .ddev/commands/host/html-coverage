@@ -4,9 +4,13 @@
 ## Usage: html-coverage
 ## Example: "ddev html-coverage"
 
+set -uo pipefail
+
 source "$DDEV_APPROOT/scripts/custom-outputs.sh"
 
-ddev phpunit --testsuite=unit --group=Custom --coverage-html=web/coverage-html
+# The report is written even when a test fails: opened anyway, status kept.
+status=0
+ddev phpunit --testsuite=unit --group=Custom --coverage-html=web/coverage-html || status=$?
 
 URL="$DDEV_PRIMARY_URL/coverage-html/index.html"
 echo_green "Coverage dashboard: $URL"
@@ -19,3 +23,5 @@ elif command -v xdg-open &>/dev/null; then
 elif command -v open &>/dev/null; then
   open "$URL" || true
 fi
+
+exit "$status"

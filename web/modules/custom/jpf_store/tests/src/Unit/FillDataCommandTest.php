@@ -50,8 +50,8 @@ final class FillDataCommandTest extends UnitTestCase {
    */
   public static function invalidOptionsProvider(): array {
     return [
-      'both options' => ['v5', TRUE, 'Do not use "versions" and "all" options together.'],
-      'no option' => [NULL, FALSE, 'You must use at least one option between "versions" and "all".'],
+      'both options' => ['v5', TRUE, 'Do not use "loto-versions" and "all" options together.'],
+      'no option' => [NULL, FALSE, 'You must use at least one option between "loto-versions" and "all".'],
       'one unknown version' => ['v99', FALSE, 'This version is undefined or not allowed: v99'],
       'several unknown versions' => ['v1,v98,v99', FALSE, 'These versions are undefined or not allowed: v98, v99'],
     ];
@@ -94,6 +94,7 @@ final class FillDataCommandTest extends UnitTestCase {
   public static function validOptionsProvider(): array {
     return [
       'some versions' => ['v1,v2', FALSE, 2, TRUE, Command::SUCCESS],
+      'versions with spaces and duplicates' => [' v1, v2,v1 ', FALSE, 2, TRUE, Command::SUCCESS],
       'all versions' => [NULL, TRUE, count(Versions::cases()), TRUE, Command::SUCCESS],
       'batch fails' => ['v5', FALSE, 1, FALSE, Command::FAILURE],
     ];

@@ -60,15 +60,23 @@
 
           tabs.forEach((tab, index) => {
             tab.addEventListener('click', () => select(tab));
-            // Arrow keys move between the tabs (WAI-ARIA tabs pattern).
+            // Arrow, Home and End keys move between the tabs (WAI-ARIA tabs
+            // pattern, automatic activation).
             tab.addEventListener('keydown', (event) => {
-              const offset = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+              const targets = {
+                ArrowRight: (index + 1) % tabs.length,
+                ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+                Home: 0,
+                End: tabs.length - 1,
+              };
+              const next = tabs[targets[event.key]];
 
-              if (!offset) {
+              if (!next) {
                 return;
               }
 
-              const next = tabs[(index + offset + tabs.length) % tabs.length];
+              // No scroll of the page (or of an overflowing container).
+              event.preventDefault();
               select(next);
               next.focus();
             });

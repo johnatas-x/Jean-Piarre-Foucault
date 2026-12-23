@@ -11,6 +11,8 @@ use Drupal\jpf_charts\Enum\PredictionResult;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\SchemaInterface;
+use Drupal\jpf_utils\Services\DayClock;
+use Drupal\jpf_utils\Services\DayClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
@@ -22,11 +24,6 @@ class ChartBuilder implements ChartBuilderInterface {
 
   use ChartRenderTrait;
   use StringTranslationTrait;
-
-  /**
-   * Cache max age of the delay charts (elapsed time computed from today).
-   */
-  private const int DELAY_MAX_AGE = 86_400;
 
   /**
    * Minimum bar length (pixels).
@@ -45,16 +42,20 @@ class ChartBuilder implements ChartBuilderInterface {
    *   The chart data service.
    * @param \Drupal\Core\Datetime\DateFormatterInterface $dateFormatter
    *   The date formatter.
-   * @param \Drupal\Core\StringTranslation\TranslationInterface $stringTranslation
+   * @param \Drupal\Core\StringTranslation\TranslationInterface $string_translation
    *   The string translation service.
+   * @param \Drupal\jpf_utils\Services\DayClockInterface $dayClock
+   *   The current day.
    */
   public function __construct(
     #[Autowire(service: ChartData::class)]
     private readonly ChartDataInterface $chartData,
     private readonly DateFormatterInterface $dateFormatter,
-    TranslationInterface $stringTranslation,
+    TranslationInterface $string_translation,
+    #[Autowire(service: DayClock::class)]
+    private readonly DayClockInterface $dayClock,
   ) {
-    $this->setStringTranslation($stringTranslation);
+    $this->setStringTranslation($string_translation);
   }
 
   /**
@@ -76,6 +77,12 @@ class ChartBuilder implements ChartBuilderInterface {
       $texts['title'],
       [
         'series' => $this->delaySeries($delays, $texts['role']),
+        // Accessible table: the values of the tooltips.
+        'series_elapsed' => self::tableSeries(
+          $this->t('Days since the last outing'),
+          array_column($delays, 'elapsed'),
+        ),
+        'series_frequency' => self::tableSeries($this->t('Average gap (days)'), array_column($delays, 'frequency')),
         'xaxis' => self::axis('chart_xaxis', $texts['label'], ['#labels' => $balls]),
         'yaxis' => self::axis('chart_yaxis', $this->t('Elapsed time / average gap'), [
           '#min' => 0,
@@ -84,9 +91,11 @@ class ChartBuilder implements ChartBuilderInterface {
       ],
       ['muted'],
     );
+    // Elapsed time computed from today: valid until midnight.
     $chart['#cache'] = [
       'tags' => [SchemaInterface::LOTTO_STATS_CACHE_TAG],
-      'max-age' => self::DELAY_MAX_AGE,
+      'contexts' => [DayClockInterface::CACHE_CONTEXT],
+      'max-age' => $this->dayClock->secondsUntilTomorrow(),
     ];
 
     return $chart;
@@ -118,6 +127,8 @@ class ChartBuilder implements ChartBuilderInterface {
       $this->t('Performance of the algorithm @version', ['@version' => $version->value]),
       [
         'series' => $this->performanceSeries($results),
+        // Accessible table: the lucky ball, otherwise only in the colors.
+        'series_lucky' => $this->luckySeries($results),
         'xaxis' => self::axis('chart_xaxis', $this->t('Draw'), ['#labels' => $dates]),
         'yaxis' => self::axis('chart_yaxis', $this->t('Matching numbers'), [
           '#min' => 0,
@@ -131,7 +142,7 @@ class ChartBuilder implements ChartBuilderInterface {
       ['muted', 'accent'],
     );
     $chart['#raw_options']['options']['scales']['y']['ticks']['stepSize'] = 1;
-    $chart['#cache'] = ['tags' => ['prediction_list', SchemaInterface::LOTTO_STATS_CACHE_TAG]];
+    $chart['#cache'] = ['tags' => ['prediction_list', SchemaInterface::LOTTO_DRAWS_CACHE_TAG]];
 
     return $chart;
   }
@@ -169,13 +180,13 @@ class ChartBuilder implements ChartBuilderInterface {
       ['muted'],
     );
     $chart['#chart_type'] = 'line';
-    $chart['#cache'] = ['tags' => ['prediction_list', SchemaInterface::LOTTO_STATS_CACHE_TAG]];
+    $chart['#cache'] = ['tags' => ['prediction_list', SchemaInterface::LOTTO_DRAWS_CACHE_TAG]];
 
     return $chart;
   }
 
   /**
-   * Compute the rolling averages of matching numbers.
+   * Computes the rolling averages of matching numbers.
    *
    * @param list<array{draw_id: int, date: int, matches: int, lucky: bool}> $results
    *   The predictions results (at least TREND_WINDOW).
@@ -198,7 +209,7 @@ class ChartBuilder implements ChartBuilderInterface {
   }
 
   /**
-   * Get the texts and role of a delay chart.
+   * Gets the texts and role of a delay chart.
    *
    * No colon in the titles: the Charts figure wrapper (filtered markup) would
    * take the beginning of its aria-label for a protocol.
@@ -225,7 +236,7 @@ class ChartBuilder implements ChartBuilderInterface {
   }
 
   /**
-   * Build the series of a delay chart.
+   * Builds the series of a delay chart.
    *
    * @param list<array{ball: int, elapsed: int, frequency: int}> $delays
    *   The delays.
@@ -256,7 +267,7 @@ class ChartBuilder implements ChartBuilderInterface {
   }
 
   /**
-   * Build the series of a performance chart.
+   * Builds the series of a performance chart.
    *
    * @param list<array{draw_id: int, date: int, matches: int, lucky: bool}> $results
    *   The predictions results.
@@ -285,7 +296,23 @@ class ChartBuilder implements ChartBuilderInterface {
   }
 
   /**
-   * Build the tooltip of a prediction result.
+   * Builds the lucky ball series of a performance chart (accessible table).
+   *
+   * @param list<array{draw_id: int, date: int, matches: int, lucky: bool}> $results
+   *   The predictions results.
+   *
+   * @return array<string, mixed>
+   *   The series render array.
+   */
+  private function luckySeries(array $results): array {
+    return self::tableSeries(
+      $this->t('Lucky ball matched (1 = yes)'),
+      array_map(static fn (array $result): int => (int) $result['lucky'], $results),
+    );
+  }
+
+  /**
+   * Builds the tooltip of a prediction result.
    *
    * @param array{draw_id: int, date: int, matches: int, lucky: bool} $result
    *   The result.

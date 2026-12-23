@@ -1,0 +1,9 @@
+{#
+  WAI-ARIA toggle button: constant label, state in aria-pressed. Hidden until
+  its script runs (no effect without JavaScript).
+#}
+<button{{ attributes.addClass('motion-toggle').setAttribute('type', 'button').setAttribute('aria-pressed', 'false') }} hidden>
+  <span class="motion-toggle__pause">{{ icon('jpf_theme', 'pause', {size: 16, alt: ''}) }}</span>
+  <span class="motion-toggle__play">{{ icon('jpf_theme', 'play', {size: 16, alt: ''}) }}</span>
+  <span class="motion-toggle__label">{{ label|default('Pause the animations'|t) }}</span>
+</button>

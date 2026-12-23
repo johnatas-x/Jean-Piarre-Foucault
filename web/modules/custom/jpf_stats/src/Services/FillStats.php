@@ -32,13 +32,7 @@ readonly class FillStats implements FillStatsInterface {
   private const string DATE_NUMBER_EXPRESSION = 'lotto.year * 10000 + lotto.month * 100 + lotto.day';
 
   /**
-   * Friends constants.
-   */
-  private const bool WORST_FRIEND = FALSE;
-  private const bool BEST_FRIEND = TRUE;
-
-  /**
-   * Above this number of tied friends, no friend is stored.
+   * From this number of tied friends on, no friend is stored.
    */
   private const int MAX_TIED_FRIENDS = 5;
 
@@ -86,8 +80,7 @@ readonly class FillStats implements FillStatsInterface {
     ];
 
     if ($type === 'balls') {
-      $fields['best_friend'] = $this->getFriend($ball, $version, self::BEST_FRIEND);
-      $fields['worst_friend'] = $this->getFriend($ball, $version, self::WORST_FRIEND);
+      $fields += $this->getFriends($ball, $version);
     }
 
     $this->databaseConnection
@@ -98,7 +91,7 @@ readonly class FillStats implements FillStatsInterface {
   }
 
   /**
-   * Ball sub condition.
+   * Adds the condition on the current ball to a query.
    *
    * @param string $table
    *   The DB table.
@@ -124,7 +117,7 @@ readonly class FillStats implements FillStatsInterface {
   }
 
   /**
-   * Get ball count for given version.
+   * Gets the outings count of the given ball for the given version.
    *
    * @param string $table
    *   The ball table.
@@ -148,7 +141,7 @@ readonly class FillStats implements FillStatsInterface {
   }
 
   /**
-   * Get last draw for the given ball and the given version.
+   * Gets the last draw date of the given ball for the given version.
    *
    * @param string $table
    *   The ball table.
@@ -184,7 +177,7 @@ readonly class FillStats implements FillStatsInterface {
   }
 
   /**
-   * Get day(s) when the given ball is most released for the given version.
+   * Gets the day(s) the given ball is drawn the most in the given version.
    *
    * @param string $table
    *   The ball table.
@@ -213,6 +206,7 @@ readonly class FillStats implements FillStatsInterface {
       ))
       |> array_filter(...);
 
+    // Tied on every draw day of the version: no best day.
     if (empty($days) || count($days) === $this->getDrawDaysCount($version)) {
       return NULL;
     }
@@ -221,7 +215,7 @@ readonly class FillStats implements FillStatsInterface {
   }
 
   /**
-   * Average days between two outings for the given ball and version.
+   * Gets the average days between two outings of the ball in the version.
    *
    * The sum of the gaps between consecutive outings telescopes: only the
    * first and last outings matter.
@@ -266,60 +260,70 @@ readonly class FillStats implements FillStatsInterface {
   }
 
   /**
-   * Get ball(s) appearing most/least with current ball for given version.
+   * Gets the balls drawn the most and the least with the ball in the version.
    *
    * @param int $ball
    *   The current ball.
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The current version.
-   * @param bool $type
-   *   Type of friend. True for best, false for worst.
    *
-   * @return string|null
-   *   The ball number. If multiple, balls numbers. If all or not, null.
+   * @return array{best_friend: string|null, worst_friend: string|null}
+   *   The ball numbers (comma separated when tied), NULL without draw or with
+   *   too many tied balls.
    */
-  private function getFriend(int $ball, Versions $version, bool $type): ?string {
+  private function getFriends(int $ball, Versions $version): array {
     $query = $this->baseSelectQuery(SchemaInterface::LOTTO_DRAWS_TABLE, $ball, $version, Balls::classicBallsColumn());
-    $friends = $query->execute()?->fetchAll(FetchAs::List);
-
-    if (empty($friends)) {
-      return NULL;
-    }
+    $rows = $query->execute()?->fetchAll(FetchAs::List) ?? [];
 
     // Balls never drawn with the current ball count as zero.
     $counts = array_fill_keys(range(Balls::BALL_MIN, Balls::BALL_MAX), 0);
     unset($counts[$ball]);
 
-    $drawn_friends = $friends
-      |> (static fn (array $rows): array => array_merge(...array_filter($rows, is_array(...))))
+    $counts = $rows
+      |> (static fn (array $draws): array => array_merge(...array_filter($draws, is_array(...))))
       |> (static fn (array $values): array => array_filter(
         $values,
         static fn (mixed $val): bool => is_string($val) && $val !== '' && $val !== (string) $ball,
       ))
-      |> array_count_values(...);
+      |> array_count_values(...)
+      |> (static fn (array $drawn): array => array_replace($counts, $drawn));
 
-    $counts = array_replace($counts, $drawn_friends);
-
-    if (empty($counts)) {
-      return NULL;
+    // No draw with the current ball: no friend.
+    if ($rows === [] || $counts === []) {
+      return ['best_friend' => NULL, 'worst_friend' => NULL];
     }
 
-    $filter_value = $type === TRUE
-      ? max($counts)
-      : min($counts);
-    $needed_friends = array_keys($counts, $filter_value, TRUE);
-
-    if (count($needed_friends) >= self::MAX_TIED_FRIENDS) {
-      return NULL;
-    }
-
-    sort($needed_friends);
-
-    return implode(', ', $needed_friends);
+    return [
+      'best_friend' => $this->tiedFriends($counts, max($counts)),
+      'worst_friend' => $this->tiedFriends($counts, min($counts)),
+    ];
   }
 
   /**
-   * Number of distinct draw days for the given version.
+   * Formats the friends drawn the given number of times with the current ball.
+   *
+   * @param array<int|string, int> $counts
+   *   The draws count with the current ball, keyed by ball number.
+   * @param int $count
+   *   The number of draws of the friends.
+   *
+   * @return string|null
+   *   The sorted ball numbers, comma separated, NULL with too many tied balls.
+   */
+  private function tiedFriends(array $counts, int $count): ?string {
+    $friends = array_keys($counts, $count, TRUE);
+
+    if (count($friends) >= self::MAX_TIED_FRIENDS) {
+      return NULL;
+    }
+
+    sort($friends);
+
+    return implode(', ', $friends);
+  }
+
+  /**
+   * Gets the number of distinct draw days of the given version.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The current version.
@@ -340,7 +344,7 @@ readonly class FillStats implements FillStatsInterface {
   }
 
   /**
-   * Base of all select queries.
+   * Builds the base of all the select queries.
    *
    * @param string $table
    *   The ball table.

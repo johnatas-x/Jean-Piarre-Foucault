@@ -1,5 +1,5 @@
-# Ignore private algo until I'm rich.
-/jean-pyarre/versions/v5.py
+# Ignore private algo until I'm rich (every version engine, examples kept).
+/jean-pyarre/versions/v[1-9]*.py
 # Obsolete private template (pages rendered by Drupal now).
 /jean-pyarre/templates/
 # Bytecode (host runs).

@@ -1,6 +1,6 @@
 /**
  * @file
- * Link card molecule (also used by the Python pages).
+ * Link card molecule.
  */
 
 /* Layer order (also declared by tokens.css, which may load after this file). */
@@ -25,7 +25,8 @@
     &::after {
       margin-inline-start: auto;
       color: var(--jpf-color-text-muted);
-      content: "→";
+      /* Decorative: no alternative text (not in the link name). */
+      content: "→" / "";
     }
 
     &:hover {
@@ -37,7 +38,7 @@
   }
 
   .link-card--current {
-    border-color: rgb(255 201 64 / 60%);
+    border-color: color-mix(in srgb, var(--jpf-color-gold) 60%, transparent);
 
     .link-card__title {
       color: var(--jpf-color-gold);

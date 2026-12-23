@@ -10,6 +10,9 @@ use Drupal\jpf_algo\Entity\Prediction;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\SchemaInterface;
+use Drupal\jpf_utils\Services\DayClock;
+use Drupal\jpf_utils\Services\DayClockInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Chart data (stats and predictions results).
@@ -31,9 +34,13 @@ readonly class ChartData implements ChartDataInterface {
    *
    * @param \Drupal\Core\Database\Connection $databaseConnection
    *   The database connection.
+   * @param \Drupal\jpf_utils\Services\DayClockInterface $dayClock
+   *   The current day.
    */
   public function __construct(
     private Connection $databaseConnection,
+    #[Autowire(service: DayClock::class)]
+    private DayClockInterface $dayClock,
   ) {}
 
   /**
@@ -42,7 +49,7 @@ readonly class ChartData implements ChartDataInterface {
   #[\NoDiscard]
   public function ballDelays(string $table): array {
     // Same reference as the "Delta" column of the stats views (jpf_views).
-    $today = new \DateTimeImmutable('today');
+    $today = $this->dayClock->today();
 
     return self::mapRecords(
       $this->statsRows($table, ['ball', 'last', 'frequency']),
@@ -57,11 +64,14 @@ readonly class ChartData implements ChartDataInterface {
   public function predictionResults(Versions $version, int $limit): array {
     $query = $this->databaseConnection
       ->select(Prediction::LOTTO_PREDICT_TABLE, self::PREDICTION_ALIAS);
-    $query->innerJoin(
-      SchemaInterface::LOTTO_DRAWS_TABLE,
+    // Draw of the same version: the first draw of a new version is not the
+    // one predicted by the previous version.
+    $join = sprintf(
+      '%1$s.id = %2$s.draw_id AND %1$s.version = %2$s.version',
       SchemaInterface::LOTTO_TABLE_ALIAS,
-      SchemaInterface::LOTTO_TABLE_ALIAS . '.id = ' . self::PREDICTION_ALIAS . '.draw_id',
+      self::PREDICTION_ALIAS,
     );
+    $query->innerJoin(SchemaInterface::LOTTO_DRAWS_TABLE, SchemaInterface::LOTTO_TABLE_ALIAS, $join);
     $query->fields(SchemaInterface::LOTTO_TABLE_ALIAS, ['year', 'month', 'day', ...self::ballColumns()]);
     $query->addField(self::PREDICTION_ALIAS, 'draw_id');
 
@@ -71,6 +81,8 @@ readonly class ChartData implements ChartDataInterface {
 
     $rows = $query->condition(self::PREDICTION_ALIAS . '.version', $version->value)
       ->orderBy(self::PREDICTION_ALIAS . '.draw_id', 'DESC')
+      // Deterministic order (one prediction per draw expected).
+      ->orderBy(self::PREDICTION_ALIAS . '.id', 'DESC')
       ->range(0, $limit)
       ->execute()
       ?->fetchAll(FetchAs::Associative) ?? [];
@@ -118,11 +130,12 @@ readonly class ChartData implements ChartDataInterface {
     // Complete draws only.
     return self::mapRecords($rows, static function (array $record) use ($drawn_balls): ?array {
       $numbers = self::numbers($record, Balls::classicBallsColumn());
+      $date = self::drawDate($record);
 
       return (
-        count($numbers) === $drawn_balls
+        count($numbers) === $drawn_balls && $date !== NULL
           ? [
-            'date' => self::drawDate($record),
+            'date' => $date,
             'numbers' => $numbers,
             'lucky' => self::integer($record[Balls::Lucky->columnName()] ?? NULL),
           ]
@@ -132,7 +145,7 @@ readonly class ChartData implements ChartDataInterface {
   }
 
   /**
-   * Get the rows of a stats table, ordered by ball.
+   * Gets the rows of a stats table, ordered by ball.
    *
    * @param string $table
    *   The stats table.
@@ -158,7 +171,7 @@ readonly class ChartData implements ChartDataInterface {
   }
 
   /**
-   * Map the records of a query (non array records and NULL values skipped).
+   * Maps the records of a query (non array records and NULL values skipped).
    *
    * @param array<mixed> $rows
    *   The rows.
@@ -178,7 +191,7 @@ readonly class ChartData implements ChartDataInterface {
   }
 
   /**
-   * Compute the delay of a ball.
+   * Computes the delay of a ball.
    *
    * @param array<mixed> $record
    *   The stats record (ball, last, frequency).
@@ -208,15 +221,21 @@ readonly class ChartData implements ChartDataInterface {
   }
 
   /**
-   * Compute the result of a prediction.
+   * Computes the result of a prediction.
    *
    * @param array<mixed> $record
    *   The joined record (draw date and balls, predicted balls).
    *
-   * @return array{draw_id: int, date: int, matches: int, lucky: bool}
-   *   The result.
+   * @return array{draw_id: int, date: int, matches: int, lucky: bool}|null
+   *   The result, NULL if no valid draw date.
    */
-  private static function predictionResult(array $record): array {
+  private static function predictionResult(array $record): ?array {
+    $date = self::drawDate($record);
+
+    if ($date === NULL) {
+      return NULL;
+    }
+
     $drawn = self::numbers($record, Balls::classicBallsColumn());
     $predicted = self::numbers($record, Balls::classicBallsColumn(), self::PREDICTED_PREFIX);
     $lucky_column = Balls::Lucky->columnName();
@@ -224,7 +243,7 @@ readonly class ChartData implements ChartDataInterface {
 
     return [
       'draw_id' => self::integer($record['draw_id'] ?? NULL),
-      'date' => self::drawDate($record),
+      'date' => $date,
       'matches' => count(array_intersect($predicted, $drawn)),
       'lucky' =>
         is_numeric($predicted_lucky)
@@ -233,25 +252,30 @@ readonly class ChartData implements ChartDataInterface {
   }
 
   /**
-   * Get the date of a draw record.
+   * Gets the date of a draw record.
    *
    * @param array<mixed> $record
    *   The record (year, month, day).
    *
-   * @return int
-   *   The timestamp (midnight, site timezone).
+   * @return int|null
+   *   The timestamp (midnight, site timezone), NULL if invalid.
    */
-  private static function drawDate(array $record): int {
-    return new \DateTimeImmutable('today')->setDate(
+  private static function drawDate(array $record): ?int {
+    // Unlike the \DateTimeImmutable constructor, it can't throw.
+    $date = date_create_immutable_from_format('!Y-n-j', sprintf(
+      '%d-%d-%d',
       self::integer($record['year'] ?? NULL),
       self::integer($record['month'] ?? NULL),
       self::integer($record['day'] ?? NULL),
-    )
-      ->getTimestamp();
+    ));
+
+    return $date === FALSE
+      ? NULL
+      : $date->getTimestamp();
   }
 
   /**
-   * Get the numbers of a record.
+   * Gets the numbers of a record.
    *
    * @param array<mixed> $record
    *   The record.
@@ -275,7 +299,7 @@ readonly class ChartData implements ChartDataInterface {
   }
 
   /**
-   * Get an integer value.
+   * Gets an integer value.
    *
    * @param mixed $value
    *   The value.
@@ -290,7 +314,7 @@ readonly class ChartData implements ChartDataInterface {
   }
 
   /**
-   * Get the balls columns (classic balls + lucky/complementary).
+   * Gets the balls columns (classic balls + lucky/complementary).
    *
    * @return array<string>
    *   The columns.

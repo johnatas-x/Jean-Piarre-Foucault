@@ -60,7 +60,7 @@ final class AlgoControllerTest extends UnitTestCase {
   }
 
   /**
-   * Build the controller.
+   * Builds the controller.
    *
    * @return \Drupal\jpf_algo\Controller\AlgoController
    *   The controller.
@@ -86,7 +86,7 @@ final class AlgoControllerTest extends UnitTestCase {
   }
 
   /**
-   * Make the storage return the given prediction IDs and entity.
+   * Makes the storage return the given prediction IDs and entity.
    *
    * @param array<int, int> $ids
    *   The query result.

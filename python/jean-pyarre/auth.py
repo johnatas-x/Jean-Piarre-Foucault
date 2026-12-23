@@ -7,6 +7,7 @@ RESPONSE and its "path" is the request signature.
 
 import hashlib
 import hmac
+import re
 import time
 from typing import NamedTuple
 
@@ -17,6 +18,10 @@ SIGNATURE_HEADER = "X-Jpf-Signature"
 RESPONSE_METHOD = "RESPONSE"
 MIN_KEY_LENGTH = 32
 MAX_CLOCK_SKEW = 30
+# ASCII digits only: str.isdigit() accepts other digits ("²") that int() rejects.
+TIMESTAMP_PATTERN = re.compile(r"[0-9]{1,12}")
+# Lowercase hexadecimal SHA-256: hmac.compare_digest() rejects non-ASCII strings.
+SIGNATURE_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 
 class AuthError(Exception):
@@ -47,10 +52,10 @@ def sign(key: bytes, message: Message) -> str:
 
 def verify(key: bytes, message: Message, signature: str, now: float | None = None) -> None:
     """Raise AuthError unless the signature is valid and recent."""
-    if not message.timestamp.isdigit():
+    if not TIMESTAMP_PATTERN.fullmatch(message.timestamp):
         raise AuthError("Invalid timestamp")
     current = time.time() if now is None else now
     if abs(current - int(message.timestamp)) > MAX_CLOCK_SKEW:
         raise AuthError("Expired timestamp")
-    if not hmac.compare_digest(sign(key, message), signature):
+    if not SIGNATURE_PATTERN.fullmatch(signature) or not hmac.compare_digest(sign(key, message), signature):
         raise AuthError("Invalid signature")

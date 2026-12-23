@@ -35,20 +35,20 @@ final readonly class TranslationFileWriter implements TranslationFileWriterInter
   /**
    * {@inheritdoc}
    */
-  public function write(?Catalog $catalog, string $projectName, string $projectPath, string $languageCode): ?string {
+  public function write(?Catalog $catalog, string $project_name, string $project_path, string $language_code): ?string {
     if ($catalog === NULL) {
       return NULL;
     }
 
     // The name is the title in the header of the file, so use the file name.
-    $name = $projectName . '.' . $languageCode;
-    $template = $this->potx->buildTemplate($catalog, $name, $languageCode, $languageCode);
+    $name = $project_name . '.' . $language_code;
+    $template = $this->potx->buildTemplate($catalog, $name, $language_code, $language_code);
 
     if ($template === NULL) {
       return NULL;
     }
 
-    $directory = $projectPath . '/translations';
+    $directory = $project_path . '/translations';
     $file = $directory . '/' . $name . '.po';
     $prepared = $this->fileSystem->prepareDirectory(
       $directory,
@@ -57,12 +57,12 @@ final readonly class TranslationFileWriter implements TranslationFileWriterInter
 
     if ($prepared === FALSE) {
       throw new FileException(
-        strtr('Cannot create translations directory for project %project.', ['%project' => $projectName]),
+        strtr('Cannot create translations directory for project %project.', ['%project' => $project_name]),
       );
     }
 
     // Potx only knows the plural formula with the l10n_pconfig module.
-    $content = $this->corePluralForms->fillHeader($template->content(), $languageCode);
+    $content = $this->corePluralForms->fillHeader($template->content(), $language_code);
 
     if (file_put_contents($file, $content) === FALSE) {
       throw new FileException(strtr('Failed to write translation file %file.', ['%file' => $file]));

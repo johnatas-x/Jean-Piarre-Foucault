@@ -53,6 +53,7 @@ readonly class DrawStatistics implements DrawStatisticsInterface {
    */
   #[\NoDiscard]
   public function repeatCounts(array $draws, int $picked): array {
+    // Each draw from the second one, compared to the previous draw.
     $repeats = array_map(
       static fn (array $numbers, array $previous): int => count(array_intersect($numbers, $previous)),
       array_slice($draws, 1),
@@ -82,9 +83,12 @@ readonly class DrawStatistics implements DrawStatisticsInterface {
     $last = count($draws) - 1;
 
     foreach ($draws as $index => $numbers) {
+      // Sliding window: the entering draw counted, the leaving one removed.
       self::addOutings($counts, $numbers, 1);
       self::addOutings($counts, $draws[$index - $window] ?? [], -1);
 
+      // A point once the window is full, then every $step draws, and the last
+      // draw (always shown).
       if ($index < ($window - 1) || ((($index - $window + 1) % max($step, 1)) !== 0 && $index !== $last)) {
         continue;
       }
@@ -100,7 +104,7 @@ readonly class DrawStatistics implements DrawStatisticsInterface {
   }
 
   /**
-   * Add (or remove) the outings of numbers.
+   * Adds (or removes) the outings of numbers.
    *
    * @param array<int, int> $counts
    *   The outings, keyed by number (numbers out of range ignored).
@@ -120,7 +124,7 @@ readonly class DrawStatistics implements DrawStatisticsInterface {
   }
 
   /**
-   * Count the values from 0 to a maximum.
+   * Counts the values from 0 to a maximum.
    *
    * @param list<int> $values
    *   The values.

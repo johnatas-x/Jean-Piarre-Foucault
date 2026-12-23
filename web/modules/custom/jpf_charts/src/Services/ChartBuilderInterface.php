@@ -34,7 +34,7 @@ interface ChartBuilderInterface {
   public const int TREND_WINDOW = 10;
 
   /**
-   * Build the delay chart of the balls (elapsed time / average gap).
+   * Builds the delay chart of the balls (elapsed time / average gap).
    *
    * @param string $table
    *   The stats table (SchemaInterface::LOTTO_STATS_BALLS_TABLE or
@@ -46,7 +46,7 @@ interface ChartBuilderInterface {
   public function delayChart(string $table): array;
 
   /**
-   * Build the performance chart of an algorithm (matching numbers vs chance).
+   * Builds the performance chart of an algorithm (matching numbers vs chance).
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
@@ -57,7 +57,7 @@ interface ChartBuilderInterface {
   public function performanceChart(Versions $version): array;
 
   /**
-   * Build the trend chart of an algorithm (rolling average vs chance).
+   * Builds the trend chart of an algorithm (rolling average vs chance).
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.

@@ -97,7 +97,7 @@ final class FillStatsTest extends UnitTestCase {
    * Stubs the successive selectLotto() queries run by fillBallStats().
    *
    * Order: count, last, best day counts, draw days count, frequency range
-   * (only from two outings), best friend rows, worst friend rows.
+   * (only from two outings), friend rows (best and worst friends).
    *
    * @param array<string, int> $day_counts
    *   Draws count per French day label.
@@ -123,7 +123,6 @@ final class FillStatsTest extends UnitTestCase {
       $this->buildSelectStub('fetchAllKeyed', $day_counts),
       $this->buildSelectStub('fetchField', (string) $draw_days),
       ...$frequency_stub,
-      $this->buildSelectStub('fetchAll', $friend_rows),
       $this->buildSelectStub('fetchAll', $friend_rows),
     ]);
   }
@@ -177,6 +176,26 @@ final class FillStatsTest extends UnitTestCase {
     $this->databaseConnection->expects($this->never())->method('merge');
 
     new FillStats($this->databaseConnection, $jpf_database)->fillBallStats(Versions::Fifth, 'lucky balls', self::BALL);
+  }
+
+  #[Test]
+  #[TestDox('fillBallStats() stores a percentage of 100 when the ball is in every draw')]
+  public function fillBallStatsStoresFullPercentage(): void {
+    $jpf_database = $this->createMock(DatabaseInterface::class);
+    $jpf_database->method('getCountRecords')->willReturn(50);
+    $jpf_database->method('selectLotto')->willReturnOnConsecutiveCalls(
+      $this->buildSelectStub('fetchField', '50'),
+      $this->buildSelectStub('fetchAssoc', ['year' => '2023', 'month' => '12', 'day' => '9']),
+      $this->buildSelectStub('fetchAllKeyed', ['Samedi' => 50]),
+      $this->buildSelectStub('fetchField', '3'),
+      $this->buildSelectStub('fetchAssoc', self::RANGE),
+    );
+    $fields = $this->expectMerge(SchemaInterface::LOTTO_STATS_LUCKY_TABLE);
+
+    new FillStats($this->databaseConnection, $jpf_database)->fillBallStats(Versions::Fifth, 'lucky balls', self::BALL);
+
+    // An exact division gives an integer.
+    $this->assertEquals(100, $fields['percentage']);
   }
 
   #[Test]

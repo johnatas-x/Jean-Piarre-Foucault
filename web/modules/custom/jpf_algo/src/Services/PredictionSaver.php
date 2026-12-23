@@ -32,9 +32,9 @@ final readonly class PredictionSaver implements PredictionSaverInterface {
   /**
    * {@inheritdoc}
    */
-  public function save(Versions $version, int $drawId, array $balls, ?int $lucky): void {
+  public function save(Versions $version, int $draw_id, array $balls, ?int $lucky): void {
     $fields = [
-      'draw_id' => $drawId,
+      'draw_id' => $draw_id,
       'version' => $version->value,
       Balls::Lucky->columnName() => $lucky,
       ...(
@@ -49,7 +49,7 @@ final readonly class PredictionSaver implements PredictionSaverInterface {
     try {
       $this->databaseConnection
         ->delete(Prediction::LOTTO_PREDICT_TABLE)
-        ->condition('draw_id', $drawId)
+        ->condition('draw_id', $draw_id)
         ->execute();
 
       $this->databaseConnection

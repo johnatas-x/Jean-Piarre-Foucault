@@ -4,6 +4,8 @@
 #  themes/custom/jpf_theme/jpf_theme.breakpoints.yml
 #  themes/custom/jpf_theme/jpf_theme.info.yml
 #  themes/custom/jpf_theme/components/atoms/ball/ball.twig
+#  themes/custom/jpf_theme/components/atoms/motion-toggle/motion-toggle.twig
+#  themes/custom/jpf_theme/components/atoms/stat-bar/stat-bar.twig
 #  themes/custom/jpf_theme/components/molecules/ball-list/ball-list.twig
 #  themes/custom/jpf_theme/components/molecules/brand/brand.twig
 #  themes/custom/jpf_theme/components/molecules/error-message/error-message.twig
@@ -22,8 +24,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-23 11:20+0100\n"
-"PO-Revision-Date: 2026-12-23 11:20+0100\n"
+"POT-Creation-Date: 2026-12-23 21:37+0100\n"
+"PO-Revision-Date: 2026-12-23 21:37+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -61,7 +63,7 @@ msgstr "Personnalisé"
 
 #: themes/custom/jpf_theme/jpf_theme.info.yml:0
 msgid "Header"
-msgstr "Entête"
+msgstr "En-tête"
 
 #: themes/custom/jpf_theme/jpf_theme.info.yml:0
 msgid "Highlighted"
@@ -99,6 +101,19 @@ msgstr "Boule @ball (ratée)"
 msgid "Ball @ball"
 msgstr "Boule @ball"
 
+#: themes/custom/jpf_theme/components/atoms/motion-toggle/motion-toggle.twig:8
+msgid "Pause the animations"
+msgstr "Mettre en pause les animations"
+
+#: themes/custom/jpf_theme/components/atoms/stat-bar/stat-bar.twig:3
+msgctxt "Decimal separator"
+msgid "."
+msgstr ","
+
+#: themes/custom/jpf_theme/components/atoms/stat-bar/stat-bar.twig:8
+msgid "@value%"
+msgstr "@value %"
+
 #: themes/custom/jpf_theme/components/molecules/ball-list/ball-list.twig:5
 msgid "Balls"
 msgstr "Boules"
@@ -119,39 +134,51 @@ msgstr "Langue"
 msgid "Main navigation"
 msgstr "Navigation principale"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:37
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:38
 msgid "@match_count good number"
 msgid_plural "@match_count good numbers"
 msgstr[0] "@match_count bon numéro"
 msgstr[1] "@match_count bons numéros"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:38
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:39
 msgid "lucky ball"
 msgstr "boule chance"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:43
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:44
 msgid "Jackpot"
 msgstr "Jackpot"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:43
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:44
 msgid "Last prediction"
 msgstr "Dernière prédiction"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:45
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:46
 msgid "Congratulations, you are a millionaire!"
 msgstr "Bravo, vous êtes millionnaire !"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:61
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:50
+msgid "Balls of the last prediction"
+msgstr "Boules de la dernière prédiction"
+
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:64
 msgid "Next prediction"
 msgstr "Prochaine prédiction"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:63
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:66
 msgid "Next draw"
 msgstr "Prochain tirage"
 
-#: themes/custom/jpf_theme/templates/content/homepage.html.twig:70
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:67
+msgid "Balls of the next prediction"
+msgstr "Boules de la prochaine prédiction"
+
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:73
 msgid "Last draw"
 msgstr "Dernier tirage"
+
+#: themes/custom/jpf_theme/templates/content/homepage.html.twig:80
+msgid "Balls of the last draw"
+msgstr "Boules du dernier tirage"
 
 #: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:19 themes/custom/jpf_theme/templates/content/jpf-algo-versions.html.twig:16
 msgid "Closed version"

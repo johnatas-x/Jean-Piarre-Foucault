@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\jpf_views\Unit;
 
+use Drupal\Core\Cache\Cache;
+use Drupal\Core\Cache\Context\CacheContextsManager;
 use Drupal\Core\DependencyInjection\ContainerBuilder;
 use Drupal\jpf_store\Services\SchemaInterface;
+use Drupal\jpf_utils\Services\DayClockInterface;
 use Drupal\jpf_views\Hook\JpfViewsHooks;
 use Drupal\Tests\UnitTestCase;
 use Drupal\views\ViewExecutable;
@@ -29,9 +32,16 @@ final class JpfViewsHooksTest extends UnitTestCase {
 
     $container = new ContainerBuilder();
     $container->set('string_translation', $this->getStringTranslationStub());
+    // Cache::mergeContexts() validates the contexts.
+    $cache_contexts_manager = $this->createStub(CacheContextsManager::class);
+    $cache_contexts_manager->method('assertValidTokens')->willReturn(TRUE);
+    $container->set('cache_contexts_manager', $cache_contexts_manager);
     \Drupal::setContainer($container);
 
-    $this->hooks = new JpfViewsHooks();
+    $day_clock = $this->createStub(DayClockInterface::class);
+    $day_clock->method('secondsUntilTomorrow')->willReturn(3_600);
+
+    $this->hooks = new JpfViewsHooks($day_clock);
   }
 
   #[Test]
@@ -103,6 +113,35 @@ final class JpfViewsHooksTest extends UnitTestCase {
     $this->hooks->viewsPreRender($view);
 
     $this->assertContains('jpf_views/jpf_views', $view->element['#attached']['library']);
+  }
+
+  #[Test]
+  #[TestDox('viewsPreRender() makes the stats views vary by timezone and expire at midnight (Delta column)')]
+  public function viewsPreRenderExpiresStatsViewsAtMidnight(): void {
+    $view = $this->createMock(ViewExecutable::class);
+    $view->method('id')->willReturn('lotto_stats_lucky');
+    $view->element = ['#cache' => ['contexts' => ['user.roles'], 'max-age' => 86_400]];
+
+    $this->hooks->viewsPreRender($view);
+
+    $this->assertSame(['user.roles', 'timezone'], $view->element['#cache']['contexts']);
+    $this->assertSame(3_600, $view->element['#cache']['max-age']);
+  }
+
+  #[Test]
+  #[TestDox('viewsPreRender() keeps a shorter max-age of the view')]
+  public function viewsPreRenderKeepsShorterMaxAge(): void {
+    $view = $this->createMock(ViewExecutable::class);
+    $view->method('id')->willReturn('lotto_stats_balls');
+    $view->element = [];
+
+    $this->hooks->viewsPreRender($view);
+    $this->assertSame(3_600, $view->element['#cache']['max-age']);
+
+    $view->element['#cache']['max-age'] = 60;
+    $this->hooks->viewsPreRender($view);
+    $this->assertSame(60, $view->element['#cache']['max-age']);
+    $this->assertNotSame(Cache::PERMANENT, $view->element['#cache']['max-age']);
   }
 
   #[Test]

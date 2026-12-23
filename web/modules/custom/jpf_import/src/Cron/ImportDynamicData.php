@@ -12,14 +12,14 @@ use Drupal\jpf_store\Services\Database;
 use Drupal\ultimate_cron\CronJobInterface;
 
 /**
- * Callback class for cron jobs.
+ * Import cron job of the FDJ draws (ultimate_cron callback).
  *
  * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 final class ImportDynamicData {
 
   /**
-   * Hook invoked after a successful import.
+   * Hook invoked after a successful import of new draws.
    */
   public const string POST_IMPORT_HOOK = 'jpf_import_data_imported';
 
@@ -29,20 +29,21 @@ final class ImportDynamicData {
   private const string CRON_ID = 'import_dynamic_data';
 
   /**
-   * Cron callback.
+   * Imports the new draws of the current version (cron callback).
    *
    * The archive is downloaded and extracted in the temporary directory: the
-   * versioned CSV is only updated by the "Update data" GitHub workflow.
+   * versioned CSV is only updated by the "Update data" GitHub workflow. The
+   * post-import hook (stats) only runs when new draws are imported.
    *
    * @param \Drupal\ultimate_cron\CronJobInterface $job
    *   The cron job entity.
    *
-   * @throws \Exception
-   *   CSV import error (Database::importCsvFile()) or post-import hook error.
    * @throws \GuzzleHttp\Exception\GuzzleException
    *   Download error (network, HTTP error status).
    * @throws \RuntimeException
    *   Archive that cannot be opened or extracted.
+   * @throws \Throwable
+   *   CSV import error (Database::importCsvFile()) or post-import hook error.
    * @throws \Uri\InvalidUriException
    *   Invalid download URL (Sto::buildDownloadUrl()).
    *
@@ -70,20 +71,22 @@ final class ImportDynamicData {
 
       self::extractCsv($current_version, $archive_path, $temp_directory);
 
-      \Drupal::service(Database::class)->importCsvFile($current_version, $csv_path);
-      \Drupal::moduleHandler()->invokeAll(self::POST_IMPORT_HOOK, [$current_version]);
+      if (\Drupal::service(Database::class)->importCsvFile($current_version, $csv_path) > 0) {
+        \Drupal::moduleHandler()->invokeAll(self::POST_IMPORT_HOOK, [$current_version]);
+      }
     }
     finally {
       [$archive_path, $csv_path]
         |> (static fn (array $paths): array => array_filter($paths, file_exists(...)))
         |> (static fn (array $paths): array => array_map(unlink(...), $paths));
 
-      Cache::invalidateTags(['custom_tokens', 'homepage_data']);
+      // The last run date (versions:last_update token) changes on each run.
+      Cache::invalidateTags(['custom_tokens']);
     }
   }
 
   /**
-   * Get last end date of the current cron.
+   * Gets the end date of the last run of the import cron job.
    *
    * @return string
    *   The date with long format.
@@ -113,7 +116,7 @@ final class ImportDynamicData {
   }
 
   /**
-   * Extract the CSV file of the given version from the downloaded archive.
+   * Extracts the CSV file of the given version from the downloaded archive.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The version.

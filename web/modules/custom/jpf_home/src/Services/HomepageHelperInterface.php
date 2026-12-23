@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Drupal\jpf_home\Services;
 
 /**
- * Interface for homepage helper service.
+ * Interface for the homepage helper service.
  */
 interface HomepageHelperInterface {
 
   /**
-   * Get last data (balls + lucky).
+   * Gets the balls and the lucky ball of the last draw, or of its prediction.
    *
    * @param string $data_type
    *   The data type (draw, prediction).
@@ -21,16 +21,18 @@ interface HomepageHelperInterface {
    *   balls: list<int|null>,
    *   lucky: int|null,
    *   }
+   *   The balls and the lucky ball, empty without data.
    */
   public function getLastData(string $data_type, string $property = 'id'): array;
 
   /**
-   * Get next prediction (balls + lucky).
+   * Gets the balls and the lucky ball of the next prediction.
    *
    * @return array{
    *   balls: list<int|null>,
    *   lucky: int|null,
    *   }
+   *   The balls and the lucky ball, empty without prediction.
    */
   public function nextPrediction(): array;
 

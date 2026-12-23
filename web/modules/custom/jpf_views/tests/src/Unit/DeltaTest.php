@@ -4,14 +4,17 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\jpf_views\Unit;
 
+use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Cache\Cache;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\jpf_store\Services\SchemaInterface;
+use Drupal\jpf_utils\Services\DayClock;
 use Drupal\jpf_views\Plugin\views\field\CustomFieldBase;
 use Drupal\jpf_views\Plugin\views\field\CustomLastDate;
 use Drupal\jpf_views\Plugin\views\field\Delta;
 use Drupal\Tests\UnitTestCase;
 use Drupal\views\Plugin\views\query\Sql;
+use Drupal\views\ResultRow;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
@@ -42,9 +45,25 @@ final class DeltaTest extends UnitTestCase {
     $this->defaultTimezone = date_default_timezone_get();
     date_default_timezone_set('Europe/Paris');
 
-    $field = $this->bindToTable(new Delta([], 'delta', []));
+    $field = $this->bindToTable(new Delta([], 'delta', [], $this->dayClock(time())));
     $this->assertInstanceOf(Delta::class, $field);
     $this->field = $field;
+  }
+
+  /**
+   * Builds the current day at the given time.
+   *
+   * @param int $timestamp
+   *   The request time.
+   *
+   * @return \Drupal\jpf_utils\Services\DayClock
+   *   The current day.
+   */
+  private function dayClock(int $timestamp): DayClock {
+    $time = $this->createStub(TimeInterface::class);
+    $time->method('getRequestTime')->willReturn($timestamp);
+
+    return new DayClock($time);
   }
 
   /**
@@ -98,10 +117,35 @@ final class DeltaTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('render() returns an empty string when frequency or last date is NULL')]
+  #[TestDox('render() counts the days until the request day (fixed clock)')]
+  public function renderCountsDaysUntilRequestDay(): void {
+    $field = $this->bindToTable(new Delta([], 'delta', [], $this->dayClock(strtotime('2026-12-23 23:30:00'))));
+
+    // 2026/12/13 to 2026/12/23: 10 days.
+    $this->assertSame('6', $field->render($this->buildRow(['frequency' => '4', 'last' => '2026/12/13'])));
+  }
+
+  #[Test]
+  #[TestDox('render() returns an empty string when frequency or last date is NULL or invalid')]
   public function renderReturnsEmptyStringWhenValueMissing(): void {
     $this->assertSame('', $this->field->render($this->buildRow(['frequency' => NULL, 'last' => '2023/11/04'])));
     $this->assertSame('', $this->field->render($this->buildRow(['frequency' => '7', 'last' => NULL])));
+    $this->assertSame('', $this->field->render($this->buildRow(['frequency' => '7', 'last' => 'not a date'])));
+    $this->assertSame('', $this->field->render($this->buildRow(['frequency' => '7', 'last' => '2023/13/45'])));
+  }
+
+  #[Test]
+  #[TestDox('render() reads the values with the aliases of the query')]
+  public function renderReadsQueryAliases(): void {
+    $query = $this->createStub(Sql::class);
+    $query->method('addField')
+      ->willReturnCallback(static fn (string $table, string $field): string => "relationship_alias_$field");
+    $this->field->query = $query;
+    $this->field->query();
+
+    $row = new ResultRow(['relationship_alias_frequency' => '4', 'relationship_alias_last' => '2023/11/04']);
+
+    $this->assertNotSame('', $this->field->render($row));
   }
 
   #[Test]
@@ -142,13 +186,14 @@ final class DeltaTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('Cache metadata: stats tag, no context, max-age one day for Delta and permanent for other fields')]
+  #[TestDox('Cache metadata: stats tag, timezone context and max-age one day for Delta, permanent for other fields')]
   public function cacheMetadata(): void {
     $last_date = new CustomLastDate([], 'custom_last_date', [], $this->createMock(DateFormatterInterface::class));
 
     $this->assertSame([SchemaInterface::LOTTO_STATS_CACHE_TAG], $this->field->getCacheTags());
-    $this->assertSame([], $this->field->getCacheContexts());
+    $this->assertSame(['timezone'], $this->field->getCacheContexts());
     $this->assertSame(86_400, $this->field->getCacheMaxAge());
+    $this->assertSame([], $last_date->getCacheContexts());
     $this->assertSame(Cache::PERMANENT, $last_date->getCacheMaxAge());
   }
 

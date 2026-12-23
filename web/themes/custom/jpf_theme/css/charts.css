@@ -65,7 +65,7 @@
       }
 
       &[aria-selected="true"] {
-        color: #fff;
+        color: var(--jpf-color-text-loud);
         background: var(--jpf-color-accent);
       }
     }

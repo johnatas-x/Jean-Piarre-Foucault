@@ -17,7 +17,7 @@
   }
 
   .card--featured {
-    border: 2px solid rgb(255 201 64 / 60%);
+    border: 2px solid color-mix(in srgb, var(--jpf-color-gold) 60%, transparent);
 
     .card__title .icon {
       margin-inline-end: var(--jpf-space-2);

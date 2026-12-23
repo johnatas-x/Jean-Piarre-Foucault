@@ -10,6 +10,7 @@ use Drupal\jpf_charts\Services\ChartBuilderInterface;
 use Drupal\jpf_charts\Services\ChartDataInterface;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\SchemaInterface;
+use Drupal\jpf_utils\Services\DayClockInterface;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -37,7 +38,10 @@ final class ChartBuilderTest extends UnitTestCase {
     $date_formatter->method('format')
       ->willReturnCallback(static fn (int $timestamp): string => date('d/m/Y', $timestamp));
 
-    $this->builder = new ChartBuilder($this->chartData, $date_formatter, $this->getStringTranslationStub());
+    $day_clock = $this->createStub(DayClockInterface::class);
+    $day_clock->method('secondsUntilTomorrow')->willReturn(3_600);
+
+    $this->builder = new ChartBuilder($this->chartData, $date_formatter, $this->getStringTranslationStub(), $day_clock);
   }
 
   #[Test]
@@ -68,6 +72,11 @@ final class ChartBuilderTest extends UnitTestCase {
     $this->assertSame('invisible', $chart['#accessible_table']);
     $this->assertSame(['jpf_charts/charts'], $chart['#attached']['library']);
     $this->assertSame([0.25, 3.33], $chart['series']['#data']);
+    // Accessible table only (hidden datasets): days and average gaps.
+    $this->assertSame([1, 30], $chart['series_elapsed']['#data']);
+    $this->assertSame([4, 9], $chart['series_frequency']['#data']);
+    $this->assertTrue($chart['series_elapsed']['#raw_options']['hidden']);
+    $this->assertTrue($chart['series_frequency']['#raw_options']['hidden']);
     $this->assertSame('ball', $chart['series']['#raw_options']['jpfRole']);
     $this->assertSame([
       '1 day since the last outing (average gap: 4 days)',
@@ -79,7 +88,9 @@ final class ChartBuilderTest extends UnitTestCase {
     $this->assertSame(1, $chart['yaxis']['#plot_lines'][0]['value']);
     $this->assertSame('muted', $chart['#raw_options']['options']['plugins']['annotation']['annotations']['plot_line_0']['jpfRole']);
     $this->assertSame([SchemaInterface::LOTTO_STATS_CACHE_TAG], $chart['#cache']['tags']);
-    $this->assertSame(86_400, $chart['#cache']['max-age']);
+    // Elapsed days: by timezone, until midnight.
+    $this->assertSame([DayClockInterface::CACHE_CONTEXT], $chart['#cache']['contexts']);
+    $this->assertSame(3_600, $chart['#cache']['max-age']);
   }
 
   #[Test]
@@ -121,6 +132,9 @@ final class ChartBuilderTest extends UnitTestCase {
     $this->assertSame('Performance of the algorithm v5', (string) $chart['#title']);
     $this->assertSame([0, 1, 5], $chart['series']['#data']);
     $this->assertSame(['loss', 'refund', 'big-win'], $chart['series']['#raw_options']['jpfRoles']);
+    // The lucky ball, otherwise only in the colors: accessible table only.
+    $this->assertSame([0, 1, 0], $chart['series_lucky']['#data']);
+    $this->assertTrue($chart['series_lucky']['#raw_options']['hidden']);
     $this->assertSame(
       ['0 matching numbers', '1 matching number + lucky ball', '5 matching numbers'],
       $chart['series']['#raw_options']['jpfTooltips'],
@@ -138,7 +152,7 @@ final class ChartBuilderTest extends UnitTestCase {
     $this->assertNotSame($annotations['plot_line_0']['label']['position'], $annotations['plot_line_1']['label']['position']);
     $this->assertSame(1, $chart['#raw_options']['options']['scales']['y']['ticks']['stepSize']);
     $this->assertGreaterThan(0, $chart['series']['#raw_options']['minBarLength'], 'Losses stay visible.');
-    $this->assertSame(['prediction_list', SchemaInterface::LOTTO_STATS_CACHE_TAG], $chart['#cache']['tags']);
+    $this->assertSame(['prediction_list', SchemaInterface::LOTTO_DRAWS_CACHE_TAG], $chart['#cache']['tags']);
   }
 
   #[Test]
@@ -157,10 +171,14 @@ final class ChartBuilderTest extends UnitTestCase {
   #[Test]
   #[TestDox('trendChart() builds the rolling average of matching numbers vs chance')]
   public function trendChart(): void {
+    // 5 matching numbers for the last two predictions only: each window has
+    // its own average (a shifted window would be detected).
     $results = array_map(static fn (int $index): array => [
       'draw_id' => $index,
       'date' => mktime(0, 0, 0, 1, $index, 2026),
-      'matches' => $index % 2,
+      'matches' => $index >= ChartBuilderInterface::TREND_WINDOW
+        ? 5
+        : 0,
       'lucky' => FALSE,
     ], range(1, ChartBuilderInterface::TREND_WINDOW + 1));
     $this->chartData->expects($this->once())
@@ -171,8 +189,8 @@ final class ChartBuilderTest extends UnitTestCase {
     $chart = $this->builder->trendChart(Versions::Fifth);
 
     $this->assertSame('line', $chart['#chart_type']);
-    // Windows 1-10 and 2-11: 5 odd numbers each.
-    $this->assertSame([0.5, 0.5], $chart['series']['#data']);
+    // Windows 1-10 (5 matching numbers once) and 2-11 (twice).
+    $this->assertSame([0.5, 1.0], $chart['series']['#data']);
     $this->assertSame(['10/01/2026', '11/01/2026'], $chart['xaxis']['#labels']);
     $this->assertSame('accent', $chart['series']['#raw_options']['jpfRole']);
     $this->assertSame(0.51, $chart['yaxis']['#plot_lines'][0]['value']);

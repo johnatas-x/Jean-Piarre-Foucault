@@ -9,11 +9,11 @@ use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\DatabaseExceptionWrapper;
 use Drupal\Core\Database\Query\Delete;
 use Drupal\Core\Database\Query\Insert;
-use Drupal\Core\Database\Transaction;
 use Drupal\Core\Database\Transaction\TransactionManagerInterface;
 use Drupal\jpf_algo\Entity\Prediction;
 use Drupal\jpf_algo\Services\PredictionSaver;
 use Drupal\jpf_store\Enum\Versions;
+use Drupal\Tests\jpf_utils\Unit\TransactionTrait;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -25,6 +25,8 @@ use PHPUnit\Framework\MockObject\MockObject;
 #[Group('Custom')]
 #[TestDox('Algo: PredictionSaver unit')]
 final class PredictionSaverTest extends UnitTestCase {
+
+  use TransactionTrait;
 
   private Connection&MockObject $connection;
   private TransactionManagerInterface&MockObject $transactionManager;
@@ -38,38 +40,15 @@ final class PredictionSaverTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->transactionManager = $this->createMock(TransactionManagerInterface::class);
     $this->delete = $this->createMock(Delete::class);
     $this->delete->method('condition')->willReturnSelf();
     $this->insert = $this->createMock(Insert::class);
     $this->insert->method('fields')->willReturnSelf();
     $this->connection = $this->createMock(Connection::class);
-    $this->connection->method('transactionManager')->willReturn($this->transactionManager);
-    $this->connection->method('startTransaction')->willReturnCallback($this->transaction(...));
+    $this->transactionManager = $this->mockTransactions($this->connection);
     $this->connection->method('delete')->with(Prediction::LOTTO_PREDICT_TABLE)->willReturn($this->delete);
     $this->connection->method('insert')->with(Prediction::LOTTO_PREDICT_TABLE)->willReturn($this->insert);
     $this->invalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
-  }
-
-  /**
-   * Build a real transaction (its destructor can't be mocked).
-   *
-   * The constructor registers a shutdown function: skipped, properties set in
-   * the class scope.
-   *
-   * @return \Drupal\Core\Database\Transaction
-   *   The transaction, bound to the mocked transaction manager.
-   */
-  private function transaction(): Transaction {
-    $transaction = new \ReflectionClass(Transaction::class)->newInstanceWithoutConstructor();
-    $connection = $this->connection;
-    \Closure::bind(function () use ($connection): void {
-      $this->connection = $connection;
-      $this->name = 'drupal_transaction';
-      $this->id = '1';
-    }, $transaction, Transaction::class)();
-
-    return $transaction;
   }
 
   #[Test]

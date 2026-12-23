@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Drupal\Tests\jpf_theme\Unit;
 
 use Drupal\Core\DependencyInjection\ContainerBuilder;
+use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\Core\Menu\MenuLinkInterface;
 use Drupal\Core\Menu\MenuLinkManagerInterface;
 use Drupal\Core\Routing\UrlGeneratorInterface;
@@ -38,24 +39,35 @@ final class JpfThemeHooksTest extends UnitTestCase {
    *   The menu link manager.
    * @param string $path
    *   The requested path.
+   * @param string $base_path
+   *   The base path of the installation.
    *
    * @return \Drupal\jpf_theme\Hook\JpfThemeHooks
    *   The hooks.
    */
-  private function buildHooks(?\Throwable $exception, bool $authenticated = FALSE, ?MenuLinkManagerInterface $menu_link_manager = NULL, string $path = '/fr/lotto-stats-balls'): JpfThemeHooks {
+  private function buildHooks(?\Throwable $exception, bool $authenticated = FALSE, ?MenuLinkManagerInterface $menu_link_manager = NULL, string $path = '/fr/lotto-stats-balls', string $base_path = ''): JpfThemeHooks {
     $request_stack = new RequestStack();
-    $main_request = Request::create($path, 'GET', ['order' => 'count']);
+    $main_request = Request::create($base_path . $path, 'GET', ['order' => 'count'], [], [], [
+      'SCRIPT_NAME' => $base_path . '/index.php',
+      'SCRIPT_FILENAME' => '/var/www/html/web/index.php',
+    ]);
     $main_request->attributes->set('_route', 'view.lotto_stats_lucky.page');
     $main_request->attributes->set('_raw_variables', new ParameterBag(['view_id' => 'lotto_stats_lucky', 'display_id' => 'page']));
     $request_stack->push($main_request);
-    $sub_request = Request::create('/system/403');
+    // Core adds the destination (base path included) to the error subrequest.
+    $sub_request = Request::create('/system/403', 'GET', ['destination' => $base_path . $path . '?order=count']);
     $sub_request->attributes->set('exception', $exception);
     $request_stack->push($sub_request);
 
     $account = $this->createMock(AccountInterface::class);
     $account->method('isAuthenticated')->willReturn($authenticated);
 
-    return new JpfThemeHooks($request_stack, $account, $menu_link_manager ?? $this->createMock(MenuLinkManagerInterface::class));
+    return new JpfThemeHooks(
+      $request_stack,
+      $account,
+      $menu_link_manager ?? $this->createMock(MenuLinkManagerInterface::class),
+      $this->createStub(LanguageManagerInterface::class),
+    );
   }
 
   #[Test]
@@ -119,7 +131,7 @@ final class JpfThemeHooksTest extends UnitTestCase {
   }
 
   /**
-   * Active items of menu variables.
+   * Gets the active items of menu variables.
    *
    * @param array<string, mixed> $variables
    *   The variables.
@@ -148,6 +160,8 @@ final class JpfThemeHooksTest extends UnitTestCase {
 
     $this->assertSame(['jpf_views.stats'], $this->activeItems($variables));
     $this->assertContains('url.path', $variables['#cache']['contexts']);
+    // Parent of the requested page, not the current page.
+    $this->assertFalse($variables['items']['jpf_views.stats']['is_current']);
   }
 
   #[Test]
@@ -163,12 +177,34 @@ final class JpfThemeHooksTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('preprocessMenu() keeps the menu untouched outside error pages or other menus')]
+  #[TestDox('preprocessMenu() falls back on the requested path in a subdirectory installation')]
+  public function preprocessMenuFallsBackOnPathWithBasePath(): void {
+    $manager = $this->createMock(MenuLinkManagerInterface::class);
+    $manager->method('loadLinksByRoute')->willReturn([]);
+    $variables = $this->mainMenuVariables();
+    // Links URLs with the base path.
+    $url = $this->createMock(Url::class);
+    $url->method('toString')->willReturn('/subdir/algo');
+    $variables['items']['jpf_algo.versions.main']['url'] = $url;
+
+    $this->buildHooks(new NotFoundHttpException(), FALSE, $manager, '/algo/v5', '/subdir')->preprocessMenu($variables);
+
+    $this->assertSame(['jpf_algo.versions.main'], $this->activeItems($variables));
+  }
+
+  #[Test]
+  #[TestDox('preprocessMenu() only varies the main menu by path outside error pages, other menus untouched')]
   public function preprocessMenuIgnoresRegularPages(): void {
     $variables = $this->mainMenuVariables();
     $this->buildHooks(NULL)->preprocessMenu($variables);
     $this->assertSame([], $this->activeItems($variables));
-    $this->assertArrayNotHasKey('#cache', $variables);
+    // Same empty active trail as the error pages (e.g. user login): by path.
+    $this->assertSame(['url.path'], $variables['#cache']['contexts']);
+    // Link of the requested page (/fr/lotto-stats-balls).
+    $this->assertSame(
+      ['jpf_home.front' => FALSE, 'jpf_views.stats' => TRUE, 'jpf_algo.versions.main' => FALSE],
+      array_map(static fn (array $item): bool => $item['is_current'], $variables['items']),
+    );
 
     $other = ['menu_name' => 'footer', 'items' => []];
     $this->buildHooks(new AccessDeniedHttpException())->preprocessMenu($other);

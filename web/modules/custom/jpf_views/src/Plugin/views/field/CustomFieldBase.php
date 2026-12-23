@@ -53,10 +53,11 @@ abstract class CustomFieldBase extends FieldPluginBase implements CacheableDepen
     }
 
     $this->ensureMyTable();
-    $this->field_alias = $this->query->addField($this->tableAlias, $this->single);
+    $this->aliases[$this->single] = $this->query->addField($this->tableAlias, $this->single);
+    $this->field_alias = $this->aliases[$this->single];
 
     foreach (array_diff(static::QUERY_DB_FIELDS, [$this->single]) as $field) {
-      $this->query->addField($this->tableAlias, $field);
+      $this->aliases[$field] = $this->query->addField($this->tableAlias, $field);
     }
   }
 
@@ -82,7 +83,7 @@ abstract class CustomFieldBase extends FieldPluginBase implements CacheableDepen
   }
 
   /**
-   * Get current field value.
+   * Gets the current field value.
    *
    * @param \Drupal\views\ResultRow $values
    *   The current values.
@@ -93,8 +94,10 @@ abstract class CustomFieldBase extends FieldPluginBase implements CacheableDepen
    *   The current value or null if not a string.
    */
   protected function getCurrentValue(ResultRow $values, string $field): ?string {
+    // Alias of the query, the default one (base table) before the query.
+    $alias = $this->aliases[$field] ?? $this->table . '_' . $field;
     // @phpstan-ignore-next-line property.dynamicName
-    $current_value = $values->{$this->table . '_' . $field};
+    $current_value = $values->{$alias} ?? NULL;
 
     return is_string($current_value)
       ? $current_value
@@ -102,7 +105,7 @@ abstract class CustomFieldBase extends FieldPluginBase implements CacheableDepen
   }
 
   /**
-   * Get current field values.
+   * Gets the current field values.
    *
    * @param \Drupal\views\ResultRow $values
    *   The current values.
@@ -117,6 +120,26 @@ abstract class CustomFieldBase extends FieldPluginBase implements CacheableDepen
         $fields,
       ))
       |> (static fn (array $current_values): array => array_combine(static::QUERY_DB_FIELDS, $current_values));
+  }
+
+  /**
+   * Gets a date value (Y/m/d, as written by the stats) of the current row.
+   *
+   * @param string|null $value
+   *   The value.
+   *
+   * @return \DateTimeImmutable|null
+   *   The date at midnight (request timezone), NULL if missing or invalid.
+   */
+  protected static function dateValue(?string $value): ?\DateTimeImmutable {
+    $date = $value === NULL
+      ? FALSE
+      : date_create_immutable_from_format('!Y/m/d', $value);
+
+    // No exception (the row still renders); overflows (2023/13/45) rejected.
+    return $date !== FALSE && $date->format('Y/m/d') === $value
+      ? $date
+      : NULL;
   }
 
 }

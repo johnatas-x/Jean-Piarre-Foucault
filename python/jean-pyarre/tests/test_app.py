@@ -9,7 +9,8 @@ import pytest
 from flask.testing import FlaskClient
 from werkzeug.test import TestResponse
 
-from app import create_app
+import app as app_module
+from app import check, create_app
 from auth import RESPONSE_METHOD, SIGNATURE_HEADER, TIMESTAMP_HEADER, Message, sign, verify
 from conftest import BODY, KEY, FakeEngine, signed_headers
 
@@ -71,6 +72,9 @@ def test_response_is_signed_and_bound_to_request(client: FlaskClient) -> None:
     [
         {},
         {TIMESTAMP_HEADER: str(int(time.time())), SIGNATURE_HEADER: "0" * 64},
+        # Malformed headers (non-ASCII digit, non-ASCII signature): 401, not 500.
+        {TIMESTAMP_HEADER: "²", SIGNATURE_HEADER: "0" * 64},
+        {TIMESTAMP_HEADER: str(int(time.time())), SIGNATURE_HEADER: "é"},
         signed_headers("POST", "/v4/prediction"),
         signed_headers("POST", PATH, timestamp=int(time.time()) - 60),
     ],
@@ -127,3 +131,13 @@ def test_signature_matches_drupal_vector() -> None:
     # Same vector as Drupal AlgoClientTest (SIGNATURE_VECTOR).
     expected = "781c5eedcd96a8edad54c26ed7dd38f1312e36cdee5675e29c8d119cce89b8e4"
     assert sign(KEY.encode(), Message("post", PATH, "1800000000", b"")) == expected
+
+
+def test_check_fails_without_engine(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(app_module, "load_engines", dict)
+    assert check() == 1
+
+
+def test_check_succeeds_with_engines(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(app_module, "load_engines", lambda: {"v5": FakeEngine(([1, 2, 3, 4, 5], 1))})
+    assert check() == 0

@@ -43,8 +43,14 @@
       background: var(--jpf-color-surface);
     }
 
-    &[aria-current="page"] {
-      color: #fff;
+    /* Inside: the navigation clips its overflow (horizontal scroll). */
+    &:focus-visible {
+      outline-offset: -3px;
+    }
+
+    /* Current page or one of its parents. */
+    &[aria-current] {
+      color: var(--jpf-color-text-loud);
       background: var(--jpf-color-accent);
       box-shadow: 0 4px 16px color-mix(in srgb, var(--jpf-color-accent) 45%, transparent);
     }

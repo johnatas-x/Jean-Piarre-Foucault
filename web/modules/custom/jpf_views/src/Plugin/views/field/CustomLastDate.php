@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_views\Plugin\views\field;
 
-use Drupal\Component\Datetime\DateTimePlus;
 use Drupal\Core\Datetime\DateFormatterInterface;
 use Drupal\views\Attribute\ViewsField;
 use Drupal\views\ResultRow;
@@ -46,15 +45,11 @@ class CustomLastDate extends CustomFieldBase {
    * {@inheritdoc}
    */
   public function render(ResultRow $values): string {
-    $last = $this->getCurrentValue($values, $this->single);
+    $date = self::dateValue($this->getCurrentValue($values, $this->single));
 
-    return is_string($last)
-      ? $this->dateFormatter
-        ->format(
-          DateTimePlus::createFromFormat('Y/m/d', $last)->getTimestamp(),
-          'custom_short_day',
-        )
-      : $this->t('Unknown')->render();
+    return $date === NULL
+      ? $this->t('Unknown')->render()
+      : $this->dateFormatter->format($date->getTimestamp(), 'custom_short_day');
   }
 
   /**

@@ -39,7 +39,7 @@
     /* Active language: marked by core (server side or drupal.active-link). */
     &.is-active,
     &[aria-current="page"] {
-      color: #fff;
+      color: var(--jpf-color-text-loud);
       background: var(--jpf-color-accent);
     }
   }

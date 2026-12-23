@@ -10,7 +10,7 @@ namespace Drupal\jpf_charts\Services;
 interface ProbabilitiesInterface {
 
   /**
-   * Get the probabilities of the sum of distinct numbers drawn at random.
+   * Gets the probabilities of the sum of distinct numbers drawn at random.
    *
    * @param int $picked
    *   The drawn numbers count.
@@ -23,7 +23,7 @@ interface ProbabilitiesInterface {
   public function sumProbabilities(int $picked, int $max): array;
 
   /**
-   * Get the hypergeometric probabilities (numbers of a subset drawn).
+   * Gets the hypergeometric probabilities (numbers of a subset drawn).
    *
    * @param int $picked
    *   The drawn numbers count.

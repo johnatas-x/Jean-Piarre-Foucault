@@ -73,7 +73,8 @@ readonly class Schema implements SchemaInterface {
         description: 'Percentage',
         notNull: FALSE,
         unsigned: TRUE,
-        precision: 6,
+        // Up to 100 % (a ball in every draw, e.g. the first draw of a version).
+        precision: 7,
         scale: 4,
       ),
       Column::char(name: 'last', description: 'Last', notNull: FALSE, length: 10),

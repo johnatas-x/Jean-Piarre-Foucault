@@ -17,7 +17,7 @@ use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 
 /**
- * Fill stats in DB.
+ * Fills the stats tables in the DB (current version).
  *
  * A Symfony Console command of the Drupal command line tool (vendor/bin/dr).
  */

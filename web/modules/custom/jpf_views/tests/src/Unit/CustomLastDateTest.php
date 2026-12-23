@@ -51,11 +51,13 @@ final class CustomLastDateTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('render() returns Unknown when the last date is NULL')]
+  #[TestDox('render() returns Unknown when the last date is NULL or invalid')]
   public function renderReturnsUnknownWhenLastIsNull(): void {
     $this->dateFormatter->expects($this->never())->method('format');
 
     $this->assertSame('Unknown', $this->field->render($this->buildRow(['last' => NULL])));
+    $this->assertSame('Unknown', $this->field->render($this->buildRow(['last' => 'corrupted'])));
+    $this->assertSame('Unknown', $this->field->render($this->buildRow(['last' => '2023/02/30'])));
   }
 
 }

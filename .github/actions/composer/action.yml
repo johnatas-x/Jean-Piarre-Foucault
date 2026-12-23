@@ -19,7 +19,7 @@ runs:
       id: composer-cache
       run: |
         DIR=$(composer config cache-dir)
-        echo "dir=$DIR" >> $GITHUB_OUTPUT
+        echo "dir=$DIR" >> "$GITHUB_OUTPUT"
       shell: bash
 
     - name: Cache dependencies
@@ -30,7 +30,6 @@ runs:
         restore-keys: |
           composer-${{ runner.os }}-${{ inputs.php-version }}-
           composer-${{ runner.os }}-
-          composer-
 
     - name: Install dependencies
       uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4

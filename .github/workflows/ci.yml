@@ -9,9 +9,10 @@ on:
 permissions:
   contents: read
 
+# Superseded pull request runs canceled, never the runs of main.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   composer:
@@ -104,7 +105,7 @@ jobs:
       - name: Run kernel tests
         run: ./vendor/bin/phpunit --testsuite=kernel --no-progress
   python:
-    name: Run python + security scanner
+    name: Run python checks
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -119,6 +120,11 @@ jobs:
 
       - name: Install dependencies
         run: pip install -r .ddev/python/requirements-dev
+
+      # The private engine is not versioned: check the public example (as ddev init).
+      - name: Use the example engine
+        working-directory: python/jean-pyarre
+        run: cp versions/v5.py.example versions/v5.py
 
       - name: Check Python app
         working-directory: python/jean-pyarre
@@ -140,8 +146,3 @@ jobs:
 
       - name: Audit dependencies (pip-audit)
         run: pip-audit --requirement .ddev/python/requirements-dev --progress-spinner off
-
-      - name: PyCharm Python Security Scanner
-        uses: johnatas-x/pycharm-security@c98b6c44d11ea5c2ccd4ef6e8326ec19f15765ab # master
-        with:
-          path: python/

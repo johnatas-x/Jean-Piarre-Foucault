@@ -35,4 +35,7 @@ FROM base AS prod
 
 COPY python/jean-pyarre .
 
+# Fail the build without engine (versions/vN.py, private: not versioned).
+RUN python app.py --check
+
 USER app

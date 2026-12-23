@@ -49,7 +49,7 @@ function jpf_store_schema(): Schema {
 function jpf_store_install(): void {
   $connection = \Drupal::service('database');
 
-  // Init all versions.
+  // One row per version: its draws count, incremented by the imports.
   foreach (Versions::cases() as $version) {
     $connection->insert(SchemaInterface::LOTTO_VERSIONS)
       ->fields([

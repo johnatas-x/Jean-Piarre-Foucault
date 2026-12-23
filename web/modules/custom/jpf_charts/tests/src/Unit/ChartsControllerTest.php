@@ -60,7 +60,10 @@ final class ChartsControllerTest extends UnitTestCase {
     $this->assertSame('lucky', $tabs['#items']['lucky']['content']['#chart_id']);
     // One chart: no tabs.
     $this->assertSame('lucky_outings', $build['#charts'][1]['chart']['#chart_id']);
-    $this->assertSame([SchemaInterface::LOTTO_STATS_CACHE_TAG], $build['#cache']['tags']);
+    $this->assertSame(
+      [SchemaInterface::LOTTO_STATS_CACHE_TAG, SchemaInterface::LOTTO_DRAWS_CACHE_TAG],
+      $build['#cache']['tags'],
+    );
   }
 
 }

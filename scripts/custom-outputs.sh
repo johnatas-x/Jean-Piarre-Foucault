@@ -1,8 +1,7 @@
 #!/bin/sh
 
-# Custom outputs.
-
-set -e
+# Custom outputs, sourced by the DDEV commands: no shell option set here (each
+# command sets its own).
 
 # Colors.
 RED='\033[0;31m'

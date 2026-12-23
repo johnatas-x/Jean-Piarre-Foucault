@@ -158,6 +158,20 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
   }
 
   #[Test]
+  #[TestDox('Motion toggle is a toggle button with a constant label, hidden until its script runs')]
+  public function motionToggle(): void {
+    $button = $this->renderComponent('motion-toggle', [])->filter('button.motion-toggle');
+
+    $this->assertSame('button', $button->attr('type'));
+    $this->assertSame('false', $button->attr('aria-pressed'));
+    $this->assertNotNull($button->attr('hidden'));
+    $this->assertSame('Pause the animations', trim($button->filter('.motion-toggle__label')->text()));
+    $this->assertCount(1, $button->filter('.motion-toggle__pause svg'));
+    $this->assertCount(1, $button->filter('.motion-toggle__play svg'));
+    $this->assertSame('Pause', $this->renderComponent('motion-toggle', ['label' => 'Pause'])->filter('.motion-toggle__label')->text());
+  }
+
+  #[Test]
   #[TestDox('Jackpot card has the jackpot variant class')]
   public function jackpotCard(): void {
     $card = $this->renderComponent('card', ['title' => 'Jackpot', 'variant' => 'jackpot'])->filter('article.card');
@@ -233,18 +247,21 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
   }
 
   #[Test]
-  #[TestDox('Main navigation flags the active item')]
+  #[TestDox('Main navigation flags the current page link and the active trail')]
   public function mainNav(): void {
     $nav = $this->renderComponent('main-nav', [
       'items' => [
-        ['title' => 'Home', 'url' => '/', 'in_active_trail' => TRUE],
-        ['title' => 'Stats', 'url' => '/stats', 'in_active_trail' => FALSE],
+        ['title' => 'Home', 'url' => '/', 'in_active_trail' => TRUE, 'current' => TRUE],
+        ['title' => 'Stats', 'url' => '/stats', 'in_active_trail' => TRUE, 'current' => FALSE],
+        ['title' => 'Algo', 'url' => '/algo', 'in_active_trail' => FALSE],
       ],
     ])->filter('nav.main-nav');
 
     $this->assertSame('Main navigation', $nav->attr('aria-label'));
-    $this->assertCount(2, $nav->filter('a.main-nav__link'));
+    $this->assertCount(3, $nav->filter('a.main-nav__link'));
     $this->assertSame('/', $nav->filter('a[aria-current="page"]')->attr('href'));
+    $this->assertSame('/stats', $nav->filter('a[aria-current="true"]')->attr('href'));
+    $this->assertCount(2, $nav->filter('a[aria-current]'));
   }
 
   #[Test]
@@ -304,7 +321,8 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
     $full = $this->renderComponent('stat-bar', ['value' => 20, 'max' => 15])->filter('.stat-bar');
 
     $this->assertSame('--jpf-stat-ratio: 57.45%', $bar->attr('style'));
-    $this->assertSame('8.6 %', $bar->filter('.stat-bar__value')->text());
+    // English typography (French one in the translation: "8,6 %").
+    $this->assertSame('8.6%', $bar->filter('.stat-bar__value')->text());
     $this->assertSame('--jpf-stat-ratio: 100%', $full->attr('style'));
   }
 
@@ -339,23 +357,28 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
   }
 
   #[Test]
-  #[TestDox('Language switcher shows language codes with native names as accessible names')]
+  #[TestDox('Language switcher shows language codes, accessible names = code and native name (not the labels)')]
   public function languageSwitcher(): void {
+    // Configurable labels, in the interface language: not the native names.
     $element = [
       '#theme' => 'links__language_block',
       '#links' => [
-        'fr' => ['title' => 'Français', 'url' => Url::fromUri('base:/fr'), 'attributes' => ['class' => ['language-link']]],
-        'en' => ['title' => 'English', 'url' => Url::fromUri('base:/en'), 'attributes' => ['class' => ['language-link']]],
+        'fr' => ['title' => 'French', 'url' => Url::fromUri('base:/fr'), 'attributes' => ['class' => ['language-link']]],
+        'en' => ['title' => 'Anglais', 'url' => Url::fromUri('base:/en'), 'attributes' => ['class' => ['language-link']]],
+        'xx' => ['title' => 'Custom', 'url' => Url::fromUri('base:/xx'), 'attributes' => ['class' => ['language-link']]],
       ],
     ];
     $nav = new Crawler((string) $this->container->get('renderer')->renderInIsolation($element))->filter('nav.language-switcher');
 
     $this->assertSame('Language', $nav->attr('aria-label'));
-    $this->assertCount(2, $nav->filter('li.language-switcher__item'));
-    $link = $nav->filter('a.language-link')->first();
-    $this->assertSame('FR', $link->text());
-    $this->assertSame('Français', $link->attr('aria-label'));
-    $this->assertSame('fr', $link->attr('lang'));
+    $this->assertCount(3, $nav->filter('li.language-switcher__item'));
+    $links = $nav->filter('a.language-link');
+    $this->assertSame('FR', $links->eq(0)->text());
+    // Label in name: the visible code first.
+    $this->assertSame('FR – Français', $links->eq(0)->attr('aria-label'));
+    $this->assertSame('fr', $links->eq(0)->attr('lang'));
+    $this->assertSame('EN – English', $links->eq(1)->attr('aria-label'));
+    $this->assertSame('XX – Custom', $links->eq(2)->attr('aria-label'), 'Label of a non-standard language.');
   }
 
   #[Test]
@@ -389,7 +412,7 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
     $this->assertSame('2 good numbers + lucky ball', trim($prediction->filter('.card__meta .tag')->text()));
     $this->assertCount(3, $prediction->filter('.ball--matched'));
     $this->assertCount(3, $prediction->filter('.ball--missed'));
-    $this->assertCount(0, $crawler->filter('.homepage--jackpot, .confetti, .card--jackpot'));
+    $this->assertCount(0, $crawler->filter('.homepage--jackpot, .confetti, .card--jackpot, .motion-toggle'));
   }
 
   #[Test]
@@ -403,6 +426,8 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
 
     $this->assertCount(1, $crawler->filter('.homepage.homepage--jackpot'));
     $this->assertCount(40, $crawler->filter('.homepage .confetti i'));
+    // Pause of the infinite animations (WCAG 2.2.2), before the hero.
+    $this->assertCount(1, $crawler->filter('.homepage > .homepage__motion > button.motion-toggle'));
     $cards = $crawler->filter('.homepage article.card');
     $this->assertCount(3, $cards);
     $jackpot = $cards->first();

@@ -45,7 +45,7 @@
   }
 
   .pager__item.is-active a {
-    color: #fff;
+    color: var(--jpf-color-text-loud);
     background: var(--jpf-color-accent);
   }
 
@@ -66,8 +66,8 @@
     }
   }
 
-  th.is-active,
-  td.is-active {
+  /* Sorted column (the stats views have no "is-active" class). */
+  th[aria-sort] {
     color: var(--jpf-color-text-loud);
   }
 
@@ -79,7 +79,10 @@
     border-radius: var(--jpf-radius-lg);
   }
 
-  /* Table sort indicator: small chevron (down = descending). */
+  /*
+   * Table sort indicator: small chevron, down = descending. From aria-sort
+   * (current order): the Views class gives the next order.
+   */
   .tablesort {
     display: inline-block;
     width: 0.9em;
@@ -90,7 +93,7 @@
     mask: url("../icons/chevron-down.svg") center / contain no-repeat;
   }
 
-  .tablesort--asc {
+  th[aria-sort="ascending"] .tablesort {
     transform: rotate(180deg);
   }
 }

@@ -162,7 +162,7 @@ final class MockPredictionCommandTest extends UnitTestCase {
   }
 
   /**
-   * Classic balls of inserted prediction fields.
+   * Gets the classic balls of the inserted prediction fields.
    *
    * @param array<string, int|string|null> $fields
    *   The inserted fields.
@@ -266,6 +266,10 @@ final class MockPredictionCommandTest extends UnitTestCase {
 
     $this->assertSame(Command::SUCCESS, $result);
     $this->assertReplacedPredictions([43]);
+    $balls = $this->classicBalls($this->insertedFields[0]);
+    $sorted = $balls;
+    sort($sorted);
+    $this->assertSame($sorted, $balls);
   }
 
   /**
@@ -330,7 +334,7 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[Test]
   #[TestDox('execute() without any draw writes error and returns failure')]
   public function executeWithoutDrawWritesErrorAndReturnsFailure(): void {
-    $this->jpfDatabase->method('getLastRecord')->willReturn(FALSE);
+    $this->jpfDatabase->method('getLastRecord')->willReturn(NULL);
     $this->predictionSaver->expects($this->never())->method('save');
     $output = $this->buildOutputExpecting('No draw in database.');
 

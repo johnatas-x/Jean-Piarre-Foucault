@@ -3,9 +3,14 @@
 // This will prevent Drupal from setting read-only permissions on sites/default.
 $settings['skip_permissions_hardening'] = TRUE;
 
-// This will ensure the site can only be accessed through the intended host names.
+// This will ensure the site can only be accessed through the intended host names:
+// DDEV router, direct ports (ddev describe) and tunnels (ddev share).
 $settings['trusted_host_patterns'] = [
-  '^.+\.ddev\.site$'
+  '^.+\.ddev\.site$',
+  '^127\.0\.0\.1$',
+  '^localhost$',
+  '^.+\.trycloudflare\.com$',
+  '^.+\.ngrok(?:-free)?\.(?:app|dev)$',
 ];
 
 // Enable verbose logging for errors.

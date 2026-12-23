@@ -10,6 +10,7 @@
     title: item.title,
     url: item.url.toString(),
     in_active_trail: item.in_active_trail,
+    current: item.is_current|default(false),
   }]) %}
 {% endfor %}
 {# Links are access-checked: no empty navigation (e.g. anonymous users). #}

@@ -27,7 +27,7 @@ enum PredictionResult: string {
   private const int BIG_WIN_MIN = 4;
 
   /**
-   * Get the tier of a result.
+   * Gets the tier of a result.
    *
    * @param int $matches
    *   The matching numbers count.

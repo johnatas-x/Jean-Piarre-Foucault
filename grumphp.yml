@@ -5,6 +5,16 @@ grumphp:
   ascii:
     succeeded: .ddev/files/fdj_ascii.txt
   tasks:
+    biome:
+      scripts:
+        - [ '-c', 'biome ci --colors=off --error-on-warnings' ]
+      triggered_by: [ 'css', 'js' ]
+      metadata:
+        blocking: true
+        enabled: true
+        label: biome
+        priority: 0
+        task: shell
     git_branch_name:
       metadata:
         enabled: false
@@ -39,11 +49,13 @@ grumphp:
     phpcpd:
       directory:
         - web/modules/custom
+        - web/themes/custom
       exclude:
         - web/modules/custom/*/src/Form
         - web/modules/custom/*/src/Plugin
         - web/modules/custom/*/src/Entity
         - web/modules/custom/*/tests
+        - web/themes/custom/*/tests
       fuzzy: false
       min_lines: 5
       min_tokens: 70
@@ -98,15 +110,5 @@ grumphp:
         blocking: true
         enabled: true
         label: null
-        priority: 0
-        task: null
-    shell:
-      scripts:
-        - [ '-c', 'biome ci --colors=off --error-on-warnings' ]
-      triggered_by: [ 'css', 'js' ]
-      metadata:
-        blocking: true
-        enabled: true
-        label: biome
         priority: 0
         task: null

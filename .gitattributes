@@ -54,8 +54,12 @@
 # Files without (useful) extension.
 /.ddev/commands/**          text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
 /.ddev/homeadditions/.bash_aliases text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
-/.ddev/python/requirements  text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
-/.ddev/web-build/Dockerfile.* text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
+/.ddev/python/requirements* text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
+/.ddev/web-build/*Dockerfile* text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
+
+# Caddy configuration: tabs indentation.
+Caddyfile*                  text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab
+*.caddyfile                 text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab
 /.ddev/.env.*               text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
 Containerfile               text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
 *.example                   text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tab-in-indent,tabwidth=2
@@ -63,9 +67,6 @@ Containerfile               text eol=lf whitespace=blank-at-eol,-blank-at-eof,-s
 # Data and patches: LF only, no whitespace checks (content not ours).
 *.csv     text eol=lf -whitespace
 *.patch   text eol=lf -whitespace
-
-# PHPStan's baseline uses tabs instead of spaces.
-core/.phpstan-baseline.php text eol=lf whitespace=blank-at-eol,-blank-at-eof,-space-before-tab,tabwidth=2 diff=php linguist-language=php
 
 # Define binary file attributes.
 # - Do not treat them as text.

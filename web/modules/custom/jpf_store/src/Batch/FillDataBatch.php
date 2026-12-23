@@ -10,7 +10,7 @@ use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\Database;
 
 /**
- * Batch methods for FillCommands.
+ * Batch operations of the draws import (fill-lotto-draws-data command).
  */
 class FillDataBatch extends BatchBarBase {
 
@@ -20,7 +20,7 @@ class FillDataBatch extends BatchBarBase {
   protected const string SUCCESS_MESSAGE = 'versions imported';
 
   /**
-   * Batch operations for fill data drush command.
+   * Builds the batch operations of the versions to import.
    *
    * @param array<string> $versions
    *   Versions to import.
@@ -47,7 +47,7 @@ class FillDataBatch extends BatchBarBase {
   }
 
   /**
-   * Import data to the database.
+   * Imports the CSV file of a version into the database.
    *
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The version.

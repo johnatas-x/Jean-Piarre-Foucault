@@ -12,6 +12,8 @@ use Drupal\jpf_store\Enum\Versions;
 /**
  * Act after new draws have been imported for a version.
  *
+ * Invoked by the import cron job, only when at least one new draw is imported.
+ *
  * @param \Drupal\jpf_store\Enum\Versions $version
  *   The imported version.
  */

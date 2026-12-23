@@ -7,6 +7,7 @@ namespace Drupal\Tests\jpf_home\Unit;
 use Drupal\jpf_home\Controller\HomepageController;
 use Drupal\jpf_home\Services\HomepageHelperInterface;
 use Drupal\jpf_store\Services\DrawCalendarInterface;
+use Drupal\jpf_store\Services\SchemaInterface;
 use Drupal\Tests\UnitTestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -52,6 +53,7 @@ final class HomepageControllerTest extends UnitTestCase {
       '#cache' => [
         'tags' => [
           'homepage_data',
+          SchemaInterface::LOTTO_DRAWS_CACHE_TAG,
         ],
         'max-age' => 3600,
       ],

@@ -89,12 +89,13 @@
 
   input[type="submit"].button,
   .button--primary {
-    color: #fff;
+    color: var(--jpf-color-text-loud);
     background: var(--jpf-color-accent);
   }
 
+  /* Views reset button: by its selector (its value is translated). */
   .button--secondary,
-  input[type="submit"][value="Reset"] {
+  input[type="submit"][data-drupal-selector="edit-reset"] {
     color: var(--jpf-color-text-loud);
     background: var(--jpf-color-surface);
   }

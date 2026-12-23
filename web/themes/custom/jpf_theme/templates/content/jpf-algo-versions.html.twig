@@ -7,7 +7,7 @@
  * - versions: list of versions (version, url, current).
  */
 #}
-<ul class="card-grid">
+<ul class="card-grid" role="list">
   {% for item in versions %}
     <li>
       {{ include('jpf_theme:link-card', {

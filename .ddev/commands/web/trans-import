@@ -4,6 +4,8 @@
 ## Usage: trans-import
 ## Example: ddev trans-import
 
+set -euo pipefail
+
 drush locale-import fr "$DDEV_APPROOT/translations/custom.fr.po" --type=customized --override=all
 drush php-eval "\Drupal::keyValue('locale.translation_status')->deleteAll();"
 drush locale-check

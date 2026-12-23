@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_views\Hook;
 
+use Drupal\Core\Cache\Cache;
 use Drupal\Core\Hook\Attribute\Hook;
 use Drupal\Core\StringTranslation\StringTranslationTrait;
 use Drupal\jpf_store\Services\SchemaInterface;
+use Drupal\jpf_utils\Services\DayClock;
+use Drupal\jpf_utils\Services\DayClockInterface;
 use Drupal\views\ViewExecutable;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Hook implementations for jpf_views.
@@ -15,6 +19,17 @@ use Drupal\views\ViewExecutable;
 final class JpfViewsHooks {
 
   use StringTranslationTrait;
+
+  /**
+   * The JpfViewsHooks constructor.
+   *
+   * @param \Drupal\jpf_utils\Services\DayClockInterface $dayClock
+   *   The current day.
+   */
+  public function __construct(
+    #[Autowire(service: DayClock::class)]
+    private readonly DayClockInterface $dayClock,
+  ) {}
 
   /**
    * Implements hook_views_data_alter().
@@ -62,6 +77,14 @@ final class JpfViewsHooks {
     }
 
     $view->element['#attached']['library'][] = 'jpf_views/jpf_views';
+    // Delta column computed from today: by timezone, until midnight (the saved
+    // cache metadata of the views only has a fixed max-age).
+    $view->element['#cache']['contexts'][] = DayClockInterface::CACHE_CONTEXT;
+    $max_age = $view->element['#cache']['max-age'] ?? NULL;
+    $max_age = is_int($max_age)
+      ? $max_age
+      : Cache::PERMANENT;
+    $view->element['#cache']['max-age'] = Cache::mergeMaxAges($max_age, $this->dayClock->secondsUntilTomorrow());
   }
 
 }

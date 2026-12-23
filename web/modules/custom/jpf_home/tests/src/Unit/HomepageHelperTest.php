@@ -236,6 +236,17 @@ final class HomepageHelperTest extends UnitTestCase {
   }
 
   #[Test]
+  #[TestDox('getLastData() returns empty data without loading when there is no draw')]
+  public function getLastDataReturnsEmptyDataWithoutDraw(): void {
+    $this->jpfDatabase->method('getLastRecordId')->willReturn(NULL);
+    $this->entityTypeManager->expects($this->never())->method('getStorage');
+
+    $result = $this->helper->getLastData('draw');
+
+    $this->assertSame(['balls' => [], 'lucky' => NULL], $result);
+  }
+
+  #[Test]
   #[TestDox('getLastData() returns empty data without loading when the entity type is not defined')]
   public function getLastDataReturnsEmptyDataWhenEntityTypeNotDefined(): void {
     $this->definedEntityTypes = ['draw'];

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\jpf_store\Services;
 
+use Drupal\Core\Cache\CacheTagsInvalidatorInterface;
 use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Query\SelectInterface;
 use Drupal\Core\Database\Query\UpsertUpdateExpression;
@@ -12,6 +13,8 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
  * Database methods for this module.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 readonly class Database implements DatabaseInterface {
 
@@ -24,6 +27,8 @@ readonly class Database implements DatabaseInterface {
    *   The database connection.
    * @param \Drupal\jpf_store\Services\SchemaInterface $schema
    *   The custom schema service.
+   * @param \Drupal\Core\Cache\CacheTagsInvalidatorInterface $cacheTagsInvalidator
+   *   The cache tags invalidator.
    */
   public function __construct(
     #[Autowire(service: CsvHelper::class)]
@@ -31,6 +36,7 @@ readonly class Database implements DatabaseInterface {
     private Connection $databaseConnection,
     #[Autowire(service: Schema::class)]
     private SchemaInterface $schema,
+    private CacheTagsInvalidatorInterface $cacheTagsInvalidator,
   ) {}
 
   /**
@@ -44,38 +50,23 @@ readonly class Database implements DatabaseInterface {
   /**
    * {@inheritdoc}
    */
-  public function importCsvFile(Versions $version, ?string $filePath = NULL): void {
-    $data = $this->csvHelper->csvToArray($filePath ?? $version->filePath());
-    $last_record = $this->getLastRecord($version);
-    $needed_data = $this->csvHelper->arrayFilter($data, $version, $last_record);
+  public function importCsvFile(Versions $version, ?string $file_path = NULL): int {
+    $data = $this->csvHelper->csvToArray($file_path ?? $version->filePath());
+    $needed_data = $this->csvHelper->arrayFilter($data, $version, $this->getLastRecord($version));
 
-    if (count($needed_data) === 0) {
-      return;
+    if ($needed_data !== []) {
+      $this->insertDraws($version, $needed_data);
+      $this->cacheTagsInvalidator->invalidateTags([SchemaInterface::LOTTO_DRAWS_CACHE_TAG]);
     }
 
-    // The first column (ID) is auto-incremented.
-    $database_columns = $this->schema->lottoDrawsColumns()
-      |> (static fn (array $columns): array => array_column($columns, 'name'))
-      |> (static fn (array $columns): array => array_slice($columns, 1));
-
-    $query = $this->databaseConnection
-      ->insert(SchemaInterface::LOTTO_DRAWS_TABLE)
-      ->fields($database_columns);
-
-    foreach ($needed_data as $record) {
-      $query->values($record);
-    }
-
-    $query->execute();
-
-    $this->updateDrawsCount($version, count($needed_data));
+    return count($needed_data);
   }
 
   /**
    * {@inheritdoc}
    */
   #[\NoDiscard]
-  public function getLastRecord(?Versions $version = NULL): array|bool|null {
+  public function getLastRecord(?Versions $version = NULL): ?array {
     $query = $this->selectLotto()
       ->fields(SchemaInterface::LOTTO_TABLE_ALIAS);
 
@@ -88,8 +79,8 @@ readonly class Database implements DatabaseInterface {
       ->execute()
       ?->fetchAssoc();
 
-    if (is_bool($record) || is_null($record)) {
-      return $record;
+    if (!is_array($record)) {
+      return NULL;
     }
 
     $validated_record = [];
@@ -156,6 +147,47 @@ readonly class Database implements DatabaseInterface {
       ])
       ->values([$version->value, $new_records])
       ->execute();
+  }
+
+  /**
+   * Inserts draws and updates the draws count of their version, atomically.
+   *
+   * @param \Drupal\jpf_store\Enum\Versions $version
+   *   The version of the draws.
+   * @param array<int, array<string, int|string|null>> $records
+   *   The draws records.
+   *
+   * @throws \Throwable
+   *   Database error or any error of the transaction, rethrown after rollback.
+   */
+  private function insertDraws(Versions $version, array $records): void {
+    // The first column (ID) is auto-incremented.
+    $database_columns = $this->schema->lottoDrawsColumns()
+      |> (static fn (array $columns): array => array_column($columns, 'name'))
+      |> (static fn (array $columns): array => array_slice($columns, 1));
+
+    $query = $this->databaseConnection
+      ->insert(SchemaInterface::LOTTO_DRAWS_TABLE)
+      ->fields($database_columns);
+
+    foreach ($records as $record) {
+      $query->values($record);
+    }
+
+    $transaction = $this->databaseConnection->startTransaction();
+
+    try {
+      $query->execute();
+      $this->updateDrawsCount($version, count($records));
+    }
+    catch (\Throwable $exception) {
+      // Without rollback, the destruction of the transaction commits it.
+      $transaction->rollBack();
+
+      throw $exception;
+    }
+
+    $transaction->commitOrRelease();
   }
 
 }
