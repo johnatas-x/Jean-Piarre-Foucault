@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "c5d810acc864c17ec6a1e1ffed8479e6",
+    "content-hash": "f05148ca73aca2b41f23c12c7923ad78",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -8771,16 +8771,16 @@
         },
         {
             "name": "carthage-software/mago",
-            "version": "1.65.1",
+            "version": "1.68.0",
             "source": {
                 "type": "git",
                 "url": "https://github.com/carthage-software/mago.git",
-                "reference": "899c01112212046842f3e83dc4503d1f1c068215"
+                "reference": "5b3c41f0df77fbcdfed0e852e73cf005ddb2d79c"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/carthage-software/mago/zipball/899c01112212046842f3e83dc4503d1f1c068215",
-                "reference": "899c01112212046842f3e83dc4503d1f1c068215",
+                "url": "https://api.github.com/repos/carthage-software/mago/zipball/5b3c41f0df77fbcdfed0e852e73cf005ddb2d79c",
+                "reference": "5b3c41f0df77fbcdfed0e852e73cf005ddb2d79c",
                 "shasum": ""
             },
             "require": {
@@ -8823,7 +8823,7 @@
             ],
             "support": {
                 "issues": "https://github.com/carthage-software/mago/issues",
-                "source": "https://github.com/carthage-software/mago/tree/1.65.1"
+                "source": "https://github.com/carthage-software/mago/tree/1.68.0"
             },
             "funding": [
                 {
@@ -8831,8 +8831,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-12-06T15:37:21+00:00",
-            "published-time": "2026-12-06T15:37:47+00:00"
+            "time": "2026-12-19T21:51:17+00:00",
+            "published-time": "2026-12-19T21:51:43+00:00"
         },
         {
             "name": "colinodell/psr-testlogger",
@@ -10822,20 +10822,20 @@
         },
         {
             "name": "johnatas-x/angry-bearded",
-            "version": "3.17.1",
+            "version": "3.17.2",
             "source": {
                 "type": "git",
                 "url": "https://github.com/johnatas-x/angry-bearded.git",
-                "reference": "36fa5b76f136cc8af94bae3c795811b9bd4338a1"
+                "reference": "3d9e4367601cc16cbf70aeb77c6dc1630d3358f3"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/johnatas-x/angry-bearded/zipball/36fa5b76f136cc8af94bae3c795811b9bd4338a1",
-                "reference": "36fa5b76f136cc8af94bae3c795811b9bd4338a1",
+                "url": "https://api.github.com/repos/johnatas-x/angry-bearded/zipball/3d9e4367601cc16cbf70aeb77c6dc1630d3358f3",
+                "reference": "3d9e4367601cc16cbf70aeb77c6dc1630d3358f3",
                 "shasum": ""
             },
             "require": {
-                "carthage-software/mago": "1.65.1",
+                "carthage-software/mago": "1.68.0",
                 "drupal/coder": "9.0.1",
                 "ekino/phpstan-banned-code": "3.2.0",
                 "ergebnis/composer-normalize": "2.59.0",
@@ -10854,10 +10854,10 @@
                 "phpstan/phpstan-deprecation-rules": "2.0.7",
                 "phpstan/phpstan-strict-rules": "2.1.3",
                 "povils/phpmnd": "3.6.2",
-                "shipmonk/dead-code-detector": "1.6.0",
+                "shipmonk/dead-code-detector": "1.6.1",
                 "slevomat/coding-standard": "8.32.0",
                 "squizlabs/php_codesniffer": "4.0.4",
-                "vincentlanglet/twig-cs-fixer": "4.2.0"
+                "vincentlanglet/twig-cs-fixer": "4.2.1"
             },
             "require-dev": {
                 "roave/security-advisories": "dev-latest"
@@ -10911,8 +10911,8 @@
                 "issues": "https://github.com/johnatas-x/angry-bearded/issues",
                 "source": "https://github.com/johnatas-x/angry-bearded"
             },
-            "time": "2026-12-14T13:33:28+00:00",
-            "published-time": "2026-12-14T13:37:33+00:00"
+            "time": "2026-12-22T09:48:39+00:00",
+            "published-time": "2026-12-22T09:53:19+00:00"
         },
         {
             "name": "johnatas-x/grumphp-phpa",
@@ -13161,12 +13161,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/PHPCompatibility/PHPCompatibility.git",
-                "reference": "062569bfa0bd6d4a6a83ea8b1a3410c802d013fa"
+                "reference": "e006d5f8be60ee7fdb5406af512ddcd5607cb3a0"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibility/zipball/062569bfa0bd6d4a6a83ea8b1a3410c802d013fa",
-                "reference": "062569bfa0bd6d4a6a83ea8b1a3410c802d013fa",
+                "url": "https://api.github.com/repos/PHPCompatibility/PHPCompatibility/zipball/e006d5f8be60ee7fdb5406af512ddcd5607cb3a0",
+                "reference": "e006d5f8be60ee7fdb5406af512ddcd5607cb3a0",
                 "shasum": ""
             },
             "require": {
@@ -13244,8 +13244,8 @@
                     "type": "thanks_dev"
                 }
             ],
-            "time": "2026-12-21T04:38:02+00:00",
-            "published-time": "2026-12-21T04:38:07+00:00"
+            "time": "2026-12-22T19:39:21+00:00",
+            "published-time": "2026-12-22T19:39:27+00:00"
         },
         {
             "name": "phpcsstandards/phpcsutils",
@@ -16366,16 +16366,16 @@
         },
         {
             "name": "shipmonk/dead-code-detector",
-            "version": "1.6.0",
+            "version": "1.6.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/shipmonk-rnd/dead-code-detector.git",
-                "reference": "a01116beb8c22faae02fb446f8b4b772b83667ba"
+                "reference": "1aa136021952df09caad0c415d3cf6662e466265"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/shipmonk-rnd/dead-code-detector/zipball/a01116beb8c22faae02fb446f8b4b772b83667ba",
-                "reference": "a01116beb8c22faae02fb446f8b4b772b83667ba",
+                "url": "https://api.github.com/repos/shipmonk-rnd/dead-code-detector/zipball/1aa136021952df09caad0c415d3cf6662e466265",
+                "reference": "1aa136021952df09caad0c415d3cf6662e466265",
                 "shasum": ""
             },
             "require": {
@@ -16451,10 +16451,10 @@
             ],
             "support": {
                 "issues": "https://github.com/shipmonk-rnd/dead-code-detector/issues",
-                "source": "https://github.com/shipmonk-rnd/dead-code-detector/tree/1.6.0"
+                "source": "https://github.com/shipmonk-rnd/dead-code-detector/tree/1.6.1"
             },
-            "time": "2026-12-04T14:36:55+00:00",
-            "published-time": "2026-12-07T09:51:24+00:00"
+            "time": "2026-12-16T15:25:03+00:00",
+            "published-time": "2026-12-16T15:33:19+00:00"
         },
         {
             "name": "sirbrillig/phpcs-variable-analysis",
@@ -17688,16 +17688,16 @@
         },
         {
             "name": "vincentlanglet/twig-cs-fixer",
-            "version": "4.2.0",
+            "version": "4.2.1",
             "source": {
                 "type": "git",
                 "url": "https://github.com/VincentLanglet/Twig-CS-Fixer.git",
-                "reference": "d214d84f48cb40122b0bac1bdd723e2afb8adbdd"
+                "reference": "4dabc5b62d572b774aa11f847befd23dcc273465"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/VincentLanglet/Twig-CS-Fixer/zipball/d214d84f48cb40122b0bac1bdd723e2afb8adbdd",
-                "reference": "d214d84f48cb40122b0bac1bdd723e2afb8adbdd",
+                "url": "https://api.github.com/repos/VincentLanglet/Twig-CS-Fixer/zipball/4dabc5b62d572b774aa11f847befd23dcc273465",
+                "reference": "4dabc5b62d572b774aa11f847befd23dcc273465",
                 "shasum": ""
             },
             "require": {
@@ -17753,7 +17753,7 @@
             "homepage": "https://github.com/VincentLanglet/Twig-CS-Fixer",
             "support": {
                 "issues": "https://github.com/VincentLanglet/Twig-CS-Fixer/issues",
-                "source": "https://github.com/VincentLanglet/Twig-CS-Fixer/tree/4.2.0"
+                "source": "https://github.com/VincentLanglet/Twig-CS-Fixer/tree/4.2.1"
             },
             "funding": [
                 {
@@ -17761,8 +17761,8 @@
                     "type": "github"
                 }
             ],
-            "time": "2026-11-26T08:32:15+00:00",
-            "published-time": "2026-11-26T08:32:50+00:00"
+            "time": "2026-12-19T17:13:36+00:00",
+            "published-time": "2026-12-19T17:14:12+00:00"
         },
         {
             "name": "webflo/drupal-finder",

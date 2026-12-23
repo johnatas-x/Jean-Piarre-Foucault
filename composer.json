@@ -46,7 +46,7 @@
     },
     "require-dev": {
         "drupal/core-dev": "~11.5.0",
-        "johnatas-x/angry-bearded": "3.17.1",
+        "johnatas-x/angry-bearded": "3.17.2",
         "phpunit/phpunit": "~11.5.0"
     },
     "conflict": {
