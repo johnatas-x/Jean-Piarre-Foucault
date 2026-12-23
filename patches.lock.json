@@ -1,5 +1,5 @@
 {
-    "_hash": "ac67212e50b8960ffe927a4b80bb5238b85bf77c119623dc831a9f28e7de437f",
+    "_hash": "8ad74f0c7de00d1e3c767648f008fa9ef2cee9e7fae8b5385afd26f3cf36d092",
     "patches": {
         "drupal/core": [
             {
@@ -38,9 +38,9 @@
         "drupal/ultimate_cron": [
             {
                 "package": "drupal/ultimate_cron",
-                "description": "#3604419 - Automated Drupal 12 compatibility fixes (commit 06fa4c20, without tests and info.yml)",
-                "url": "./patches/ultimate_cron/3604419-97.patch",
-                "sha256": "485b29618eeafddf80f6e03d85e44b9533d5df333edbfafe00a70663de7c8e83",
+                "description": "#3604419 - Automated Drupal 12 compatibility fixes for ultimate_cron 2.x-dev",
+                "url": "./patches/ultimate_cron/3604419-100.patch",
+                "sha256": "71db3c4f908bc519afe698279cf57cdadbde7ee18845eced4391861b86a50c1f",
                 "depth": 1,
                 "extra": {
                     "provenance": "patches-file:patches.json"

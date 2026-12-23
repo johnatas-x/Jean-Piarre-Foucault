@@ -28,7 +28,7 @@ final class JpfThemeBuildTest extends JpfBuildTestBase {
 
     $this->assertSame('JPF: Theme', $info['name'] ?? NULL);
     $this->assertSame('theme', $info['type'] ?? NULL);
-    $this->assertSame('^11.5', $info['core_version_requirement'] ?? NULL);
+    $this->assertSame('^11.5 || ^12', $info['core_version_requirement'] ?? NULL);
     $this->assertSame('Custom', $info['package'] ?? NULL);
     $this->assertFalse($info['base theme'] ?? NULL);
     $this->assertTrue($info['enforce_prop_schemas'] ?? NULL);

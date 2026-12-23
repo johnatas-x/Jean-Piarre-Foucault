@@ -8,7 +8,7 @@
       "#3588496 - RedisBackend incorrectly leaves 'gz' flag set when data size changes to less than redis_compress_length threshold": "./patches/redis/3588496-96.patch"
     },
     "drupal/ultimate_cron": {
-      "#3604419 - Automated Drupal 12 compatibility fixes (commit 06fa4c20, without tests and info.yml)": "./patches/ultimate_cron/3604419-97.patch"
+      "#3604419 - Automated Drupal 12 compatibility fixes for ultimate_cron 2.x-dev": "./patches/ultimate_cron/3604419-100.patch"
     }
   }
 }

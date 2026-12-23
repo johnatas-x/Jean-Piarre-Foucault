@@ -30,8 +30,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 /**
  * Extracts the translations of the projects into their own .po files.
  *
- * A plain Symfony Console command, found by vendor/bin/dr. Drush 13 runs it
- * through \Drupal\jpf_utils\Drush\Commands\PotxExtractTranslationsCommand.
+ * A plain Symfony Console command, found by vendor/bin/dr.
  *
  * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  *
@@ -42,7 +41,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
   description: 'Extracts translations for Drupal projects using the potx module.',
   aliases: ['pet'],
 )]
-class PotxExtractTranslationsCommand extends Command {
+final class PotxExtractTranslationsCommand extends Command {
 
   /**
    * The name of the command.

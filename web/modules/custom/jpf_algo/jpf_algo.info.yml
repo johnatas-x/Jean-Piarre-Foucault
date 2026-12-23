@@ -1,7 +1,7 @@
 name: 'JPF: Algorithm'
 type: module
 description: 'All features for algorithm and deep learning.'
-core_version_requirement: ^11.5
+core_version_requirement: ^11.5 || ^12
 package: Custom
 dependencies:
   - jpf_utils:jpf_utils

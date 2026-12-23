@@ -35,8 +35,7 @@
         "drupal/potx": "^3.0@alpha",
         "drupal/redis": "^2.0@beta",
         "drupal/token": "^1.18",
-        "drupal/ultimate_cron": "^2.0@beta",
-        "drupal/view_custom_table": "^2.0",
+        "drupal/ultimate_cron": "2.x-dev@dev",
         "drush/drush": "^13.8",
         "mnsami/composer-custom-directory-installer": "^2.3",
         "npm-asset/chart.js": "^4.6",
@@ -46,6 +45,7 @@
     },
     "require-dev": {
         "drupal/core-dev": "~11.5.0",
+        "drupal/upgrade_status": "^5.1",
         "johnatas-x/angry-bearded": "3.17.2",
         "phpunit/phpunit": "~11.5.0"
     },
@@ -364,7 +364,13 @@
         },
         "installer-types": [
             "npm-asset"
-        ]
+        ],
+        "phpstan/extension-installer": {
+            "ignore": [
+                "phpstan/phpstan-strict-rules",
+                "shipmonk/dead-code-detector"
+            ]
+        }
     },
     "scripts": {
         "post-install-cmd": [

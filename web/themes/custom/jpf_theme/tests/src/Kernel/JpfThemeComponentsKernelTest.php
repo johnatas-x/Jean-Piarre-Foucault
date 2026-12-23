@@ -92,7 +92,7 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
     $this->expectException(RuntimeError::class);
     $this->expectExceptionMessageMatches('/\\[jpf_theme:ball\\/number\\] Must have a minimum value/');
 
-    (void) $this->renderComponent('ball', ['number' => 0]);
+    $this->renderComponent('ball', ['number' => 0]);
   }
 
   #[Test]

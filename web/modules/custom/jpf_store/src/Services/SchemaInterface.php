@@ -103,6 +103,17 @@ interface SchemaInterface {
   public function friendsColumns(): array;
 
   /**
+   * Gets the columns of a stats table (friends columns for balls stats only).
+   *
+   * @param string $table_name
+   *   The stats table, one of self::LOTTO_STATS_TABLES.
+   *
+   * @return list<\Drupal\Core\Database\SchemaDefinition\Column>
+   *   The columns.
+   */
+  public function statsTableColumns(string $table_name): array;
+
+  /**
    * Gets the columns of the versions table.
    *
    * @return list<\Drupal\Core\Database\SchemaDefinition\Column>

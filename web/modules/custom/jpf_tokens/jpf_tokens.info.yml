@@ -1,7 +1,7 @@
 name: 'JPF: Tokens'
 type: module
 description: 'Provides custom tokens.'
-core_version_requirement: ^11.5
+core_version_requirement: ^11.5 || ^12
 package: Custom
 dependencies:
   - token:token

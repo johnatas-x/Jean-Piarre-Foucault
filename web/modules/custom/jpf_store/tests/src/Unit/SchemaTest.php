@@ -100,6 +100,19 @@ final class SchemaTest extends UnitTestCase {
   }
 
   #[Test]
+  #[TestDox('statsTableColumns() adds the friends columns to the balls stats table only')]
+  public function statsTableColumnsAddsFriendsToBallsOnly(): void {
+    $this->assertSame(
+      ['ball', 'count', 'percentage', 'last', 'best_day', 'frequency', 'best_friend', 'worst_friend'],
+      $this->names($this->schema->statsTableColumns(Schema::LOTTO_STATS_BALLS_TABLE)),
+    );
+    $this->assertSame(
+      $this->names($this->schema->lottoStatsColumns()),
+      $this->names($this->schema->statsTableColumns(Schema::LOTTO_STATS_LUCKY_TABLE)),
+    );
+  }
+
+  #[Test]
   #[TestDox('versionStatsColumns() contains version and draws_count')]
   public function versionStatsColumnsContainsExpectedColumns(): void {
     $this->assertSame(['version', 'draws_count'], $this->names($this->schema->versionStatsColumns()));

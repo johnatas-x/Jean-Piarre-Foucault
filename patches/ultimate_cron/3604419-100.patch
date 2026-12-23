@@ -1,0 +1,613 @@
+diff --git a/src/Command/CronJobsTrait.php b/src/Command/CronJobsTrait.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..8e9ca31429420af4d4762dd09e75c1277f2550bf
+--- /dev/null
++++ b/src/Command/CronJobsTrait.php
+@@ -0,0 +1,45 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Command;
++
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\ultimate_cron\Entity\CronJob;
++
++/**
++ * Shared helpers for the Ultimate Cron console commands.
++ */
++trait CronJobsTrait {
++
++  use StringTranslationTrait;
++
++  /**
++   * Returns the requested cron jobs.
++   *
++   * @param string|null $name
++   *   Job machine name, or NULL/empty to use all jobs.
++   * @param bool $all
++   *   Whether all jobs were requested.
++   *
++   * @return \Drupal\ultimate_cron\Entity\CronJob[]
++   *   Array of cron jobs.
++   *
++   * @throws \InvalidArgumentException
++   *   If the job does not exist or none was specified.
++   */
++  protected function getJobs(?string $name, bool $all): array {
++    if ($name) {
++      $job = CronJob::load($name);
++      if (!$job) {
++        throw new \InvalidArgumentException((string) $this->t('@name not found', ['@name' => $name]));
++      }
++      return [$job];
++    }
++    if (!$all) {
++      throw new \InvalidArgumentException((string) $this->t('No job specified?'));
++    }
++    return array_values(CronJob::loadMultiple());
++  }
++
++}
+diff --git a/src/Command/DisableCommand.php b/src/Command/DisableCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..b31b77828f5fc97c2fc3feff2a4811d68c241839
+--- /dev/null
++++ b/src/Command/DisableCommand.php
+@@ -0,0 +1,43 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Command;
++
++use Symfony\Component\Console\Attribute\Argument;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Output\OutputInterface;
++
++/**
++ * Disable cron jobs.
++ */
++#[AsCommand(
++  name: 'ultimate-cron:disable',
++  description: 'Disable a cron job.',
++  aliases: ['cron:disable', 'cron-disable', 'crd'],
++)]
++class DisableCommand {
++
++  use CronJobsTrait;
++
++  /**
++   * Disables the job(s).
++   */
++  public function __invoke(
++    OutputInterface $output,
++    #[Argument('Job to disable.')]
++    ?string $name = NULL,
++    #[Option('Disable all jobs.')]
++    bool $all = FALSE,
++  ): int {
++    foreach ($this->getJobs($name, $all) as $job) {
++      if ($job->disable()->save()) {
++        $output->writeln((string) $this->t('@name disabled', ['@name' => $job->id()]));
++      }
++    }
++    return Command::SUCCESS;
++  }
++
++}
+diff --git a/src/Command/EnableCommand.php b/src/Command/EnableCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..fd144d257554a904c2642bcaf6abb0c9fd97d6e6
+--- /dev/null
++++ b/src/Command/EnableCommand.php
+@@ -0,0 +1,43 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Command;
++
++use Symfony\Component\Console\Attribute\Argument;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Output\OutputInterface;
++
++/**
++ * Enable cron jobs.
++ */
++#[AsCommand(
++  name: 'ultimate-cron:enable',
++  description: 'Enable a cron job.',
++  aliases: ['cron:enable', 'cron-enable', 'cre'],
++)]
++class EnableCommand {
++
++  use CronJobsTrait;
++
++  /**
++   * Enables the job(s).
++   */
++  public function __invoke(
++    OutputInterface $output,
++    #[Argument('Job to enable.')]
++    ?string $name = NULL,
++    #[Option('Enable all jobs.')]
++    bool $all = FALSE,
++  ): int {
++    foreach ($this->getJobs($name, $all) as $job) {
++      if ($job->enable()->save()) {
++        $output->writeln((string) $this->t('@name enabled', ['@name' => $job->id()]));
++      }
++    }
++    return Command::SUCCESS;
++  }
++
++}
+diff --git a/src/Command/ListCommand.php b/src/Command/ListCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..e0d8bc3c0e8a836603002687238e7ac84c64b824
+--- /dev/null
++++ b/src/Command/ListCommand.php
+@@ -0,0 +1,149 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Command;
++
++use Drupal\ultimate_cron\Entity\CronJob;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Helper\Table;
++use Symfony\Component\Console\Output\OutputInterface;
++
++/**
++ * List cron jobs.
++ */
++#[AsCommand(
++  name: 'ultimate-cron:list',
++  description: 'List cron jobs.',
++  aliases: ['cron:list', 'cron-list', 'crl'],
++)]
++class ListCommand {
++
++  use CronJobsTrait;
++
++  /**
++   * Lists the jobs.
++   */
++  public function __invoke(
++    OutputInterface $output,
++    #[Option('Comma separated list of modules to show jobs from.')]
++    ?string $module = NULL,
++    #[Option('Show enabled jobs.')]
++    bool $enabled = FALSE,
++    #[Option('Show disabled jobs.')]
++    bool $disabled = FALSE,
++    #[Option('Show jobs that are behind schedule.')]
++    bool $behind = FALSE,
++    #[Option('Comma separated list of statuses to show jobs from.')]
++    ?string $status = NULL,
++    #[Option('Show extended information.')]
++    bool $extended = FALSE,
++    #[Option('Show name instead of title.')]
++    bool $name = FALSE,
++    #[Option('Show scheduled jobs.')]
++    bool $scheduled = FALSE,
++  ): int {
++    $modules = $module ? explode(',', $module) : [];
++    $statuses = $status ? explode(',', $status) : [];
++
++    $rows = [];
++    $print_legend = FALSE;
++
++    /** @var \Drupal\ultimate_cron\Entity\CronJob $job */
++    foreach (CronJob::loadMultiple() as $id => $job) {
++      if ($modules && !in_array($job->getModule(), $modules)) {
++        continue;
++      }
++      if ($enabled && FALSE === $job->status()) {
++        continue;
++      }
++      if ($disabled && TRUE === $job->status()) {
++        continue;
++      }
++      if ($scheduled && !$job->isScheduled()) {
++        continue;
++      }
++
++      $legend = '';
++      if (FALSE === $job->status()) {
++        $legend .= 'D';
++        $print_legend = TRUE;
++      }
++
++      $lock_id = $job->isLocked();
++      $log_entry = $job->loadLogEntry($lock_id);
++
++      $time = $job->isBehindSchedule();
++      if ($time) {
++        $legend .= 'B';
++        $print_legend = TRUE;
++      }
++      if ($behind && !$time) {
++        continue;
++      }
++
++      if ($lock_id && $log_entry->lid == $lock_id) {
++        $legend .= 'R';
++        [, $job_status] = $job->getPlugin('launcher')->formatRunning($job);
++        $print_legend = TRUE;
++      }
++      elseif ($log_entry->start_time && !$log_entry->end_time) {
++        [, $job_status] = $job->getPlugin('launcher')->formatUnfinished($job);
++      }
++      else {
++        [, $job_status] = $log_entry->formatSeverity();
++      }
++
++      if ($statuses && !in_array($job_status, $statuses)) {
++        continue;
++      }
++
++      $progress = $lock_id ? $job->formatProgress() : '';
++
++      $rows[] = [
++        $legend,
++        $job->id(),
++        $job->getModuleName(),
++        $name ? $job->id() : $job->getTitle(),
++        $job->getPlugin('scheduler')->formatLabel($job),
++        $log_entry->formatStartTime(),
++        $log_entry->formatDuration() . ' ' . $progress,
++        $job_status,
++      ];
++
++      if ($extended) {
++        $rows[] = [
++          '',
++          '',
++          $job->id(),
++          $job->getPlugin('scheduler')->formatLabelVerbose($job),
++          $log_entry->init_message,
++          $log_entry->message,
++        ];
++      }
++    }
++
++    $table = new Table($output);
++    $table->setHeaders([
++      '',
++      (string) $this->t('ID'),
++      (string) $this->t('Module'),
++      $name ? (string) $this->t('Name') : (string) $this->t('Title'),
++      (string) $this->t('Scheduled'),
++      (string) $this->t('Started'),
++      (string) $this->t('Duration'),
++      (string) $this->t('Status'),
++    ]);
++    $table->setRows($rows);
++    $table->render();
++
++    if ($print_legend) {
++      $output->writeln("\n" . $this->t('Legend: D = Disabled, R = Running, B = Behind schedule'));
++    }
++
++    return Command::SUCCESS;
++  }
++
++}
+diff --git a/src/Command/LogsCommand.php b/src/Command/LogsCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..66e79398391529c1d82bcb90c17fb9597dd5f3fc
+--- /dev/null
++++ b/src/Command/LogsCommand.php
+@@ -0,0 +1,104 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Command;
++
++use Drupal\ultimate_cron\Entity\CronJob;
++use Symfony\Component\Console\Attribute\Argument;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Helper\Table;
++use Symfony\Component\Console\Output\OutputInterface;
++
++/**
++ * Show a cron job's logs.
++ */
++#[AsCommand(
++  name: 'ultimate-cron:logs',
++  description: 'Show a cron job\'s logs.',
++  aliases: ['cron:logs', 'cron-logs'],
++)]
++class LogsCommand {
++
++  use CronJobsTrait;
++
++  /**
++   * Shows the logs.
++   */
++  public function __invoke(
++    OutputInterface $output,
++    #[Argument('Job to show logs for.')]
++    string $name,
++    #[Option('Number of log entries to show.')]
++    int $limit = 10,
++    #[Option('Only show the first line of each log entry.')]
++    bool $compact = FALSE,
++  ): int {
++    /** @var \Drupal\ultimate_cron\Entity\CronJob|null $job */
++    $job = CronJob::load($name);
++    if (!$job) {
++      throw new \InvalidArgumentException((string) $this->t('@name not found', ['@name' => $name]));
++    }
++    $limit = $limit > 0 ? $limit : 10;
++
++    $rows = [];
++    $lock_id = $job->isLocked();
++    $log_entries = $job->getLogEntries(ULTIMATE_CRON_LOG_TYPE_ALL, $limit);
++
++    /** @var \Drupal\ultimate_cron\Logger\LogEntry $log_entry */
++    foreach ($log_entries as $log_entry) {
++      $progress = '';
++      if ($log_entry->lid && $lock_id && $log_entry->lid === $lock_id) {
++        $progress = $job->getProgress();
++        $progress = is_numeric($progress) ? sprintf(' (%d%%)', round($progress * 100)) : '';
++      }
++
++      $legend = '';
++      if ($lock_id && $log_entry->lid == $lock_id) {
++        $legend .= 'R';
++        [, $status] = $job->getPlugin('launcher')->formatRunning($job);
++      }
++      elseif ($log_entry->start_time && !$log_entry->end_time) {
++        [, $status] = $job->getPlugin('launcher')->formatUnfinished($job);
++      }
++      else {
++        [, $status] = $log_entry->formatSeverity();
++      }
++
++      $init_message = trim((string) $log_entry->init_message, "\n");
++      $message = trim((string) $log_entry->message, "\n");
++      if ($compact) {
++        $init_message = explode("\n", $init_message)[0];
++        $message = explode("\n", $message)[0];
++      }
++
++      $rows[] = [
++        $legend,
++        $log_entry->formatStartTime(),
++        $log_entry->formatDuration() . $progress,
++        $log_entry->formatUser(),
++        $init_message,
++        $message,
++        $status,
++      ];
++    }
++
++    $table = new Table($output);
++    $table->setHeaders([
++      '',
++      (string) $this->t('Started'),
++      (string) $this->t('Duration'),
++      (string) $this->t('User'),
++      (string) $this->t('Initial message'),
++      (string) $this->t('Message'),
++      (string) $this->t('Status'),
++    ]);
++    $table->setRows($rows);
++    $table->render();
++
++    return Command::SUCCESS;
++  }
++
++}
+diff --git a/src/Command/RunCommand.php b/src/Command/RunCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..919d9e57f4d6f81ae56a10bff624e9cb59753afb
+--- /dev/null
++++ b/src/Command/RunCommand.php
+@@ -0,0 +1,61 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Command;
++
++use Drupal\ultimate_cron\CronPlugin;
++use Drupal\ultimate_cron\Entity\CronJob;
++use Symfony\Component\Console\Attribute\Argument;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++
++/**
++ * Run a cron job.
++ */
++#[AsCommand(
++  name: 'ultimate-cron:run',
++  description: 'Run a cron job.',
++  aliases: ['cron:run', 'cron-run', 'crun'],
++)]
++class RunCommand {
++
++  use CronJobsTrait;
++
++  /**
++   * Runs the job.
++   */
++  public function __invoke(
++    #[Argument('Job to run.')]
++    ?string $name = NULL,
++    #[Option('Skip the schedule check for each job. Locks are still respected.')]
++    bool $force = FALSE,
++    #[Option('Custom options for plugins, e.g. --options=thread=1 for serial launcher.')]
++    ?string $options = NULL,
++  ): int {
++    if ($options) {
++      foreach (explode(',', $options) as $pair) {
++        [$key, $value] = array_pad(explode('=', $pair, 2), 2, '');
++        CronPlugin::setGlobalOption(trim($key), trim($value));
++      }
++    }
++
++    if (!$name) {
++      throw new \InvalidArgumentException((string) $this->t("Running all cronjobs is not supported by Ultimate Cron's cron:run - please use Drupal Core's core:cron command!"));
++    }
++
++    /** @var \Drupal\ultimate_cron\Entity\CronJob|null $job */
++    $job = CronJob::load($name);
++    if (!$job) {
++      throw new \InvalidArgumentException((string) $this->t('@name not found', ['@name' => $name]));
++    }
++
++    if ($force || $job->isScheduled()) {
++      $job->run((string) $this->t('Launched by console'));
++    }
++
++    return Command::SUCCESS;
++  }
++
++}
+diff --git a/src/Command/UnlockCommand.php b/src/Command/UnlockCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..050ad900df2b419ee87c66633c949c9be66fd533
+--- /dev/null
++++ b/src/Command/UnlockCommand.php
+@@ -0,0 +1,54 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\ultimate_cron\Command;
++
++use Symfony\Component\Console\Attribute\Argument;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Output\OutputInterface;
++
++/**
++ * Unlock cron jobs.
++ */
++#[AsCommand(
++  name: 'ultimate-cron:unlock',
++  description: 'Unlock a cron job.',
++  aliases: ['cron:unlock', 'cron-unlock', 'cru'],
++)]
++class UnlockCommand {
++
++  use CronJobsTrait;
++
++  /**
++   * Unlocks the job(s).
++   */
++  public function __invoke(
++    OutputInterface $output,
++    #[Argument('Job to unlock.')]
++    ?string $name = NULL,
++    #[Option('Unlock all jobs.')]
++    bool $all = FALSE,
++  ): int {
++    foreach ($this->getJobs($name, $all) as $job) {
++      $lock_id = $job->isLocked();
++      if (!$lock_id) {
++        throw new \RuntimeException((string) $this->t('@name is not running', ['@name' => $job->id()]));
++      }
++
++      // Unlock the process.
++      if ($job->unlock($lock_id, TRUE)) {
++        $log_entry = $job->resumeLog($lock_id);
++        $log_entry->finish();
++        $output->writeln((string) $this->t('Cron job @name unlocked', ['@name' => $job->id()]));
++      }
++      else {
++        throw new \RuntimeException((string) $this->t('Could not unlock cron job @name', ['@name' => $job->id()]));
++      }
++    }
++    return Command::SUCCESS;
++  }
++
++}
+diff --git a/src/Entity/CronJob.php b/src/Entity/CronJob.php
+index b9cc6d3a1bece2ecf34f3ed252ac461fb4f6f166..8c37d4741abeeade5e94b920f2ebc20593587e9d 100644
+--- a/src/Entity/CronJob.php
++++ b/src/Entity/CronJob.php
+@@ -598,7 +598,7 @@ class CronJob extends ConfigEntityBase implements CronJobInterface {
+    * @param string $lock_id
+    *   The lock id of the log entry.
+    *
+-   * @return LogEntry
++   * @return \Drupal\ultimate_cron\Logger\LogEntry
+    *   The log entry.
+    */
+   public function loadLogEntry($lock_id) {
+@@ -608,7 +608,7 @@ class CronJob extends ConfigEntityBase implements CronJobInterface {
+   /**
+    * Load latest log.
+    *
+-   * @return LogEntry
++   * @return \Drupal\ultimate_cron\Logger\LogEntry
+    *   The latest log entry for this job.
+    */
+   public function loadLatestLogEntry($log_types = [ULTIMATE_CRON_LOG_TYPE_NORMAL]) {
+@@ -652,7 +652,7 @@ class CronJob extends ConfigEntityBase implements CronJobInterface {
+    * @param string $lock_id
+    *   The lock id of the log to resume.
+    *
+-   * @return LogEntry
++   * @return \Drupal\ultimate_cron\Logger\LogEntry
+    *   The log entry object.
+    */
+   public function resumeLog($lock_id) {
+@@ -852,6 +852,8 @@ class CronJob extends ConfigEntityBase implements CronJobInterface {
+         ],
+         'callback' => 'nodejsUltimateCron',
+       ];
++      // The Node.js integration module is optional.
++      // @phpstan-ignore function.notFound
+       nodejs_send_content_channel_message($message);
+     }
+   }
+diff --git a/src/Form/CronJobForm.php b/src/Form/CronJobForm.php
+index d4b57fba7c7f78ee6a319fb3a2bb381776221a80..17744439c380e9bff9988ba9df7b56540f75ff67 100644
+--- a/src/Form/CronJobForm.php
++++ b/src/Form/CronJobForm.php
+@@ -156,12 +156,13 @@ class CronJobForm extends EntityForm {
+   /**
+    * Overrides Drupal\Core\Entity\EntityForm::save().
+    */
+-  public function save(array $form, FormStateInterface $form_state) {
+-    parent::save($form, $form_state);
++  public function save(array $form, FormStateInterface $form_state): int {
++    $result = parent::save($form, $form_state);
+     $this->messenger()
+       ->addStatus($this->t('job %label has been updated.', ['%label' => $this->entity->label()]));
+     $form_state->setRedirect('entity.ultimate_cron_job.collection');
+ 
++    return $result;
+   }
+ 
+ }
+diff --git a/src/Launcher/LauncherBase.php b/src/Launcher/LauncherBase.php
+index daed8587a18d56c8b642c0b85525b248355b60f0..7dc97653068cbddf3e6645bdf34dcda2ac2d629d 100644
+--- a/src/Launcher/LauncherBase.php
++++ b/src/Launcher/LauncherBase.php
+@@ -50,6 +50,7 @@ abstract class LauncherBase extends CronPlugin implements LauncherInterface {
+     foreach ($jobs as $name => $job) {
+       $lock_ids[$name] = $this->isLocked($job);
+     }
++    return $lock_ids;
+   }
+ 
+   /**

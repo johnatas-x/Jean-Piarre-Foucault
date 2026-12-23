@@ -24,7 +24,7 @@ final class JpfViewsBuildTest extends JpfBuildTestBase {
 
     $this->assertSame('JPF: Data views', $info['name'] ?? NULL);
     $this->assertCommonModuleInfo($info);
-    $this->assertSame(['view_custom_table:view_custom_table', 'drupal:views', 'jpf_stats:jpf_stats'], $info['dependencies'] ?? NULL);
+    $this->assertSame(['drupal:views', 'jpf_stats:jpf_stats'], $info['dependencies'] ?? NULL);
   }
 
   #[Test]

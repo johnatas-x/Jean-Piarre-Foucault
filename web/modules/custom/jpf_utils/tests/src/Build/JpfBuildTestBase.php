@@ -51,7 +51,7 @@ abstract class JpfBuildTestBase extends TestCase {
     $module = basename($this->extensionPath);
 
     $this->assertSame('module', $info['type'] ?? NULL);
-    $this->assertSame('^11.5', $info['core_version_requirement'] ?? NULL);
+    $this->assertSame('^11.5 || ^12', $info['core_version_requirement'] ?? NULL);
     $this->assertSame('Custom', $info['package'] ?? NULL);
     $this->assertSame($module, $info['interface translation project'] ?? NULL);
     $this->assertSame(

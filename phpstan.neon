@@ -1,4 +1,8 @@
+# Ignored by phpstan/extension-installer (composer.json): included here only,
+# so that the PHPStan run of Upgrade Status does not report their messages.
 includes:
+  - vendor/phpstan/phpstan-strict-rules/rules.neon
+  - vendor/shipmonk/dead-code-detector/rules.neon
   - vendor/johnatas-x/angry-bearded/config/phpstan.neon
 
 parameters:

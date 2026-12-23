@@ -12,8 +12,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-23 21:37+0100\n"
-"PO-Revision-Date: 2026-12-23 21:37+0100\n"
+"POT-Creation-Date: 2026-12-23 22:37+0100\n"
+"PO-Revision-Date: 2026-12-23 22:37+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -49,31 +49,71 @@ msgstr "Statistiques des boules (utilisateurs connectés uniquement)."
 msgid "Balls"
 msgstr "Boules"
 
-#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:41;44
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:51
+msgid "Statistics of the balls"
+msgstr "Statistiques des boules"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:52
+msgid "Statistics of the lucky balls"
+msgstr "Statistiques des boules chance"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:54
+msgid "Lotto statistics"
+msgstr "Statistiques du Loto"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:130
+msgid "Ball"
+msgstr "Boule"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:131
+msgid "Count"
+msgstr "Décompte"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:132
+msgid "Percentage"
+msgstr "Pourcentage"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:133
+msgid "Last"
+msgstr "Dernier"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:134
+msgid "Best day"
+msgstr "Meilleur jour"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:135
+msgid "Frequency"
+msgstr "Fréquence"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:136
+msgid "Best friend(s)"
+msgstr "Meilleur(s) ami(s)"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:137
+msgid "Worst friend(s)"
+msgstr "Pire(s) ami(s)"
+
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:151;153
 msgid "Custom last date"
 msgstr "Dernière sortie (champ personnalisé)"
 
-#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:42;51;60
-msgid "Custom Table Views"
-msgstr "Vue de table personnalisée"
-
-#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:45
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:154
 msgid "Translatable custom last date."
 msgstr "Date de dernière sortie avec format traductible."
 
-#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:50;53
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:159;161
 msgid "Custom best day"
 msgstr "Meilleur jour (champ personnalisé)"
 
-#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:54
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:162
 msgid "Translatable custom best day."
 msgstr "Meilleur jour traductible."
 
-#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:59;62
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:167;169
 msgid "Delta"
 msgstr "Delta"
 
-#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:63
+#: modules/custom/jpf_views/src/Hook/JpfViewsHooks.php:170
 msgid "Delta between last and frequency."
 msgstr "Delta entre le dernier tirage et la fréquence."
 

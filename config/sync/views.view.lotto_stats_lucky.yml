@@ -8,7 +8,6 @@ dependencies:
   module:
     - jpf_views
     - user
-    - view_custom_table
 id: lotto_stats_lucky
 label: 'Lotto stats - lucky'
 module: views
@@ -646,6 +645,7 @@ display:
       max-age: 86400
       contexts:
         - 'languages:language_interface'
+        - timezone
         - url.query_args
         - user.roles
       tags:
@@ -672,6 +672,7 @@ display:
       max-age: 86400
       contexts:
         - 'languages:language_interface'
+        - timezone
         - url.query_args
         - user.roles
       tags:

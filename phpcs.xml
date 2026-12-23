@@ -29,10 +29,9 @@
     <severity>0</severity>
   </rule>
 
-  <!-- Custom exclusions for console commands (Drush and dr). -->
+  <!-- Custom exclusions for console commands (dr). -->
   <rule ref="SlevomatCodingStandard.Classes.ClassStructure.IncorrectGroupOrder">
     <exclude-pattern>*/src/Command/*Command.php</exclude-pattern>
-    <exclude-pattern>*/src/Drush/Commands/*Command.php</exclude-pattern>
   </rule>
 
 </ruleset>

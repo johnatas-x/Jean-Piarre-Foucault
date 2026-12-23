@@ -12,7 +12,6 @@ use Drupal\Core\Language\LanguageManagerInterface;
 use Drupal\KernelTests\KernelTestBase;
 use Drupal\TestTools\Attribute\ShareEnvironment;
 use Drupal\jpf_utils\Command\PotxExtractTranslationsCommand;
-use Drupal\jpf_utils\Drush\Commands\PotxExtractTranslationsCommand as DrushPotxExtractTranslationsCommand;
 use Drupal\jpf_utils\Services\CorePluralForms;
 use Drupal\jpf_utils\Services\TranslationFileWriter;
 use Drupal\language\Entity\ConfigurableLanguage;
@@ -23,13 +22,11 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Command\LazyCommand;
 use Symfony\Component\Console\Tester\CommandTester;
 
 #[CoversClass(PotxExtractTranslationsCommand::class)]
-#[CoversClass(DrushPotxExtractTranslationsCommand::class)]
 #[CoversClass(CorePluralForms::class)]
 #[CoversClass(TranslationFileWriter::class)]
 #[Group('Custom')]
@@ -85,26 +82,14 @@ final class PotxExtractTranslationsCommandKernelTest extends KernelTestBase {
   }
 
   #[Test]
-  #[TestDox('Is a command of dr, and the same command in Drush')]
-  public function isCommandOfDrAndDrush(): void {
-    // The commands that vendor/bin/dr runs.
+  #[TestDox('Is a command of dr')]
+  public function isCommandOfDr(): void {
     $loader = $this->container->get('console.command_loader');
     $this->assertTrue($loader->has('potx:extract-translations'));
     $this->assertTrue($loader->has('pet'));
     $command = $loader->get('pet');
     $this->assertInstanceOf(LazyCommand::class, $command);
     $this->assertSame(PotxExtractTranslationsCommand::class, $command->getCommand()::class);
-
-    $attributes = array_map(
-      static fn (string $class): array => (new \ReflectionClass($class))->getAttributes(AsCommand::class)[0]->getArguments(),
-      [PotxExtractTranslationsCommand::class, DrushPotxExtractTranslationsCommand::class],
-    );
-    $this->assertSame([
-      'name' => 'potx:extract-translations',
-      'description' => 'Extracts translations for Drupal projects using the potx module.',
-      'aliases' => ['pet'],
-    ], $attributes[0]);
-    $this->assertSame($attributes[0], $attributes[1]);
   }
 
   #[Test]

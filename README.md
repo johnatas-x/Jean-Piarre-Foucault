@@ -31,6 +31,12 @@ Drupal runs on [FrankenPHP](https://frankenphp.dev) (Caddy + PHP 8.5 ZTS) via th
 > [!NOTE]
 > **Worker mode** (the real speed boost) will be enabled as soon as Drupal core supports it — see [#2218651](https://www.drupal.org/project/drupal/issues/2218651), [#3626107](https://www.drupal.org/project/drupal/issues/3626107) and [#3494917](https://www.drupal.org/project/drupal/issues/3494917).
 
+## Drupal 12? Almost There. 🔜
+Custom code, contrib modules and core patches are all ready for Drupal 12 (Upgrade Status has nothing left to say). Ultimate Cron has no Drupal 12 release yet, so it runs on its `2.x-dev` branch, patched with [MR !100](https://git.drupalcode.org/project/ultimate_cron/-/merge_requests/100) (its commands ported to `dr`).
+
+> [!NOTE]
+> The **only blocker is Drush**: Drush 13 doesn't support Drupal 12, and [Drush 15](https://weitzman.github.io/blog/drush-15) (still a release candidate) drops `site:install` (used by `ddev init`) and `locale:*` (used by `ddev trans-import`). The upgrade will happen once Drush 15 is stable, or once core's `dr` can install from existing config ([#3638691](https://www.drupal.org/project/drupal/issues/3638691)).
+
 ## Quality Code? You Bet. 🔍
 Run `ddev quality` to unleash the *“very hard”* quality check tools. If your code survives this, it's ready for anything.
 
@@ -50,7 +56,7 @@ You can also pass a comma-separated list of tasks as an argument — for example
 | Update project          | `ddev update`                                 |
 | Init project            | `ddev init`                                   |
 | Check quality           | `ddev quality`                                |
-| Force update data       | `ddev drush crun import_dynamic_data --force` |
+| Force update data       | `ddev dr crun import_dynamic_data --force`    |
 | Mock predictions        | `ddev dr mockpred both`                       |
 | Mock last result (2/1)  | `ddev dr mockpred last --matches=2 --lucky=1` |
 

@@ -23,15 +23,9 @@ function jpf_stats_schema(): Schema {
   $tables = [];
 
   foreach (SchemaInterface::LOTTO_STATS_TABLES as $description => $table_name) {
-    $columns = $schema_service->lottoStatsColumns();
-
-    if ($table_name === SchemaInterface::LOTTO_STATS_BALLS_TABLE) {
-      $columns = [...$columns, ...$schema_service->friendsColumns()];
-    }
-
     $tables[] = new Table(
       name: $table_name,
-      columns: $columns,
+      columns: $schema_service->statsTableColumns($table_name),
       description: "Table which store all lotto $description stats for last version",
       primaryKey: new PrimaryKey(['ball']),
     );

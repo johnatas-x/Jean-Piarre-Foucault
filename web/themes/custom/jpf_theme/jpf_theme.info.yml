@@ -1,7 +1,7 @@
 name: 'JPF: Theme'
 type: theme
 description: 'Front theme for Jean-Piarre Foucault (dark, mobile-first).'
-core_version_requirement: ^11.5
+core_version_requirement: ^11.5 || ^12
 package: Custom
 'base theme': false
 libraries:

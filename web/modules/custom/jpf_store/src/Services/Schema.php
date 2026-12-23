@@ -116,6 +116,18 @@ readonly class Schema implements SchemaInterface {
    * {@inheritdoc}
    */
   #[\NoDiscard]
+  public function statsTableColumns(string $table_name): array {
+    if ($table_name !== self::LOTTO_STATS_BALLS_TABLE) {
+      return $this->lottoStatsColumns();
+    }
+
+    return [...$this->lottoStatsColumns(), ...$this->friendsColumns()];
+  }
+
+  /**
+   * {@inheritdoc}
+   */
+  #[\NoDiscard]
   public function versionStatsColumns(): array {
     return [
       $this->versionColumn(),
