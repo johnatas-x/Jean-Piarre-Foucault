@@ -1,2 +1,12 @@
 parameters:
   jpf_charts.skip_procedural_hook_scan: true
+services:
+  _defaults:
+    autoconfigure: true
+    autowire: true
+  Drupal\jpf_charts\Services\ChartBuilder: ~
+  Drupal\jpf_charts\Services\ChartData: ~
+  Drupal\jpf_charts\Services\DistributionChartBuilder: ~
+  Drupal\jpf_charts\Services\DrawStatistics: ~
+  Drupal\jpf_charts\Services\EvolutionChartBuilder: ~
+  Drupal\jpf_charts\Services\Probabilities: ~

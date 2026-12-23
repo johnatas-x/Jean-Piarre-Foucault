@@ -1,0 +1,8 @@
+# Child of "Statistics" (not displayed: first level only) so the charts page
+# keeps "Statistics" in the active trail.
+jpf_charts.stats:
+  title: 'Charts'
+  route_name: jpf_charts.stats
+  menu_name: main
+  parent: jpf_views.stats
+  class: Drupal\jpf_utils\Plugin\Menu\PublicMenuLink

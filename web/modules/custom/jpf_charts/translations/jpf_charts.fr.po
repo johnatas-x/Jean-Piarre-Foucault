@@ -1,13 +1,21 @@
 # French translation of Drupal (jpf_charts.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
-# Generated from file: modules/custom/jpf_charts/jpf_charts.info.yml
+# Generated from files:
+#  modules/custom/jpf_charts/jpf_charts.info.yml
+#  modules/custom/jpf_charts/jpf_charts.links.menu.yml
+#  modules/custom/jpf_charts/jpf_charts.links.task.yml
+#  modules/custom/jpf_charts/src/Controller/ChartsController.php
+#  modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php
+#  modules/custom/jpf_charts/src/Services/ChartBuilder.php
+#  modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php
+#  modules/custom/jpf_charts/templates/jpf-charts.html.twig
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-22 23:09+0100\n"
-"PO-Revision-Date: 2026-12-22 23:09+0100\n"
+"POT-Creation-Date: 2026-12-23 11:20+0100\n"
+"PO-Revision-Date: 2026-12-23 11:20+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -28,4 +36,224 @@ msgstr ""
 #: modules/custom/jpf_charts/jpf_charts.info.yml:0
 msgid "Custom"
 msgstr "Personnalisé"
+
+#: modules/custom/jpf_charts/jpf_charts.links.menu.yml:0 modules/custom/jpf_charts/jpf_charts.links.task.yml:0
+msgid "Charts"
+msgstr "Graphiques"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:86
+msgid "Delays"
+msgstr "Retards"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:87
+msgid "Time since the last outing divided by the average gap: above 1, the ball is late."
+msgstr ""
+"Temps depuis la dernière sortie divisé par l'écart moyen : au-delà "
+"de 1, la boule est en retard."
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:95 modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:223;229
+msgid "Outings"
+msgstr "Sorties"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:96
+msgid "Outings of each ball in the current version, compared to the average."
+msgstr ""
+"Sorties de chaque boule dans la version courante, comparées à la "
+"moyenne."
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:122
+msgid "Evolution"
+msgstr "Évolution"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:123
+msgid "Outings of a ball over the last 100 draws, all along the current version."
+msgstr ""
+"Sorties d'une boule sur les 100 derniers tirages, tout au long de la "
+"version courante."
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:146 modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:114;115
+msgid "Sum of the numbers"
+msgstr "Somme des numéros"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:147
+msgid "Sum of the numbers of each draw, compared to random draws."
+msgstr ""
+"Somme des numéros de chaque tirage, comparée à des tirages "
+"aléatoires."
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:151 modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:154
+msgid "Even and low numbers"
+msgstr "Numéros pairs et bas"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:152
+msgid "Even numbers and low numbers (1 to 24) per draw, compared to chance."
+msgstr ""
+"Numéros pairs et numéros bas (1 à 24) par tirage, comparés au "
+"hasard."
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:156 modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:185
+msgid "Numbers of the previous draw"
+msgstr "Numéros du tirage précédent"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:157
+msgid "Numbers of each draw already drawn in the previous draw, compared to chance."
+msgstr ""
+"Numéros de chaque tirage déjà sortis au tirage précédent, "
+"comparés au hasard."
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:161 modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:218
+msgid "Last digits"
+msgstr "Finales"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:162
+msgid "Outings by last digit vs chance (4 numbers end with 0, 5 with each other digit)."
+msgstr ""
+"Sorties par finale comparées au hasard (4 numéros finissent par 0, 5 "
+"par chaque autre chiffre)."
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:183 modules/custom/jpf_charts/src/Services/ChartBuilder.php:221 modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:253
+msgid "Balls"
+msgstr "Boules"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:184 modules/custom/jpf_charts/src/Services/ChartBuilder.php:216 modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:248
+msgid "Lucky balls"
+msgstr "Boules chance"
+
+#: modules/custom/jpf_charts/src/Controller/ChartsController.php:198
+msgid "Balls type"
+msgstr "Type de boules"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:80;241
+msgid "Elapsed time / average gap"
+msgstr "Temps écoulé / écart moyen"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:82
+msgid "Average gap"
+msgstr "Écart moyen"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:118
+msgid "Performance of the algorithm @version"
+msgstr "Performance de l'algorithme @version"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:121;163 modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php:159
+msgid "Draw"
+msgstr "Tirage"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:122;164;270
+msgid "Matching numbers"
+msgstr "Bons numéros"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:126;166 modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php:162
+msgid "Chance: @value"
+msgstr "Hasard : @value"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:127
+msgid "Algorithm: @value"
+msgstr "Algorithme : @value"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:155
+msgid "Trend of the algorithm @version"
+msgstr "Tendance de l'algorithme @version"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:159
+msgid "Rolling average"
+msgstr "Moyenne glissante"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:215
+msgid "Delay of the lucky balls"
+msgstr "Retard des boules chance"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:220
+msgid "Delay of the balls"
+msgstr "Retard des boules"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:301
+msgid "@matches + lucky ball"
+msgstr "@matches + boule chance"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:248
+msgid "1 day since the last outing (average gap: @frequency days)"
+msgid_plural "@count days since the last outing (average gap: @frequency days)"
+msgstr[0] ""
+"@count jour depuis la dernière sortie (écart moyen : @frequency "
+"jours)"
+msgstr[1] ""
+"@count jours depuis la dernière sortie (écart moyen : @frequency "
+"jours)"
+
+#: modules/custom/jpf_charts/src/Services/ChartBuilder.php:297
+msgid "1 matching number"
+msgid_plural "@count matching numbers"
+msgstr[0] "@count bon numéro"
+msgstr[1] "@count bons numéros"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:78;275
+msgid "Gap to the average (%)"
+msgstr "Écart à la moyenne (%)"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:118;189;328
+msgid "Draws"
+msgstr "Tirages"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:155;186
+msgid "Numbers per draw"
+msgstr "Numéros par tirage"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:158
+msgid "Even numbers"
+msgstr "Numéros pairs"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:159
+msgid "Low numbers (1-24)"
+msgstr "Numéros bas (1-24)"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:219
+msgid "Last digit"
+msgstr "Finale"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:247
+msgid "Outings of the lucky balls"
+msgstr "Sorties des boules chance"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:252
+msgid "Outings of the balls"
+msgstr "Sorties des boules"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:351
+msgid "Chance"
+msgstr "Hasard"
+
+#: modules/custom/jpf_charts/src/Services/DistributionChartBuilder.php:282
+msgid "1 outing (average: @average)"
+msgid_plural "@count outings (average: @average)"
+msgstr[0] "@count sortie (moyenne : @average)"
+msgstr[1] "@count sorties (moyenne : @average)"
+
+#: modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php:63
+msgid "Evolution of a ball"
+msgstr "Évolution d'une boule"
+
+#: modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php:64
+msgid "Ball"
+msgstr "Boule"
+
+#: modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php:81
+msgid "Evolution of a lucky ball"
+msgstr "Évolution d'une boule chance"
+
+#: modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php:82
+msgid "Lucky ball"
+msgstr "Boule chance"
+
+#: modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php:152
+msgid "Outings over the last @count draws"
+msgstr "Sorties sur les @count derniers tirages"
+
+#: modules/custom/jpf_charts/src/Services/EvolutionChartBuilder.php:196
+msgid "Ball @ball"
+msgstr "Boule @ball"
+
+#: modules/custom/jpf_charts/templates/jpf-charts.html.twig:21
+msgid "No statistics available yet."
+msgstr "Aucune statistique disponible pour le moment."
 

@@ -9,6 +9,6 @@
             └── jpf_stats
                 ├── jpf_algo
                 │   └── jpf_sender
-                ├── jpf_charts
                 └── jpf_views
+                    └── jpf_charts
 ````

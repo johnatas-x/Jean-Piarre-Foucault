@@ -29,7 +29,7 @@ final class JpfAlgoHooksTest extends UnitTestCase {
     $this->assertSame(['versions' => []], $theme['jpf_algo_versions']['variables']);
     $this->assertSame('jpf-algo-version', $theme['jpf_algo_version']['template']);
     $this->assertSame(
-      ['version', 'end_date', 'prediction', 'form'],
+      ['version', 'end_date', 'prediction', 'form', 'performance_chart', 'trend_chart'],
       array_keys($theme['jpf_algo_version']['variables']),
     );
   }

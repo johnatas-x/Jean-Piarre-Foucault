@@ -13,6 +13,8 @@ libraries-override:
       theme:
         assets/css/jpf_views.css: css/views-stats.css
 libraries-extend:
+  charts_chartjs/charts_chartjs:
+    - jpf_theme/charts
   core/drupal.dialog:
     - jpf_theme/dialog
   navigation/internal.navigation:

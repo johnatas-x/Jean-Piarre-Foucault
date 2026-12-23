@@ -6,7 +6,7 @@ package: Custom
 dependencies:
   - charts:charts
   - charts:charts_chartjs
-  - jpf_stats:jpf_stats
+  - jpf_views:jpf_views
 
 'interface translation project': jpf_charts
 'interface translation server pattern': extension://translations/%project.%language.po

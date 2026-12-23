@@ -1,0 +1,5 @@
+jpf_charts.stats:
+  title: 'Charts'
+  route_name: jpf_charts.stats
+  base_route: view.lotto_stats_balls.page
+  weight: 20

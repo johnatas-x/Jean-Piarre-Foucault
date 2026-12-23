@@ -36,6 +36,9 @@ final readonly class JpfAlgoHooks {
           'end_date' => NULL,
           'prediction' => NULL,
           'form' => NULL,
+          // Performance and trend charts, added by jpf_charts (preprocess).
+          'performance_chart' => NULL,
+          'trend_chart' => NULL,
         ],
         'template' => 'jpf-algo-version',
       ],

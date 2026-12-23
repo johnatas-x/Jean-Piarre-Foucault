@@ -35,3 +35,12 @@ auth:
   css:
     layout:
       css/auth.css: {}
+
+# No version (JS): its URL then changes on each cache rebuild (a fixed version
+# keeps the old file in the browser cache without aggregation).
+charts:
+  css:
+    layout:
+      css/charts.css: {}
+  js:
+    js/charts.js: {}

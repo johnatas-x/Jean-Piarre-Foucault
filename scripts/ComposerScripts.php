@@ -50,6 +50,12 @@ class ComposerScripts {
     'web/libraries/chartjs-adapter-date-fns/LICENSE.md',
     'web/libraries/chartjs-adapter-date-fns/package.json',
     'web/libraries/chartjs-adapter-date-fns/dist/chartjs-adapter-date-fns.esm.js',
+    'web/libraries/chartjs-plugin-annotation/types',
+    'web/libraries/chartjs-plugin-annotation/README.md',
+    'web/libraries/chartjs-plugin-annotation/LICENSE.md',
+    'web/libraries/chartjs-plugin-annotation/package.json',
+    'web/libraries/chartjs-plugin-annotation/dist/chartjs-plugin-annotation.cjs',
+    'web/libraries/chartjs-plugin-annotation/dist/chartjs-plugin-annotation.esm.js',
     'web/libraries/chartjs-plugin-datalabels/types',
     'web/libraries/chartjs-plugin-datalabels/README.md',
     'web/libraries/chartjs-plugin-datalabels/LICENSE.md',
@@ -137,10 +143,11 @@ class ComposerScripts {
 
     ksort($hardening);
     $composer_json->extra->{self::HARDENING_KEY} = (object) $hardening;
-    $contents = json_encode(
-      $composer_json,
-      JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
-    ) . "\n";
+    $contents =
+      json_encode(
+        $composer_json,
+        JSON_THROW_ON_ERROR | JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+      ) . "\n";
 
     self::writeFile($composer_json_path, $contents);
     self::refreshLockHash($project_root . '/composer.lock', $contents);

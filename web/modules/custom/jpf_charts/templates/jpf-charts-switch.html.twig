@@ -1,0 +1,27 @@
+{#
+/**
+ * @file
+ * Default theme implementation of the tabs of charts (one visible).
+ *
+ * Available variables:
+ * - id: the tabs ID.
+ * - label: the label of the tabs list.
+ * - items: the tabs, keyed by name, each with:
+ *   - label: the tab label.
+ *   - content: the chart.
+ *
+ * See assets/js/jpf-charts.js.
+ */
+#}
+<div class="jpf-charts-switch" data-jpf-charts-switch>
+  <div class="jpf-charts-switch__tabs" role="tablist" aria-label="{{ label }}">
+    {% for key, item in items %}
+      <button type="button" role="tab" id="{{ id }}-tab-{{ key }}" aria-controls="{{ id }}-panel-{{ key }}" aria-selected="{{ loop.first ? 'true' : 'false' }}" tabindex="{{ loop.first ? '0' : '-1' }}">{{ item.label }}</button>
+    {% endfor %}
+  </div>
+  {% for key, item in items %}
+    <div role="tabpanel" id="{{ id }}-panel-{{ key }}" aria-labelledby="{{ id }}-tab-{{ key }}"{{ loop.first ? '' : ' hidden' }}>
+      {{ item.content }}
+    </div>
+  {% endfor %}
+</div>

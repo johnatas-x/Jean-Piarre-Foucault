@@ -12,6 +12,7 @@
 #  themes/custom/jpf_theme/templates/content/homepage.html.twig
 #  themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig
 #  themes/custom/jpf_theme/templates/content/jpf-algo-versions.html.twig
+#  themes/custom/jpf_theme/templates/content/jpf-charts.html.twig
 #  themes/custom/jpf_theme/templates/layout/page--403.html.twig
 #  themes/custom/jpf_theme/templates/layout/page--404.html.twig
 #  themes/custom/jpf_theme/templates/layout/page.html.twig
@@ -21,8 +22,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-22 23:09+0100\n"
-"PO-Revision-Date: 2026-12-22 23:09+0100\n"
+"POT-Creation-Date: 2026-12-23 11:20+0100\n"
+"PO-Revision-Date: 2026-12-23 11:20+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -152,29 +153,57 @@ msgstr "Prochain tirage"
 msgid "Last draw"
 msgstr "Dernier tirage"
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:15 themes/custom/jpf_theme/templates/content/jpf-algo-versions.html.twig:16
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:19 themes/custom/jpf_theme/templates/content/jpf-algo-versions.html.twig:16
 msgid "Closed version"
 msgstr "Version fermée"
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:17
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:21
 msgid "This version has no longer been accessible since @date."
 msgstr "Cette version n'est plus disponible depuis le @date."
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:23
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:27
 msgid "Draw @draw_id"
 msgstr "Tirage @draw_id"
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:27
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:31
 msgid "No prediction recorded yet."
 msgstr "Aucune prédiction enregistrée pour le moment."
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:30
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:34
 msgid "Last recorded prediction"
 msgstr "Dernière prédiction enregistrée"
+
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:42
+msgid "Performance"
+msgstr "Performance"
+
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:47
+msgid "Matching numbers of the last predictions, compared to the average of the algorithm and to chance (random grid)."
+msgstr ""
+"Bons numéros des dernières prédictions, comparés à la moyenne de "
+"l'algorithme et au hasard (grille aléatoire)."
+
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:55
+msgid "Trend"
+msgstr "Tendance"
+
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:60
+msgid "Average of matching numbers over the last 10 predictions, for the whole history."
+msgstr ""
+"Moyenne des bons numéros sur les 10 dernières prédictions, sur tout "
+"l'historique."
 
 #: themes/custom/jpf_theme/templates/content/jpf-algo-versions.html.twig:16
 msgid "Current version"
 msgstr "Version courante"
+
+#: themes/custom/jpf_theme/templates/content/jpf-charts.html.twig:26
+msgid "Charts"
+msgstr "Graphiques"
+
+#: themes/custom/jpf_theme/templates/content/jpf-charts.html.twig:27
+msgid "No statistics available yet."
+msgstr "Aucune statistique disponible pour le moment."
 
 #: themes/custom/jpf_theme/templates/layout/page--403.html.twig:16
 msgid "Restricted access"

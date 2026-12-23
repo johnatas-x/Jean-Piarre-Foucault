@@ -8,6 +8,10 @@
  * - end_date: timestamp of the last day of a closed version, NULL otherwise.
  * - prediction: last prediction (draw_id, balls, lucky), NULL if none.
  * - form: the predict form (current version only).
+ * - performance_chart: chart of the predictions results (jpf_charts), empty
+ *   if none.
+ * - trend_chart: rolling average of the predictions results (jpf_charts),
+ *   empty if not enough predictions.
  */
 #}
 {% if end_date %}
@@ -31,4 +35,34 @@
     meta: meta,
     content: content,
   }, with_context: false) }}
+{% endif %}
+{% if performance_chart or trend_chart %}
+  <div class="charts charts--spaced">
+    {{ include('jpf_theme:card', {
+      title: 'Performance'|t,
+      content: {
+        description: {
+          '#type': 'html_tag',
+          '#tag': 'p',
+          '#value': 'Matching numbers of the last predictions, compared to the average of the algorithm and to chance (random grid).'|t,
+          '#attributes': {class: ['charts__description']},
+        },
+        chart: performance_chart,
+      },
+    }, with_context: false) }}
+    {% if trend_chart %}
+      {{ include('jpf_theme:card', {
+        title: 'Trend'|t,
+        content: {
+          description: {
+            '#type': 'html_tag',
+            '#tag': 'p',
+            '#value': 'Average of matching numbers over the last 10 predictions, for the whole history.'|t,
+            '#attributes': {class: ['charts__description']},
+          },
+          chart: trend_chart,
+        },
+      }, with_context: false) }}
+    {% endif %}
+  </div>
 {% endif %}

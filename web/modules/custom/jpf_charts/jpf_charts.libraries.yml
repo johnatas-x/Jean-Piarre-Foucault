@@ -1,0 +1,9 @@
+# No version: the JS URL then changes on each cache rebuild (a fixed version
+# keeps the old file in the browser cache without aggregation).
+charts:
+  js:
+    assets/js/jpf-charts.js: {}
+  dependencies:
+    - core/drupal
+    - core/once
+    - charts_chartjs/charts_chartjs

@@ -9,6 +9,10 @@
  * - prediction: last prediction of the current version (draw_id, balls,
  *   lucky), NULL if none.
  * - form: the predict form (current version only).
+ * - performance_chart: chart of the predictions results (jpf_charts), empty
+ *   if none.
+ * - trend_chart: rolling average of the predictions results (jpf_charts),
+ *   empty if not enough predictions.
  */
 #}
 <div class="algo-version">
@@ -31,5 +35,13 @@
     {% else %}
       <p>{{ 'No prediction recorded yet.'|t }}</p>
     {% endif %}
+  {% endif %}
+  {% if performance_chart %}
+    <h2>{{ 'Performance'|t }}</h2>
+    {{ performance_chart }}
+  {% endif %}
+  {% if trend_chart %}
+    <h2>{{ 'Trend'|t }}</h2>
+    {{ trend_chart }}
   {% endif %}
 </div>

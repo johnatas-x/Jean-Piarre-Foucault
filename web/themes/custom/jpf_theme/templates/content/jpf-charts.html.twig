@@ -1,0 +1,30 @@
+{#
+/**
+ * @file
+ * Theme override of the statistics charts page (jpf_charts).
+ *
+ * Available variables:
+ * - charts: list of charts (title, description, chart or tabs of charts).
+ */
+#}
+<div class="charts">
+  {% for item in charts %}
+    {{ include('jpf_theme:card', {
+      title: item.title,
+      content: {
+        description: {
+          '#type': 'html_tag',
+          '#tag': 'p',
+          '#value': item.description,
+          '#attributes': {class: ['charts__description']},
+        },
+        chart: item.chart,
+      },
+    }, with_context: false) }}
+  {% else %}
+    {{ include('jpf_theme:card', {
+      title: 'Charts'|t,
+      content: {'#markup': 'No statistics available yet.'|t},
+    }, with_context: false) }}
+  {% endfor %}
+</div>

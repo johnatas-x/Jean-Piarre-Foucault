@@ -41,6 +41,7 @@
         "mnsami/composer-custom-directory-installer": "^2.3",
         "npm-asset/chart.js": "^4.6",
         "npm-asset/chartjs-adapter-date-fns": "^3.0",
+        "npm-asset/chartjs-plugin-annotation": "^3.1",
         "npm-asset/chartjs-plugin-datalabels": "^2.2"
     },
     "require-dev": {
@@ -332,16 +333,8 @@
                 "type:drupal-core"
             ],
             "web/libraries/{$name}": [
-                "type:drupal-library"
-            ],
-            "web/libraries/chart.js": [
-                "npm-asset/chart.js"
-            ],
-            "web/libraries/chartjs-adapter-date-fns": [
-                "npm-asset/chartjs-adapter-date-fns"
-            ],
-            "web/libraries/chartjs-plugin-datalabels": [
-                "npm-asset/chartjs-plugin-datalabels"
+                "type:drupal-library",
+                "type:npm-asset"
             ],
             "web/modules/contrib/{$name}": [
                 "type:drupal-module"
@@ -364,7 +357,10 @@
             "web/themes/custom/{$name}": [
                 "type:drupal-custom-theme"
             ]
-        }
+        },
+        "installer-types": [
+            "npm-asset"
+        ]
     },
     "scripts": {
         "post-install-cmd": [

@@ -1,0 +1,23 @@
+{#
+/**
+ * @file
+ * Default theme implementation of the statistics charts page.
+ *
+ * Available variables:
+ * - charts: list of charts, each with:
+ *   - title: the chart title.
+ *   - description: the chart description.
+ *   - chart: the chart render array (or tabs of charts).
+ */
+#}
+<div class="jpf-charts">
+  {% for item in charts %}
+    <section class="jpf-charts__item">
+      <h2>{{ item.title }}</h2>
+      <p>{{ item.description }}</p>
+      {{ item.chart }}
+    </section>
+  {% else %}
+    <p>{{ 'No statistics available yet.'|t }}</p>
+  {% endfor %}
+</div>

@@ -1,0 +1,21 @@
+{#
+/**
+ * @file
+ * Default theme implementation of the select of a chart dataset.
+ *
+ * Available variables:
+ * - id: the select ID.
+ * - label: the label.
+ * - chart: the chart ID (data-jpf-chart, see assets/js/jpf-charts.js).
+ * - options: the option labels, in the datasets order.
+ * - selected: the selected option label.
+ */
+#}
+<div class="jpf-charts__select">
+  <label for="{{ id }}">{{ label }}</label>
+  <select id="{{ id }}" data-jpf-chart="{{ chart }}">
+    {% for index, option in options %}
+      <option value="{{ index }}"{{ option == selected ? ' selected' }}>{{ option }}</option>
+    {% endfor %}
+  </select>
+</div>

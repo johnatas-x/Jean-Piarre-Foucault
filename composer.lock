@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "5a5a68826586ec1119e773dfceae51e3",
+    "content-hash": "c5d810acc864c17ec6a1e1ffed8479e6",
     "packages": [
         {
             "name": "asm89/stack-cors",
@@ -3331,6 +3331,19 @@
                 "type": "tar",
                 "url": "https://registry.npmjs.org/chartjs-adapter-date-fns/-/chartjs-adapter-date-fns-3.0.0.tgz",
                 "shasum": "c25f63c7f317c1f96f9a7c44bd45eeedb8a478e5"
+            },
+            "type": "npm-asset",
+            "license": [
+                "MIT"
+            ]
+        },
+        {
+            "name": "npm-asset/chartjs-plugin-annotation",
+            "version": "3.1.0",
+            "dist": {
+                "type": "tar",
+                "url": "https://registry.npmjs.org/chartjs-plugin-annotation/-/chartjs-plugin-annotation-3.1.0.tgz",
+                "shasum": "0b3910862bde232344bbb6cf998633f71db7b093"
             },
             "type": "npm-asset",
             "license": [

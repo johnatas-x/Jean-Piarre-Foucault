@@ -62,6 +62,11 @@ final class JpfThemeBuildTest extends JpfBuildTestBase {
         $this->assertArrayHasKey(substr((string) $extension, strlen('jpf_theme/')), $libraries);
       }
     }
+
+    // Merged into the Chart.js library: a dependency back to it would be a
+    // cycle (CSS of the theme library dropped).
+    $this->assertSame(['jpf_theme/charts'], $info['libraries-extend']['charts_chartjs/charts_chartjs'] ?? NULL);
+    $this->assertArrayNotHasKey('dependencies', $libraries['charts'] ?? []);
   }
 
   #[Test]
@@ -69,15 +74,23 @@ final class JpfThemeBuildTest extends JpfBuildTestBase {
   public function librariesDefinition(): void {
     $libraries = $this->parseYaml('jpf_theme.libraries.yml');
 
-    $this->assertSame(['global', 'navigation', 'dialog', 'homepage', 'auth'], array_keys($libraries));
+    $this->assertSame(['global', 'navigation', 'dialog', 'homepage', 'auth', 'charts'], array_keys($libraries));
 
     foreach ($libraries as $name => $library) {
-      $this->assertSame('1.x', $library['version'] ?? NULL, sprintf('Library %s has a version.', $name));
+      // Libraries with JS have no version (cache busted on each cache rebuild).
+      $expected_version = isset($library['js'])
+        ? NULL
+        : '1.x';
+      $this->assertSame($expected_version, $library['version'] ?? NULL, sprintf('Library %s version.', $name));
 
       foreach ($library['css'] ?? [] as $files) {
         foreach (array_keys($files) as $file) {
           $this->assertFileExists($this->getExtensionFile((string) $file));
         }
+      }
+
+      foreach (array_keys($library['js'] ?? []) as $file) {
+        $this->assertFileExists($this->getExtensionFile((string) $file));
       }
     }
   }
