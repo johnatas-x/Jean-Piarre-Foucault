@@ -41,16 +41,19 @@ Considers the date of the last draw: after the recent frequency, the most delaye
 (whole number of average gaps between two outings elapsed since their last outing, at the date of the last draw),
 then by draw percentage.
 
-### Level 5 *(current release)*
+### Level 5
 Takes “friend” balls into account (correlated numbers): the ranking is built ball by ball; after the delay,
 the balls drawn the most together with the balls already chosen (over all the draws of the version) come first,
 then by draw percentage. The lucky ball (separate drum) has no friends.
 
-### Level 6 *(next release)*
+### Level 6 *(current release)*
 Balances the combination: among the best ranked balls, keeps the combinations whose sum lies in the most
 frequent range of the observed draws, then balanced between even/odd and low/high numbers.
+The sum range goes from the 20th to the 80th percentile of the sums of the version draws; balanced means
+2 or 3 even balls and 2 or 3 low balls (1–24). Among the combinations of the 10 best ranked balls,
+the one with the best ranks wins (pool widened to 12, then 15 balls, then the balance, then the sum relaxed).
 
-### Level 7
+### Level 7 *(next release)*
 Introduces weighted scoring.
 
 ### Level 8

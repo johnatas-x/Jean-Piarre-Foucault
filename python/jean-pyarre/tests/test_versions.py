@@ -11,12 +11,15 @@ from versions import VERSION_PATTERN, load_engines
 EXAMPLE = Path(__file__).resolve().parent.parent / "versions" / "v5.py.example"
 
 
-def load_example() -> ModuleType:
+def load_example(*, ranking_only: bool = False) -> ModuleType:
+    """ranking_only: levels 1-5, the best ranked balls (combination filters of level 6 disabled)."""
     loader = importlib.machinery.SourceFileLoader("v5_example", str(EXAMPLE))
     spec = importlib.util.spec_from_loader(loader.name, loader)
     assert spec
     module = importlib.util.module_from_spec(spec)
     loader.exec_module(module)
+    if ranking_only:
+        module.combination = lambda ordered, _sums: sorted(ordered[: module.DRAWN_BALLS])
     return module
 
 
@@ -51,19 +54,19 @@ def test_engines_expose_predict() -> None:
 
 
 def test_example_engine_picks_best_balls() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls = [(ball, float(ball), None) for ball in range(1, 50)]
     lucky = [(ball, 10.0 - ball, None) for ball in range(1, 11)]
     assert module.predict(fake_conn(balls, lucky), "Saturday") == ([45, 46, 47, 48, 49], 1)
 
 
 def test_example_engine_ties_and_missing_stats() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     assert module.predict(fake_conn([], []), "Saturday") == ([1, 2, 3, 4, 5], 1)
 
 
 def test_example_engine_ignores_null_percentages() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls = [(ball, None if ball > 40 else float(ball), None) for ball in range(1, 50)]
     assert module.predict(fake_conn(balls, [(3, None, "Saturday"), (2, 1.0, None)]), "Saturday") == (
         [36, 37, 38, 39, 40],
@@ -72,7 +75,7 @@ def test_example_engine_ignores_null_percentages() -> None:
 
 
 def test_example_engine_prefers_best_day() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     best_days = {3: "Saturday", 7: "Monday or Saturday", 12: "Monday", 20: "Saturday or Wednesday"}
     balls = [(ball, float(ball), best_days.get(ball)) for ball in range(1, 50)]
     lucky = [(ball, float(ball), "Saturday" if ball == 2 else None) for ball in range(1, 11)]
@@ -81,14 +84,14 @@ def test_example_engine_prefers_best_day() -> None:
 
 
 def test_example_engine_best_day_on_other_day() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     best_days = {3: "Saturday", 7: "Monday or Saturday", 12: "Monday"}
     balls = [(ball, float(ball), best_days.get(ball)) for ball in range(1, 50)]
     assert module.predict(fake_conn(balls, []), "Monday") == ([7, 12, 47, 48, 49], 1)
 
 
 def test_example_engine_without_draw_day() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls = [(ball, float(ball), "Saturday" if ball < 6 else None) for ball in range(1, 50)]
     lucky = [(ball, float(ball), "Saturday" if ball == 1 else None) for ball in range(1, 11)]
     # Unknown draw day: level 1 behaviour.
@@ -96,7 +99,7 @@ def test_example_engine_without_draw_day() -> None:
 
 
 def test_example_engine_prefers_recent_frequency() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls = [(ball, float(ball), None) for ball in range(1, 50)]
     lucky = [(ball, float(ball), None) for ball in range(1, 11)]
     draws: Draws = [
@@ -110,7 +113,7 @@ def test_example_engine_prefers_recent_frequency() -> None:
 
 
 def test_example_engine_best_day_before_recent_frequency() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls = [(ball, float(ball), "Saturday" if ball in {40, 41} else None) for ball in range(1, 50)]
     lucky = [(ball, float(ball), "Saturday" if ball == 9 else None) for ball in range(1, 11)]
     draws: Draws = [(*LAST_DRAW, 1, 2, 3, 4, 5, 1)] * 2
@@ -129,7 +132,7 @@ def test_example_engine_queries_draws_of_the_version() -> None:
 
 
 def test_example_engine_recent_frequency_window() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls = [(ball, float(ball), None) for ball in range(1, 50)]
     lucky = [(ball, float(ball), None) for ball in range(1, 11)]
     recent: Draws = [(*LAST_DRAW, 1, 2, 3, 4, 5, 1)] * module.RECENT_DRAWS
@@ -139,7 +142,7 @@ def test_example_engine_recent_frequency_window() -> None:
 
 
 def test_example_engine_prefers_delayed_balls() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     # Last draw 2026/12/19: 30 days / 10 = 3 gaps, 10 days / 5 = 2, 1 day / 30 = 0.
     delays = {10: ("2026/11/19", 10), 20: ("2026/12/09", 5), 30: ("2026/12/18", 30)}
     balls: Stats = [(ball, float(ball), None, *delays.get(ball, (None, None))) for ball in range(1, 50)]
@@ -150,7 +153,7 @@ def test_example_engine_prefers_delayed_balls() -> None:
 
 
 def test_example_engine_recent_frequency_before_delay() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls: Stats = [(ball, float(ball), None, "2026/01/01" if ball == 10 else None, 10) for ball in range(1, 50)]
     lucky: Stats = [(ball, float(ball), None, "2026/01/01" if ball == 2 else None, 10) for ball in range(1, 11)]
     draws: Draws = [(*LAST_DRAW, 1, 2, 3, 4, None, 1)]
@@ -159,7 +162,7 @@ def test_example_engine_recent_frequency_before_delay() -> None:
 
 
 def test_example_engine_delay_without_draws() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls: Stats = [(ball, float(ball), None, "2000/01/01" if ball == 10 else None, 10) for ball in range(1, 50)]
     # No draw: no reference date, delay ignored.
     assert module.predict(fake_conn(balls, []), "Saturday") == ([45, 46, 47, 48, 49], 1)
@@ -190,7 +193,7 @@ def test_example_engine_reads_last_and_frequency() -> None:
 
 
 def test_example_engine_prefers_friend_balls() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     balls = [(ball, float(ball), "Saturday" if ball == 10 else None) for ball in range(1, 50)]
     # Recent draws without balls: the old draws (outside the recent window) only count as friends,
     # over all the version draws.
@@ -208,7 +211,7 @@ def test_example_engine_prefers_friend_balls() -> None:
 
 
 def test_example_engine_delay_before_friends() -> None:
-    module = load_example()
+    module = load_example(ranking_only=True)
     # Last draw 2026/12/19: 5 delayed 35 gaps, 10 delayed 3 gaps.
     delays = {5: "2026/01/01", 10: "2026/11/19"}
     balls: Stats = [(ball, float(ball), None, delays.get(ball), 10) for ball in range(1, 50)]
@@ -227,3 +230,77 @@ def test_example_ranking_friends() -> None:
     assert module.ranking(range(1, 5), stats, None, history) == [1, 3, 2, 4]
     # Lucky ball (separate drum): friends ignored, percentage then smallest ball.
     assert module.ranking(range(1, 5), stats, None, history, lucky=True) == [1, 2, 3, 4]
+
+
+def test_example_draws_history_sums() -> None:
+    module = load_example()
+    draws: Draws = [
+        (*LAST_DRAW, 1, 2, 3, 4, 5, 1),
+        (*LAST_DRAW, 10, 20, None, None, None, 2),
+        (2020, 1, 1, 6, 7, 8, 9, 49, 3),
+    ]
+    conn = fake_conn([], [], draws)
+    module.get_stats(conn, "balls stats")
+    module.get_stats(conn, "lucky stats")
+    history = module.draws_history(conn)
+    # Incomplete draws ignored.
+    assert history.sums == [15, 79]
+
+
+def test_example_sum_range() -> None:
+    module = load_example()
+    assert module.sum_range(list(range(101))) == (20, 80)
+    assert module.sum_range([15, 40]) == (20, 35)
+    # Not enough draws: no range.
+    assert module.sum_range([15]) is None
+    assert module.sum_range([]) is None
+
+
+def test_example_is_balanced() -> None:
+    module = load_example()
+    assert module.is_balanced([1, 2, 30, 31, 40])
+    assert module.is_balanced([1, 2, 3, 30, 41])
+    # 1 even, 4 even, 1 low, 4 low.
+    assert not module.is_balanced([1, 3, 5, 31, 40])
+    assert not module.is_balanced([2, 4, 6, 30, 41])
+    assert not module.is_balanced([1, 30, 41, 42, 43])
+    assert not module.is_balanced([1, 2, 3, 4, 41])
+
+
+def test_example_combination_best_ranks() -> None:
+    module = load_example()
+    ordered = [45, 46, 47, 48, 49, *range(1, 45)]
+    # 2 low balls needed: the 2 best ranked ones with the 3 best high balls.
+    assert module.combination(ordered, None) == [1, 2, 45, 46, 47]
+    # 3 high balls too high for the sum: 2 high and 3 low balls.
+    assert module.combination(ordered, (60, 100)) == [1, 2, 3, 45, 46]
+
+
+def test_example_combination_widens_pool() -> None:
+    module = load_example()
+    # Low balls only in the first 10: high balls of the pool of 12.
+    ordered = [*range(1, 11), 30, 31, *range(11, 30), *range(32, 50)]
+    assert module.combination(ordered, None) == [1, 2, 3, 30, 31]
+
+
+def test_example_combination_fallbacks() -> None:
+    module = load_example()
+    ordered = list(range(1, 50))
+    # Low balls only in the pool of 15: balance relaxed, smallest rank positions then best ranks first.
+    assert module.combination(ordered, (20, 30)) == [1, 2, 3, 4, 10]
+    # Nothing in the range: best ranked balls.
+    assert module.combination(ordered, (500, 600)) == [1, 2, 3, 4, 5]
+    assert module.combination([3, 1, 2], None) == [1, 2, 3]
+
+
+def test_example_engine_balances_combination() -> None:
+    module = load_example()
+    balls = [(ball, float(ball), None) for ball in range(1, 50)]
+    draws: Draws = [(*LAST_DRAW, 1, 2, 3, 4, 5, None), (*LAST_DRAW, 6, 7, 8, 9, 10, None)]
+    # Ranking 10, 9…6 (friends), 5…1, then 49, 48… Sums 15 and 40: range 20-35, no balanced combination
+    # in it (high balls too high): best ranks with a sum in the range.
+    assert module.predict(fake_conn(balls, [], draws), "Saturday") == ([1, 7, 8, 9, 10], 1)
+    # Without draws: balance only (ranking 1, 49…37, 20: second low ball in the pool of 15).
+    percentages = {1: 100.0, 20: 36.5}
+    balls = [(ball, percentages.get(ball, float(ball)), None) for ball in range(1, 50)]
+    assert module.predict(fake_conn(balls, []), "Saturday") == ([1, 20, 47, 48, 49], 1)
