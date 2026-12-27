@@ -217,8 +217,29 @@ final readonly class AlgoController implements ContainerInjectionInterface {
       'draw_id' => (int) $prediction->get('draw_id')->getString(),
       'balls' => $prediction->balls(),
       'lucky' => $prediction->lucky(),
-      'weights' => $this->displayedWeights($prediction->weights() ?? []),
+      'weights' => $this->predictionWeights($prediction),
     ];
+  }
+
+  /**
+   * Gets the displayed weights of the ranking criteria of a prediction.
+   *
+   * @param \Drupal\jpf_algo\Entity\Prediction $prediction
+   *   The prediction.
+   *
+   * @return list<array{title: \Drupal\Core\StringTranslation\TranslatableMarkup, criteria: list<array<string, mixed>>}>
+   *   The drums with weights, empty if none (or invalid stored JSON).
+   */
+  private function predictionWeights(Prediction $prediction): array {
+    try {
+      $weights = $prediction->weights() ?? [];
+    }
+    catch (\JsonException $exception) {
+      Error::logException($this->loggerFactory->get('jpf_algo'), $exception);
+      $weights = [];
+    }
+
+    return $this->displayedWeights($weights);
   }
 
   /**

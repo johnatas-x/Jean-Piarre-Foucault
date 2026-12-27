@@ -42,17 +42,19 @@ class Prediction extends BallEntityBase {
    *   (e.g. mock prediction).
    *
    * @throws \JsonException
+   *   When the stored weights are not valid JSON.
    */
   #[\NoDiscard]
   public function weights(): ?array {
-    // Missing or invalid JSON: NULL, no exception.
-    $drums = json_decode(
-      $this->get('weights')
-        ->getString(),
-      TRUE,
-      512,
-      JSON_THROW_ON_ERROR,
-    );
+    $json = $this->get('weights')
+      ->getString();
+
+    // NULL column (no weights, e.g. mock prediction) = empty string.
+    if ($json === '') {
+      return NULL;
+    }
+
+    $drums = json_decode($json, TRUE, 512, JSON_THROW_ON_ERROR);
 
     if (!is_array($drums)) {
       return NULL;
