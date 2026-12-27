@@ -33,8 +33,6 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
  * A plain Symfony Console command, found by vendor/bin/dr.
  *
  * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
- *
- * @mago-expect lint:kan-defect
  */
 #[AsCommand(
   name: self::NAME,

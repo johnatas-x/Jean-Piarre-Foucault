@@ -7,11 +7,13 @@
          beStrictAboutChangesToGlobalState="true"
          failOnRisky="true"
          failOnWarning="true"
+         failOnPhpunitWarning="true"
+         failOnPhpunitNotice="true"
          displayDetailsOnTestsThatTriggerErrors="true"
          displayDetailsOnTestsThatTriggerWarnings="true"
          displayDetailsOnTestsThatTriggerDeprecations="true"
          cacheResult="false"
-         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/11.5/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/12.5/phpunit.xsd"
          cacheDirectory=".phpunit.cache">
   <php>
     <ini name="error_reporting" value="32767" />
@@ -35,6 +37,8 @@
       <parameter name="outputDirectory" value="web/sites/simpletest/browser_output" />
       <parameter name="verbose" value="true" />
     </bootstrap>
+    <!-- Database of the #[ShareEnvironment] kernel test classes. -->
+    <bootstrap class="Drupal\TestTools\Extension\SharedEnvironment\SharedEnvironmentAllocator"/>
     <bootstrap class="Drupal\TestTools\Extension\Dump\DebugDump">
       <parameter name="colors" value="true"/>
       <parameter name="printCaller" value="true"/>

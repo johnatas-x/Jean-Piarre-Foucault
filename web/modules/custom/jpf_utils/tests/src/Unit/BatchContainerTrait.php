@@ -21,22 +21,20 @@ trait BatchContainerTrait {
    * @param string $service_id
    *   The service ID called by the batch.
    * @param object $service
-   *   The service (mock).
-   *
-   * @return \Drupal\Core\Logger\LoggerChannelInterface
-   *   The logger channel mock returned by the logger factory.
+   *   The service (test double).
+   * @param \Drupal\Core\Logger\LoggerChannelInterface|null $logger
+   *   (optional) The logger channel returned by the logger factory, e.g. a
+   *   mock expecting a log. Defaults to a stub.
    */
-  protected function setUpBatchContainer(string $service_id, object $service): LoggerChannelInterface {
-    $logger = $this->createMock(LoggerChannelInterface::class);
-    $logger_factory = $this->createMock(LoggerChannelFactoryInterface::class);
+  protected function setUpBatchContainer(string $service_id, object $service, ?LoggerChannelInterface $logger = NULL): void {
+    $logger ??= $this->createStub(LoggerChannelInterface::class);
+    $logger_factory = $this->createStub(LoggerChannelFactoryInterface::class);
     $logger_factory->method('get')->willReturn($logger);
 
     $container = new ContainerBuilder();
     $container->set($service_id, $service);
     $container->set('logger.factory', $logger_factory);
     \Drupal::setContainer($container);
-
-    return $logger;
   }
 
 }

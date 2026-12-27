@@ -26,7 +26,7 @@ final class VersionsTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $date_formatter = $this->createMock(DateFormatterInterface::class);
+    $date_formatter = $this->createStub(DateFormatterInterface::class);
     $date_formatter->method('format')->willReturn('6 novembre 2019');
 
     $container = new ContainerBuilder();

@@ -26,7 +26,7 @@ interface AlgoClientInterface {
    * @return array{balls: list<int>, lucky: int}
    *   The predicted classic balls (sorted) and lucky ball.
    *
-   * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiException
    *   Missing key, unreachable API, invalid signature or invalid data.
    */
   public function predict(Versions $version, ?Days $draw_day): array;

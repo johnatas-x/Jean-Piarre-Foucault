@@ -25,10 +25,10 @@
         "composer/installers": "^2.3",
         "cweagans/composer-patches": "^2.0",
         "drupal/charts": "^5.2",
-        "drupal/core-composer-scaffold": "~11.5.0",
-        "drupal/core-project-message": "~11.5.0",
-        "drupal/core-recommended": "~11.5.0",
-        "drupal/core-vendor-hardening": "~11.5.0",
+        "drupal/core-composer-scaffold": "~12.0.0",
+        "drupal/core-project-message": "~12.0.0",
+        "drupal/core-recommended": "~12.0.0",
+        "drupal/core-vendor-hardening": "~12.0.0",
         "drupal/drush_batch_bar": "^2.0@alpha",
         "drupal/navigation_extra": "^1.0",
         "drupal/navigation_extra_tools": "^1.3",
@@ -36,7 +36,7 @@
         "drupal/redis": "^2.0@beta",
         "drupal/token": "^1.18",
         "drupal/ultimate_cron": "2.x-dev@dev",
-        "drush/drush": "^13.8",
+        "drush/drush": "^15.0",
         "mnsami/composer-custom-directory-installer": "^2.3",
         "npm-asset/chart.js": "^4.6",
         "npm-asset/chartjs-adapter-date-fns": "^3.0",
@@ -44,10 +44,9 @@
         "npm-asset/chartjs-plugin-datalabels": "^2.2"
     },
     "require-dev": {
-        "drupal/core-dev": "~11.5.0",
-        "drupal/upgrade_status": "^5.1",
-        "johnatas-x/angry-bearded": "3.17.2",
-        "phpunit/phpunit": "~11.5.0"
+        "drupal/core-dev": "~12.0.0",
+        "johnatas-x/angry-bearded": "4.1.2",
+        "phpunit/phpunit": "~12.5.0"
     },
     "conflict": {
         "drupal/drupal": "*"
@@ -94,7 +93,10 @@
         "platform": {
             "php": "8.5"
         },
-        "preferred-install": "dist",
+        "preferred-install": {
+            "drupal/core": "source",
+            "*": "dist"
+        },
         "sort-packages": true
     },
     "extra": {
@@ -291,6 +293,9 @@
             "slevomat/coding-standard": [
                 "doc"
             ],
+            "spaze/phpstan-disallowed-calls": [
+                "docs"
+            ],
             "webflo/drupal-finder": [
                 ".github",
                 "tests"
@@ -364,13 +369,7 @@
         },
         "installer-types": [
             "npm-asset"
-        ],
-        "phpstan/extension-installer": {
-            "ignore": [
-                "phpstan/phpstan-strict-rules",
-                "shipmonk/dead-code-detector"
-            ]
-        }
+        ]
     },
     "scripts": {
         "post-install-cmd": [

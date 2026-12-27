@@ -1,0 +1,188 @@
+diff --git a/core/lib/Drupal/Core/Command/InstallCommand.php b/core/lib/Drupal/Core/Command/InstallCommand.php
+--- a/core/lib/Drupal/Core/Command/InstallCommand.php
++++ b/core/lib/Drupal/Core/Command/InstallCommand.php
+@@ -5,6 +5,7 @@
+ namespace Drupal\Core\Command;
+ 
+ use Drupal\Component\Utility\Crypt;
++use Drupal\Core\Config\FileStorage;
+ use Drupal\Core\Database\ConnectionNotDefinedException;
+ use Drupal\Core\Database\Database;
+ use Drupal\Core\DrupalKernel;
+@@ -52,9 +53,11 @@
+       ->addOption('langcode', NULL, InputOption::VALUE_OPTIONAL, 'The language to install the site in.', 'en')
+       ->addOption('password', NULL, InputOption::VALUE_OPTIONAL, 'The password to use for the site. Defaults to random password.')
+       ->addOption('site-name', NULL, InputOption::VALUE_OPTIONAL, 'Set the site name.', 'Drupal')
++      ->addOption('existing-config', NULL, InputOption::VALUE_NONE, 'Install from the configuration in the config sync directory. The directory must be set in settings.php.')
+       ->addUsage('demo_umami --langcode fr')
+       ->addUsage('standard --site-name QuickInstall')
+-      ->addUsage('core/recipes/standard --site-name RecipeBuiltSite');
++      ->addUsage('core/recipes/standard --site-name RecipeBuiltSite')
++      ->addUsage('--existing-config');
+ 
+     parent::configure();
+   }
+@@ -64,10 +67,6 @@
+    */
+   protected function execute(InputInterface $input, OutputInterface $output): int {
+     $io = new SymfonyStyle($input, $output);
+-    if (!extension_loaded('pdo_sqlite')) {
+-      $io->getErrorStyle()->error('You must have the pdo_sqlite PHP extension installed. See core/INSTALL.sqlite.txt for instructions.');
+-      return 1;
+-    }
+ 
+     // Change the directory to the Drupal root.
+     chdir(dirname(__DIR__, 5));
+@@ -76,13 +75,34 @@
+     if ($this->isDrupalInstalled()) {
+       // Do not fail if the site is already installed so this command can be
+       // chained with ServerCommand.
+-      $output->writeln('<info>Drupal is already installed.</info> If you want to reinstall, remove sites/default/files and sites/default/settings.php.');
++      $reinstall = $this->hasDatabaseSettings()
++        ? 'empty the database'
++        : 'remove sites/default/files and sites/default/settings.php';
++      $output->writeln("<info>Drupal is already installed.</info> If you want to reinstall, $reinstall.");
+       return 0;
+     }
+ 
++    // A database defined in settings.php is used as is, SQLite otherwise.
++    if (!$this->hasDatabaseSettings() && !extension_loaded('pdo_sqlite')) {
++      $io->getErrorStyle()->error('You must have the pdo_sqlite PHP extension installed. See core/INSTALL.sqlite.txt for instructions.');
++      return 1;
++    }
++
+     $install_profile_or_recipe = $input->getArgument('install-profile-or-recipe');
++    $existing_config = $input->getOption('existing-config');
+ 
+-    if (!$install_profile_or_recipe) {
++    if ($existing_config && $install_profile_or_recipe) {
++      $io->getErrorStyle()->error('The --existing-config option cannot be used with an install profile or recipe. The profile is read from the existing configuration.');
++      return 1;
++    }
++    elseif ($existing_config) {
++      $install_profile = $this->getProfileFromExistingConfig();
++      if ($install_profile === NULL) {
++        $io->getErrorStyle()->error('To use --existing-config, set $settings[\'config_sync_directory\'] in settings.php to a directory that contains a core.extension.yml file.');
++        return 1;
++      }
++    }
++    elseif (!$install_profile_or_recipe) {
+       // User did not provide a recipe or install profile.
+       $install_profile = $this->selectProfile($io);
+     }
+@@ -116,7 +136,32 @@
+       return 1;
+     }
+ 
+-    return $this->install($this->classLoader, $io, $install_profile ?? '', $input->getOption('langcode'), $this->getSitePath(), $input->getOption('site-name'), $recipe ?? '', $input->getOption('password'));
++    return $this->install($this->classLoader, $io, $install_profile ?? '', $input->getOption('langcode'), $this->getSitePath(), $input->getOption('site-name'), $recipe ?? '', $input->getOption('password'), $existing_config);
++  }
++
++  /**
++   * Gets the install profile from the config sync directory.
++   *
++   * The settings must already be loaded. This happens in isDrupalInstalled().
++   *
++   * @return string|null
++   *   The profile listed in core.extension.yml, or an empty string if the
++   *   configuration has no profile. NULL if the sync directory is not set or
++   *   has no core.extension.yml file.
++   */
++  private function getProfileFromExistingConfig(): ?string {
++    $sync_directory = Settings::get('config_sync_directory');
++    if (empty($sync_directory) || !is_dir($sync_directory)) {
++      return NULL;
++    }
++
++    $core_extension = (new FileStorage($sync_directory))->read('core.extension');
++    if ($core_extension === FALSE) {
++      return NULL;
++    }
++    // An empty string tells the installer to install without a profile.
++    // @see install_begin_request()
++    return $core_extension['profile'] ?? '';
+   }
+ 
+   /**
+@@ -136,6 +181,28 @@
+     catch (ConnectionNotDefinedException) {
+       return FALSE;
+     }
++    if (!$this->hasDatabaseSettings()) {
++      return FALSE;
++    }
++    // The database of settings.php may still be empty: Drupal is installed
++    // once its tables exist.
++    try {
++      return Database::getConnection()->schema()->tableExists('key_value');
++    }
++    catch (\Exception) {
++      return FALSE;
++    }
++  }
++
++  /**
++   * Checks whether settings.php defines a database.
++   *
++   * The settings must already be loaded. This happens in isDrupalInstalled().
++   *
++   * @return bool
++   *   TRUE if a database is defined, FALSE otherwise.
++   */
++  private function hasDatabaseSettings(): bool {
+     return !empty(Database::getConnectionInfo());
+   }
+ 
+@@ -158,6 +225,8 @@
+    *   The recipe to use for installing.
+    * @param string|null $password
+    *   The password to use for installing.
++   * @param bool $existing_config
++   *   Whether to install from the configuration in the config sync directory.
+    *
+    * @throws \Exception
+    *   Thrown when failing to create the $site_path directory or settings.php.
+@@ -165,7 +234,7 @@
+    * @return int
+    *   The command exit status.
+    */
+-  protected function install($class_loader, SymfonyStyle $io, $profile, $langcode, $site_path, $site_name, string $recipe, #[\SensitiveParameter] ?string $password = NULL) {
++  protected function install($class_loader, SymfonyStyle $io, $profile, $langcode, $site_path, $site_name, string $recipe, #[\SensitiveParameter] ?string $password = NULL, bool $existing_config = FALSE) {
+     $sqliteDriverNamespace = 'Drupal\\sqlite\\Driver\\Database\\sqlite';
+     $password ??= Crypt::randomBytesBase64(12);
+     $parameters = [
+@@ -176,12 +245,6 @@
+         'langcode' => $langcode,
+       ],
+       'forms' => [
+-        'install_settings_form' => [
+-          'driver' => $sqliteDriverNamespace,
+-          $sqliteDriverNamespace => [
+-            'database' => $site_path . '/files/.sqlite',
+-          ],
+-        ],
+         'install_configure_form' => [
+           'site_name' => $site_name,
+           'site_mail' => 'drupal@example.com',
+@@ -201,9 +264,21 @@
+         ],
+       ],
+     ];
++    // The installer skips the database form when settings.php defines one.
++    if (!$this->hasDatabaseSettings()) {
++      $parameters['forms']['install_settings_form'] = [
++        'driver' => $sqliteDriverNamespace,
++        $sqliteDriverNamespace => [
++          'database' => $site_path . '/files/.sqlite',
++        ],
++      ];
++    }
+     if ($recipe) {
+       $parameters['parameters']['recipe'] = $recipe;
+     }
++    if ($existing_config) {
++      $parameters['parameters']['existing_config'] = TRUE;
++    }
+ 
+     // Create the directory and settings.php if not there so that the installer
+     // works.

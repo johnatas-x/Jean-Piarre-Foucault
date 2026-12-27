@@ -1,0 +1,1095 @@
+diff --git a/core/modules/locale/src/Command/LocaleBatchCommandTrait.php b/core/modules/locale/src/Command/LocaleBatchCommandTrait.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..fdac5d963322074f060d1e6f0524c94d35ec33c1
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleBatchCommandTrait.php
+@@ -0,0 +1,55 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++use Drupal\Component\Render\PlainTextOutput;
++use Symfony\Component\Console\Style\SymfonyStyle;
++
++/**
++ * Runs batches for the locale console commands.
++ *
++ * Classes using this trait must have a $callableResolver property.
++ *
++ * @internal
++ */
++trait LocaleBatchCommandTrait {
++
++  /**
++   * Runs batch operations synchronously.
++   *
++   * The command reports results, so the batch's finished callback is skipped.
++   *
++   * @param array $batch
++   *   A batch definition from \Drupal\Core\Batch\BatchBuilder::toArray().
++   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
++   *   The console output, for progress messages in verbose mode.
++   *
++   * @return array
++   *   The results the operations collected.
++   */
++  protected function runBatch(array $batch, SymfonyStyle $io): array {
++    $results = [];
++    foreach ($batch['operations'] as [$callback, $arguments]) {
++      $callable = $this->callableResolver->getCallableFromDefinition($callback);
++      $sandbox = [];
++      do {
++        $finished = 1;
++        $message = '';
++        $context = [
++          'sandbox' => &$sandbox,
++          'results' => &$results,
++          'finished' => &$finished,
++          'message' => &$message,
++        ];
++        $callable(...array_merge($arguments, [&$context]));
++        if ($message !== '' && $io->isVerbose()) {
++          $io->text(PlainTextOutput::renderFromHtml((string) $message));
++        }
++      } while ($finished < 1);
++    }
++    return $results;
++  }
++
++}
+diff --git a/core/modules/locale/src/Command/LocaleCheckCommand.php b/core/modules/locale/src/Command/LocaleCheckCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..9405c2e900714c83d8de2c0f1ff4cf75209940e5
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleCheckCommand.php
+@@ -0,0 +1,115 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++use Drupal\Core\Config\ConfigFactoryInterface;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\Core\Utility\CallableResolver;
++use Drupal\locale\CurrentImportStorage;
++use Drupal\locale\LocaleDefaultOptions;
++use Drupal\locale\LocaleFetch;
++use Drupal\locale\LocaleLanguages;
++use Drupal\locale\LocaleProjectChecker;
++use Drupal\locale\LocaleProjectRepository;
++use Drupal\locale\LocaleSource;
++use Drupal\locale\Model\TranslationUpdateMode;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Style\SymfonyStyle;
++
++/**
++ * Checks for available interface translation updates.
++ *
++ * @internal
++ */
++#[AsCommand(
++  name: 'locale:check',
++  description: 'Checks for available interface translation updates.',
++  aliases: ['locale-check'],
++)]
++final class LocaleCheckCommand {
++
++  use LocaleBatchCommandTrait;
++  use LocaleOutdatedImportCommandTrait;
++  use StringTranslationTrait;
++
++  public function __construct(
++    protected readonly LocaleLanguages $localeLanguages,
++    protected readonly LocaleProjectRepository $projectRepository,
++    protected readonly LocaleSource $localeSource,
++    protected readonly LocaleFetch $localeFetch,
++    protected readonly CurrentImportStorage $currentImportStorage,
++    protected readonly LocaleProjectChecker $projectChecker,
++    protected readonly ConfigFactoryInterface $configFactory,
++    protected readonly CallableResolver $callableResolver,
++  ) {}
++
++  /**
++   * Checks all projects in all translatable languages.
++   */
++  public function __invoke(SymfonyStyle $io): int {
++    $languages = $this->localeLanguages->getTranslatableLanguages();
++    if (!$languages) {
++      $io->warning((string) $this->t('There are no translatable languages.'));
++      return Command::SUCCESS;
++    }
++
++    // Cached project versions may be outdated after an upgrade.
++    $this->projectRepository->deleteAll();
++    $projects = array_keys($this->projectRepository->getAll());
++    $langcodes = array_keys($languages);
++    $this->deleteOutdatedImports($langcodes);
++
++    // Clear stale updates so the version check uses installed versions
++    // and leaves local translation files intact.
++    $this->localeSource->clearSources();
++    $results = [];
++    if ($this->configFactory->get('locale.settings')->get('translation.use_source') === TranslationUpdateMode::RemoteAndLocal->value) {
++      $results = $this->runBatch([
++        'operations' => $this->localeFetch->getStatusOperations($projects, $langcodes, LocaleDefaultOptions::updateOptions()),
++      ], $io);
++    }
++    else {
++      $this->projectChecker->checkLocalProjects($projects, $langcodes);
++    }
++    $this->localeSource->updateLastChecked();
++
++    $updates = array_fill_keys($langcodes, 0);
++    foreach ($this->localeSource->loadSources($projects, $langcodes) as $sources) {
++      foreach ($langcodes as $langcode) {
++        if ($sources[$langcode]->isUpdateAvailable()) {
++          $updates[$langcode]++;
++        }
++      }
++    }
++    foreach (array_filter($updates) as $langcode => $count) {
++      $io->text((string) $this->formatPlural(
++        $count,
++        '@language (@langcode): updates available for 1 project.',
++        '@language (@langcode): updates available for @count projects.',
++        ['@language' => $languages[$langcode]->getName(), '@langcode' => $langcode],
++      ));
++    }
++    if (!array_filter($updates)) {
++      $io->text((string) $this->t('No translation updates are available.'));
++    }
++
++    if (!empty($results['failed_files'])) {
++      $io->error((string) $this->formatPlural(
++        count($results['failed_files']),
++        '1 translation file could not be checked. See the log for details.',
++        '@count translation files could not be checked. See the log for details.',
++      ));
++      return Command::FAILURE;
++    }
++    $io->success((string) $this->formatPlural(
++      count($projects),
++      'Checked available interface translation updates for 1 project.',
++      'Checked available interface translation updates for @count projects.',
++    ));
++    return Command::SUCCESS;
++  }
++
++}
+diff --git a/core/modules/locale/src/Command/LocaleCommandTrait.php b/core/modules/locale/src/Command/LocaleCommandTrait.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..7f8ca2395765e8df50403d4b19107c312c1c837a
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleCommandTrait.php
+@@ -0,0 +1,62 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++use Drupal\Core\Language\LanguageInterface;
++use Drupal\language\Entity\ConfigurableLanguage;
++use Symfony\Component\Console\Style\SymfonyStyle;
++
++/**
++ * Language lookup shared by the locale console commands.
++ *
++ * Classes using this trait must have $languageManager and $configFactory
++ * properties, and use StringTranslationTrait.
++ *
++ * @internal
++ */
++trait LocaleCommandTrait {
++
++  /**
++   * Gets a translatable language.
++   *
++   * @param string $langcode
++   *   The language code.
++   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
++   *   The console output, to report a created language.
++   * @param bool $create
++   *   Whether to create the language if it does not exist.
++   *
++   * @return \Drupal\Core\Language\LanguageInterface
++   *   The language.
++   *
++   * @throws \InvalidArgumentException
++   *   If the language does not exist and is not created, cannot be translated,
++   *   or has a malformed code.
++   */
++  protected function getTranslatableLanguage(string $langcode, SymfonyStyle $io, bool $create = FALSE): LanguageInterface {
++    $language = $this->languageManager->getLanguage($langcode);
++    // Reject untranslatable languages before creating them.
++    $translatable = !$language?->isLocked()
++      && ($langcode !== 'en' || $this->configFactory->get('locale.settings')->get('translate_english'));
++    if (!$translatable) {
++      throw new \InvalidArgumentException(sprintf('Language code %s is not translatable.', $langcode));
++    }
++
++    if ($language === NULL) {
++      if (!$create) {
++        throw new \InvalidArgumentException(sprintf('Language code %s is not configured.', $langcode));
++      }
++      // Saving a language does not validate its code.
++      if (!preg_match('@^' . LanguageInterface::VALID_LANGCODE_REGEX . '$@D', $langcode)) {
++        throw new \InvalidArgumentException(sprintf('Language code "%s" is not a valid language tag. Use a code such as ja or pt-br.', $langcode));
++      }
++      $language = ConfigurableLanguage::createFromLangcode($langcode);
++      $language->save();
++      $io->text((string) $this->t('Added the @language language.', ['@language' => $language->label()]));
++    }
++    return $language;
++  }
++
++}
+diff --git a/core/modules/locale/src/Command/LocaleExportCommand.php b/core/modules/locale/src/Command/LocaleExportCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..a9209e6bdd43ce987773dbf3dcb6180fad9ae77e
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleExportCommand.php
+@@ -0,0 +1,160 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++use Drupal\Component\Gettext\PoItem;
++use Drupal\Component\Gettext\PoStreamWriter;
++use Drupal\Core\Config\ConfigFactoryInterface;
++use Drupal\Core\File\FileSystemInterface;
++use Drupal\Core\Language\LanguageInterface;
++use Drupal\Core\Language\LanguageManagerInterface;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\locale\PoDatabaseReader;
++use Symfony\Component\Console\Attribute\Argument;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Output\OutputInterface;
++use Symfony\Component\Console\Style\SymfonyStyle;
++
++/**
++ * Exports interface translations to a gettext file on standard output.
++ *
++ * @internal
++ */
++#[AsCommand(
++  name: 'locale:export',
++  description: 'Exports interface translations to a gettext file on standard output.',
++  aliases: ['locale-export'],
++  usages: [
++    'ja > ja.po',
++    'ja --types=customized,not-customized > ja.po',
++    '--template > drupal.pot',
++  ],
++)]
++final class LocaleExportCommand {
++
++  use LocaleCommandTrait;
++  use StringTranslationTrait;
++
++  /**
++   * The recognized --types values, keyed by PoDatabaseReader option.
++   */
++  private const array TYPES = [
++    'not_customized' => 'not-customized',
++    'customized' => 'customized',
++    'not_translated' => 'not-translated',
++  ];
++
++  public function __construct(
++    protected readonly LanguageManagerInterface $languageManager,
++    protected readonly ConfigFactoryInterface $configFactory,
++    protected readonly FileSystemInterface $fileSystem,
++  ) {}
++
++  /**
++   * Writes the translations or the template to standard output.
++   */
++  public function __invoke(
++    SymfonyStyle $io,
++    OutputInterface $output,
++    #[Argument('The language code of the exported translations.')]
++    ?string $langcode = NULL,
++    #[Option('Export a POT template of the source strings to be translated.')]
++    bool $template = FALSE,
++    #[Option('A comma-separated list of string types to include: not-customized, customized and not-translated. Defaults to all types.')]
++    ?string $types = NULL,
++  ): int {
++    if ($langcode === NULL && !$template) {
++      throw new \InvalidArgumentException('Give a language code or --template.');
++    }
++    if ($langcode !== NULL && $template) {
++      throw new \InvalidArgumentException('A language code cannot be used with --template.');
++    }
++    if ($template && $types !== NULL) {
++      throw new \InvalidArgumentException('--types cannot be used with --template.');
++    }
++
++    $language = $langcode === NULL ? NULL : $this->getTranslatableLanguage($langcode, $io);
++    $reader = new PoDatabaseReader();
++    if ($language) {
++      $reader->setLangcode($language->getId());
++      $reader->setOptions($this->readerOptions($types));
++    }
++
++    $item = $reader->readItem();
++    if (!$item instanceof PoItem) {
++      $io->getErrorStyle()->warning((string) $this->t('Nothing to export.'));
++      return Command::SUCCESS;
++    }
++
++    $uri = $this->fileSystem->tempnam('temporary://', 'locale_export_');
++    if ($uri === FALSE) {
++      throw new \RuntimeException('Unable to create a temporary file.');
++    }
++    try {
++      $this->writePoFile($uri, $reader, $item, $language);
++      $output->write((string) file_get_contents($uri), FALSE, OutputInterface::OUTPUT_RAW);
++    }
++    finally {
++      $this->fileSystem->unlink($uri);
++    }
++    return Command::SUCCESS;
++  }
++
++  /**
++   * Converts the --types option to PoDatabaseReader options.
++   *
++   * @param string|null $types
++   *   A comma-separated list of string types, or NULL for all types.
++   *
++   * @return array<string, true>
++   *   The reader options.
++   *
++   * @throws \InvalidArgumentException
++   *   If a type is not recognized.
++   */
++  private function readerOptions(?string $types): array {
++    if ($types === NULL || $types === '') {
++      return array_fill_keys(array_keys(self::TYPES), TRUE);
++    }
++    $requested = array_map('trim', explode(',', $types));
++    if ($unknown = array_diff($requested, self::TYPES)) {
++      throw new \InvalidArgumentException(sprintf(
++        'Unknown types %s. Use any of: %s.',
++        implode(', ', $unknown),
++        implode(', ', self::TYPES),
++      ));
++    }
++    return array_fill_keys(array_keys(array_intersect(self::TYPES, $requested)), TRUE);
++  }
++
++  /**
++   * Writes the strings the reader returns to a gettext file.
++   *
++   * @param string $uri
++   *   The file to write.
++   * @param \Drupal\locale\PoDatabaseReader $reader
++   *   The reader, after its first item has been read.
++   * @param \Drupal\Component\Gettext\PoItem $item
++   *   The first item.
++   * @param \Drupal\Core\Language\LanguageInterface|null $language
++   *   The language, or NULL for a template.
++   */
++  private function writePoFile(string $uri, PoDatabaseReader $reader, PoItem $item, ?LanguageInterface $language): void {
++    $header = $reader->getHeader();
++    $header->setProjectName($this->configFactory->get('system.site')->get('name'));
++    $header->setLanguageName($language ? $language->getName() : '');
++
++    $writer = new PoStreamWriter();
++    $writer->setURI($uri);
++    $writer->setHeader($header);
++    $writer->open();
++    $writer->writeItem($item);
++    $writer->writeItems($reader);
++    $writer->close();
++  }
++
++}
+diff --git a/core/modules/locale/src/Command/LocaleImportAllCommand.php b/core/modules/locale/src/Command/LocaleImportAllCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..3d8b267740592f650e7f9f931dc340c16a7dfff7
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleImportAllCommand.php
+@@ -0,0 +1,187 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\Core\Utility\CallableResolver;
++use Drupal\locale\File\LocaleFile;
++use Drupal\locale\LocaleConfigBatch;
++use Drupal\locale\LocaleImportBatch;
++use Drupal\locale\LocaleLanguages;
++use Symfony\Component\Console\Attribute\Argument;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Style\SymfonyStyle;
++
++/**
++ * Imports interface translations from all gettext files in a directory.
++ *
++ * @internal
++ */
++#[AsCommand(
++  name: 'locale:import-all',
++  description: 'Imports interface translations from all gettext files in a directory.',
++  aliases: ['locale-import-all', 'locale:import:all'],
++  usages: [
++    '/var/www/translations',
++    '/var/www/translations/custom --type=customized --override=all',
++  ],
++)]
++final class LocaleImportAllCommand {
++
++  use LocaleImportCommandTrait;
++  use StringTranslationTrait;
++
++  public function __construct(
++    protected readonly LocaleLanguages $localeLanguages,
++    protected readonly LocaleImportBatch $importBatch,
++    protected readonly LocaleConfigBatch $configBatch,
++    protected readonly CallableResolver $callableResolver,
++  ) {}
++
++  /**
++   * Imports the files, then updates the configuration translations.
++   */
++  public function __invoke(
++    SymfonyStyle $io,
++    #[Argument('Path of the directory with the gettext files. The language is taken from the file names: {project}-{version}.{langcode}.po, {prefix}.{langcode}.po or {langcode}.po. Relative paths are calculated from the Drupal root.')]
++    string $directory,
++    #[Option(
++      'Treat imported strings as this type of translation: not-customized or customized.',
++      suggestedValues: ['not-customized', 'customized'],
++    )]
++    string $type = 'not-customized',
++    #[Option(
++      'Whether and how imported strings override existing translations: none, customized, not-customized or all. Defaults to the import behavior configured in the admin interface.',
++      suggestedValues: ['none', 'customized', 'not-customized', 'all'],
++    )]
++    ?string $override = NULL,
++  ): int {
++    $options = $this->importOptions($type, $override);
++    $files = $this->selectNewestVersions($this->selectFiles($this->findFiles($directory), $io), $io);
++    $batch = $this->importBatch->buildBatch($files, $options);
++    if (!is_array($batch)) {
++      $io->error((string) $this->t('None of the translation files in @directory can be imported.', ['@directory' => $directory]));
++      return Command::FAILURE;
++    }
++
++    $results = $this->runBatch($batch, $io);
++    $this->reportImport($results, $io);
++    if (!empty($results['languages'])) {
++      $this->updateConfigTranslations($options, array_values(array_unique($results['languages'])), $results['stats']['config'] ?? 0, $io);
++    }
++
++    if (!empty($results['failed_files'])) {
++      $io->error((string) $this->t('Unable to import these translation files: @files. See the log for details.', [
++        '@files' => implode(', ', array_column($results['failed_files'], 'filename')),
++      ]));
++      return Command::FAILURE;
++    }
++    return Command::SUCCESS;
++  }
++
++  /**
++   * Finds the gettext files in a directory.
++   *
++   * @param string $directory
++   *   The path of the directory.
++   *
++   * @return string[]
++   *   The paths of the files, in natural order.
++   *
++   * @throws \InvalidArgumentException
++   *   If the directory does not exist or has no gettext files.
++   */
++  private function findFiles(string $directory): array {
++    if (!is_dir($directory) || !is_readable($directory)) {
++      throw new \InvalidArgumentException(sprintf('Directory %s not found or unreadable.', $directory));
++    }
++    $names = array_filter(scandir($directory) ?: [], static fn (string $name): bool => str_ends_with($name, '.po'));
++    if (!$names) {
++      throw new \InvalidArgumentException(sprintf('No .po files found in directory %s.', $directory));
++    }
++    // Import the files in a predictable order.
++    sort($names, SORT_NATURAL);
++    // Preserve both slashes in stream wrapper roots such as translations://.
++    $prefix = str_ends_with($directory, '/') ? $directory : $directory . '/';
++    return array_map(static fn (string $name): string => $prefix . $name, $names);
++  }
++
++  /**
++   * Selects files to import and warns about skipped files.
++   *
++   * @param string[] $paths
++   *   The paths of the files.
++   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
++   *   The console output.
++   *
++   * @return array<string, \Drupal\locale\File\LocaleFile>
++   *   The files to import, keyed by path.
++   */
++  private function selectFiles(array $paths, SymfonyStyle $io): array {
++    $languages = $this->localeLanguages->getTranslatableLanguages();
++    $files = [];
++    foreach ($paths as $path) {
++      if (!is_file($path) || !is_readable($path) || filesize($path) === 0) {
++        $io->warning((string) $this->t('Skipped @file: the file is unreadable or empty.', ['@file' => $path]));
++        continue;
++      }
++      $file = LocaleFile::createFromPath(basename($path), $path);
++      if (!isset($languages[$file->langcode])) {
++        $io->warning((string) $this->t('Skipped @file: language code @langcode is not configured or not translatable.', [
++          '@file' => $path,
++          '@langcode' => $file->langcode,
++        ]));
++        continue;
++      }
++      $files[$path] = $file;
++    }
++    return $files;
++  }
++
++  /**
++   * Selects the newest version of each project's translation per language.
++   *
++   * Importing older versions too would keep their strings if the import options
++   * do not allow overriding them.
++   *
++   * @param array<string, \Drupal\locale\File\LocaleFile> $files
++   *   The files to select from, keyed by path.
++   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
++   *   The console output.
++   *
++   * @return array<string, \Drupal\locale\File\LocaleFile>
++   *   The files to import, keyed by path.
++   */
++  private function selectNewestVersions(array $files, SymfonyStyle $io): array {
++    $newest = [];
++    foreach ($files as $path => $file) {
++      // Names such as my-overrides.ja.po do not contain a version.
++      if (!preg_match('/^\d/', (string) $file->version)) {
++        continue;
++      }
++      // The parsed project name omits everything up to the last digit, so use
++      // the file name to tell projects apart.
++      $project = substr($file->filename, 0, -strlen("-$file->version.$file->langcode.po"));
++      // Ignore the core compatibility prefix, as 2.0.0 is newer than 8.x-1.0.
++      $version = (string) preg_replace('/^\d+\.x-/', '', $file->version);
++      $previous = $newest[$file->langcode][$project] ?? NULL;
++      if ($previous && version_compare($version, $previous['version'], '<')) {
++        $skipped = $path;
++      }
++      else {
++        $skipped = $previous['path'] ?? NULL;
++        $newest[$file->langcode][$project] = ['path' => $path, 'version' => $version];
++      }
++      if ($skipped !== NULL) {
++        unset($files[$skipped]);
++        $io->text((string) $this->t('Skipped @file: the directory has a newer version.', ['@file' => $skipped]));
++      }
++    }
++    return $files;
++  }
++
++}
+diff --git a/core/modules/locale/src/Command/LocaleImportCommand.php b/core/modules/locale/src/Command/LocaleImportCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..14d9d9dadb6b3b8b737d822c66ce85fc680e242e
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleImportCommand.php
+@@ -0,0 +1,102 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++use Drupal\Core\Config\ConfigFactoryInterface;
++use Drupal\Core\Language\LanguageManagerInterface;
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\Core\Utility\CallableResolver;
++use Drupal\locale\File\LocaleFile;
++use Drupal\locale\LocaleConfigBatch;
++use Drupal\locale\LocaleImportBatch;
++use Symfony\Component\Console\Attribute\Argument;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Style\SymfonyStyle;
++
++/**
++ * Imports interface translations from a gettext file.
++ *
++ * @internal
++ */
++#[AsCommand(
++  name: 'locale:import',
++  description: 'Imports interface translations from a gettext file.',
++  aliases: ['locale-import'],
++  usages: [
++    'ja drupal-11.3.0.ja.po',
++    '--type=customized ja custom-translations.po',
++    '--override=none ja drupal-11.3.0.ja.po',
++    '--override=not-customized ja drupal-11.3.0.ja.po',
++    'ja custom-translations.po --type=customized --override=all',
++  ],
++)]
++final class LocaleImportCommand {
++
++  use LocaleCommandTrait;
++  use LocaleImportCommandTrait;
++  use StringTranslationTrait;
++
++  public function __construct(
++    protected readonly LanguageManagerInterface $languageManager,
++    protected readonly ConfigFactoryInterface $configFactory,
++    protected readonly LocaleImportBatch $importBatch,
++    protected readonly LocaleConfigBatch $configBatch,
++    protected readonly CallableResolver $callableResolver,
++  ) {}
++
++  /**
++   * Imports the file, then updates the configuration translations.
++   */
++  public function __invoke(
++    SymfonyStyle $io,
++    #[Argument('The language code of the imported translations.')]
++    string $langcode,
++    #[Argument('Path and file name of the gettext file. Relative paths are calculated from the Drupal root.')]
++    string $file,
++    #[Option(
++      'Treat imported strings as this type of translation: not-customized or customized.',
++      suggestedValues: ['not-customized', 'customized'],
++    )]
++    string $type = 'not-customized',
++    #[Option(
++      'Whether and how imported strings override existing translations: none, customized, not-customized or all. Defaults to the import behavior configured in the admin interface.',
++      suggestedValues: ['none', 'customized', 'not-customized', 'all'],
++    )]
++    ?string $override = NULL,
++    #[Option('Create the language if it does not exist.')]
++    bool $autocreateLanguage = FALSE,
++  ): int {
++    $options = $this->importOptions($type, $override);
++    if (!is_file($file) || !is_readable($file) || filesize($file) === 0) {
++      throw new \InvalidArgumentException(sprintf('File %s not found, unreadable or empty.', $file));
++    }
++
++    $language = $this->getTranslatableLanguage($langcode, $io, $autocreateLanguage);
++    $options['langcode'] = $language->getId();
++    $po_file = LocaleFile::createFromPath(basename($file), $file, $language->getId());
++    $batch = $this->importBatch->buildBatch([$po_file->uri => $po_file], $options);
++    assert(is_array($batch));
++    $results = $this->runBatch($batch, $io);
++
++    if (!empty($results['failed_files'])) {
++      $io->error((string) $this->t('Unable to import translations file @file. See the log for details.', ['@file' => $file]));
++      return Command::FAILURE;
++    }
++    $report = $results['stats'][$po_file->uri] ?? [];
++    $io->success((string) $this->t('Imported @file: @additions added, @updates updated and @deletes removed.', [
++      '@file' => $file,
++      '@additions' => $report['additions'] ?? 0,
++      '@updates' => $report['updates'] ?? 0,
++      '@deletes' => $report['deletes'] ?? 0,
++    ]));
++    $this->reportSkips($report['skips'] ?? 0, $io);
++
++    $this->updateConfigTranslations($options, [$language->getId()], $results['stats']['config'] ?? 0, $io);
++    return Command::SUCCESS;
++  }
++
++}
+diff --git a/core/modules/locale/src/Command/LocaleImportCommandTrait.php b/core/modules/locale/src/Command/LocaleImportCommandTrait.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..8ad710b29aa675376e0626e4e341c541eabc6429
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleImportCommandTrait.php
+@@ -0,0 +1,148 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++use Drupal\locale\LocaleDefaultOptions;
++use Symfony\Component\Console\Style\SymfonyStyle;
++
++/**
++ * Import options and reports shared by the locale console commands.
++ *
++ * Classes using this trait must have $callableResolver and $configBatch
++ * properties, and use StringTranslationTrait.
++ *
++ * @internal
++ */
++trait LocaleImportCommandTrait {
++
++  use LocaleBatchCommandTrait;
++
++  /**
++   * The recognized --type values, and the customized flag each one sets.
++   */
++  protected const array TYPES = [
++    'not-customized' => LocaleDefaultOptions::NOT_CUSTOMIZED,
++    'customized' => LocaleDefaultOptions::CUSTOMIZED,
++  ];
++
++  /**
++   * The recognized --override values, and the overwrite options they set.
++   */
++  protected const array OVERRIDES = [
++    'none' => ['not_customized' => FALSE, 'customized' => FALSE],
++    'customized' => ['not_customized' => FALSE, 'customized' => TRUE],
++    'not-customized' => ['not_customized' => TRUE, 'customized' => FALSE],
++    'all' => ['not_customized' => TRUE, 'customized' => TRUE],
++  ];
++
++  /**
++   * Converts the --type and --override options to import options.
++   *
++   * @param string $type
++   *   The type of translation to import the strings as.
++   * @param string|null $override
++   *   Which existing translations to override, or NULL for the configured
++   *   behavior.
++   *
++   * @return array
++   *   The options for \Drupal\locale\LocaleImportBatch::buildBatch().
++   *
++   * @throws \InvalidArgumentException
++   *   If a value is not recognized.
++   */
++  protected function importOptions(string $type, ?string $override): array {
++    if (!isset(self::TYPES[$type])) {
++      throw new \InvalidArgumentException(sprintf('Unknown type %s. Use one of: %s.', $type, implode(', ', array_keys(self::TYPES))));
++    }
++    if ($override !== NULL && !isset(self::OVERRIDES[$override])) {
++      throw new \InvalidArgumentException(sprintf('Unknown override %s. Use one of: %s.', $override, implode(', ', array_keys(self::OVERRIDES))));
++    }
++    $options = [
++      'customized' => self::TYPES[$type],
++      // The commands report the results themselves.
++      'finish_feedback' => FALSE,
++    ] + LocaleDefaultOptions::updateOptions();
++    if ($override !== NULL) {
++      $options['overwrite_options'] = self::OVERRIDES[$override];
++    }
++    return $options;
++  }
++
++  /**
++   * Reports the imported files.
++   *
++   * @param array $results
++   *   The results of the import batch.
++   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
++   *   The console output.
++   */
++  protected function reportImport(array $results, SymfonyStyle $io): void {
++    if (empty($results['files'])) {
++      return;
++    }
++    $stats = $results['stats'] ?? [];
++    $io->success((string) $this->formatPlural(
++      count($results['files']),
++      'Imported 1 translation file: @additions added, @updates updated and @deletes removed.',
++      'Imported @count translation files: @additions added, @updates updated and @deletes removed.',
++      [
++        '@additions' => array_sum(array_column($stats, 'additions')),
++        '@updates' => array_sum(array_column($stats, 'updates')),
++        '@deletes' => array_sum(array_column($stats, 'deletes')),
++      ],
++    ));
++    $this->reportSkips(array_sum(array_column($stats, 'skips')), $io);
++  }
++
++  /**
++   * Warns about translation strings that were not imported.
++   *
++   * @param int $skips
++   *   The number of skipped strings.
++   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
++   *   The console output.
++   */
++  protected function reportSkips(int $skips, SymfonyStyle $io): void {
++    if ($skips) {
++      $io->warning((string) $this->formatPlural(
++        $skips,
++        '1 translation string was skipped because of disallowed or malformed HTML. See the log for details.',
++        '@count translation strings were skipped because of disallowed or malformed HTML. See the log for details.',
++      ));
++    }
++  }
++
++  /**
++   * Creates or updates all configuration translations, as the forms do.
++   *
++   * @param array $options
++   *   The import options.
++   * @param string[] $langcodes
++   *   The language codes to update.
++   * @param int $updated
++   *   The number of configuration translations the import already updated.
++   * @param \Symfony\Component\Console\Style\SymfonyStyle $io
++   *   The console output.
++   */
++  protected function updateConfigTranslations(array $options, array $langcodes, int $updated, SymfonyStyle $io): void {
++    if ($batch = $this->configBatch->buildBatch($options, $langcodes)) {
++      $results = $this->runBatch($batch, $io);
++      $updated += $results['stats']['config'] ?? 0;
++    }
++    // Languages such as French use the singular form for zero, which would
++    // report "Updated 1 configuration translation." when nothing changed.
++    if ($updated > 0) {
++      $io->success((string) $this->formatPlural(
++        $updated,
++        'Updated 1 configuration translation.',
++        'Updated @count configuration translations.',
++      ));
++    }
++    else {
++      $io->text((string) $this->t('No configuration translations were updated.'));
++    }
++  }
++
++}
+diff --git a/core/modules/locale/src/Command/LocaleOutdatedImportCommandTrait.php b/core/modules/locale/src/Command/LocaleOutdatedImportCommandTrait.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..68df8b3f272ffef33b4318660850431a1d440f74
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleOutdatedImportCommandTrait.php
+@@ -0,0 +1,44 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++/**
++ * Removes outdated import records for the locale console commands.
++ *
++ * Classes using this trait must have $projectRepository and
++ * $currentImportStorage properties.
++ *
++ * @internal
++ */
++trait LocaleOutdatedImportCommandTrait {
++
++  /**
++   * Deletes the import records of project versions that are not installed.
++   *
++   * The timestamp of an old version's import can be later than the timestamp of
++   * the installed version's translation file, which would hide the update.
++   * Local translation files are not deleted.
++   *
++   * @param string[] $langcodes
++   *   The language codes to process.
++   */
++  protected function deleteOutdatedImports(array $langcodes): void {
++    $projects = $this->projectRepository->getAll();
++    foreach ($langcodes as $langcode) {
++      $outdated = [];
++      foreach ($projects as $name => $project) {
++        $import = $this->currentImportStorage->get($name, $langcode);
++        if ($import && $import->version !== $project->version) {
++          $outdated[] = $name;
++        }
++      }
++      // An empty list would delete the records of all projects.
++      if ($outdated) {
++        $this->currentImportStorage->delete($outdated, [$langcode]);
++      }
++    }
++  }
++
++}
+diff --git a/core/modules/locale/src/Command/LocaleUpdateCommand.php b/core/modules/locale/src/Command/LocaleUpdateCommand.php
+new file mode 100644
+index 0000000000000000000000000000000000000000..2b3d1b5100d436af6d0e48654d2a6785a30e3c83
+--- /dev/null
++++ b/core/modules/locale/src/Command/LocaleUpdateCommand.php
+@@ -0,0 +1,135 @@
++<?php
++
++declare(strict_types=1);
++
++namespace Drupal\locale\Command;
++
++use Drupal\Core\StringTranslation\StringTranslationTrait;
++use Drupal\Core\Utility\CallableResolver;
++use Drupal\locale\CurrentImportStorage;
++use Drupal\locale\LocaleConfigBatch;
++use Drupal\locale\LocaleDefaultOptions;
++use Drupal\locale\LocaleFetch;
++use Drupal\locale\LocaleImportBatch;
++use Drupal\locale\LocaleLanguages;
++use Drupal\locale\LocaleProjectRepository;
++use Drupal\locale\LocaleSource;
++use Symfony\Component\Console\Attribute\AsCommand;
++use Symfony\Component\Console\Attribute\Option;
++use Symfony\Component\Console\Command\Command;
++use Symfony\Component\Console\Style\SymfonyStyle;
++
++/**
++ * Imports the available interface translation updates.
++ *
++ * @internal
++ */
++#[AsCommand(
++  name: 'locale:update',
++  description: 'Imports the available interface translation updates.',
++  aliases: ['locale-update'],
++  usages: [
++    '',
++    '--langcodes=ja,de',
++  ],
++)]
++final class LocaleUpdateCommand {
++
++  use LocaleImportCommandTrait;
++  use LocaleOutdatedImportCommandTrait;
++  use StringTranslationTrait;
++
++  public function __construct(
++    protected readonly LocaleLanguages $localeLanguages,
++    protected readonly LocaleProjectRepository $projectRepository,
++    protected readonly LocaleSource $localeSource,
++    protected readonly LocaleFetch $localeFetch,
++    protected readonly CurrentImportStorage $currentImportStorage,
++    protected readonly LocaleConfigBatch $configBatch,
++    protected readonly CallableResolver $callableResolver,
++  ) {}
++
++  /**
++   * Imports interface translations and updates configuration translations.
++   */
++  public function __invoke(
++    SymfonyStyle $io,
++    #[Option('A comma-separated list of language codes to update. Defaults to all translatable languages.')]
++    ?string $langcodes = NULL,
++  ): int {
++    $translatable = array_keys($this->localeLanguages->getTranslatableLanguages());
++    $selected = $this->selectLangcodes($langcodes, $translatable);
++    if (!$selected) {
++      $io->warning((string) $this->t('There are no translatable languages.'));
++      return Command::SUCCESS;
++    }
++
++    // Cached project versions may be outdated after an upgrade.
++    $this->projectRepository->deleteAll();
++    $this->deleteOutdatedImports($selected);
++
++    // The command reports the results itself.
++    $options = ['finish_feedback' => FALSE] + LocaleDefaultOptions::updateOptions();
++
++    // Cached status may omit new languages or refer to older versions.
++    $all_languages = !array_diff($translatable, $selected);
++    if ($all_languages) {
++      $this->localeSource->clearSources();
++    }
++    else {
++      foreach ($selected as $langcode) {
++        $this->localeSource->deleteSourcesByLanguage($langcode);
++      }
++    }
++    $batch = $this->localeFetch->buildUpdateBatch([], $selected, $options);
++    // The update batch omits the cache and JavaScript refresh.
++    $batch['operations'][] = [LocaleImportBatch::class . ':batchRefresh', []];
++    $results = $this->runBatch($batch, $io);
++    // The time of the last check applies to all languages.
++    if ($all_languages) {
++      $this->localeSource->updateLastChecked();
++    }
++    if (empty($results['files'])) {
++      $io->text((string) $this->t('No translation updates were imported.'));
++    }
++    $this->reportImport($results, $io);
++
++    $this->updateConfigTranslations($options, $selected, $results['stats']['config'] ?? 0, $io);
++
++    if (!empty($results['failed_files'])) {
++      $io->error((string) $this->formatPlural(
++        count($results['failed_files']),
++        '1 translation file could not be checked, downloaded or imported. See the log for details.',
++        '@count translation files could not be checked, downloaded or imported. See the log for details.',
++      ));
++      return Command::FAILURE;
++    }
++    return Command::SUCCESS;
++  }
++
++  /**
++   * Converts the --langcodes option to a list of language codes.
++   *
++   * @param string|null $langcodes
++   *   A comma-separated list of language codes, or NULL for all languages.
++   * @param string[] $translatable
++   *   The language codes of all translatable languages.
++   *
++   * @return string[]
++   *   The language codes to update.
++   *
++   * @throws \InvalidArgumentException
++   *   If a language is not configured or not translatable.
++   */
++  private function selectLangcodes(?string $langcodes, array $translatable): array {
++    if ($langcodes === NULL) {
++      return $translatable;
++    }
++    $requested = array_values(array_unique(array_map('trim', explode(',', $langcodes))));
++    if ($unknown = array_diff($requested, $translatable)) {
++      throw new \InvalidArgumentException(sprintf('Not configured or not translatable language codes: "%s".', implode('", "', $unknown)));
++    }
++    return $requested;
++  }
++
++}
+diff --git a/core/modules/locale/src/LocaleImportBatch.php b/core/modules/locale/src/LocaleImportBatch.php
+index 75a668c8101c56d3aab5e166fd9cd9c6f4262496..d233e5d8088ea45d183b56892259fbf2b5831294 100644
+--- a/core/modules/locale/src/LocaleImportBatch.php
++++ b/core/modules/locale/src/LocaleImportBatch.php
+@@ -167,9 +167,11 @@ public function batchImport(LocaleFile $file, array $options, array|\ArrayAccess
+           // Store the file data for processing by the next batch operation.
+           $file->timestamp = filemtime($file->uri);
+           $context['results']['files'][$file->uri] = $file;
+-          $context['results']['languages'][$file->uri] = $file->langcode;
+         }
+ 
++        // Earlier chunks still need a refresh if a later chunk fails.
++        $context['results']['languages'][$file->uri] = $file->langcode;
++
+         // Add the reported values to the statistics for this file.
+         // Each import iteration reports statistics in an array. The results of
+         // each iteration are added and merged here and stored per file.
+diff --git a/core/modules/locale/src/PoDatabaseWriter.php b/core/modules/locale/src/PoDatabaseWriter.php
+index 9f1fd16f3a283d8b8ee3c7a11223c3d21a58a7c1..a8c0c89875cb7c71a5e12a634826f2e5a5106f2a 100644
+--- a/core/modules/locale/src/PoDatabaseWriter.php
++++ b/core/modules/locale/src/PoDatabaseWriter.php
+@@ -205,6 +205,11 @@ public function writeItems(PoReaderInterface $reader, $count = -1) {
+     $transaction = \Drupal::database()->startTransaction();
+     $forever = $count == -1;
+     while (($count-- > 0 || $forever) && ($item = $reader->readItem())) {
++      // An indexed msgstr without msgid_plural has a singular source.
++      if ($item->isPlural() && is_string($item->getSource())) {
++        $transaction->commitOrRelease();
++        throw new \UnexpectedValueException('Missing msgid_plural for an indexed msgstr.');
++      }
+       $this->writeItem($item);
+     }
+     // Commit the transaction.

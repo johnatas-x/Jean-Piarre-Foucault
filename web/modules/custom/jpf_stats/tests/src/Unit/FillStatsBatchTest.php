@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\jpf_stats\Unit;
 
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Utility\Error;
 use Drupal\jpf_stats\Batch\FillStatsBatch;
 use Drupal\jpf_stats\Services\FillStats;
@@ -16,7 +17,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LogLevel;
 
 #[CoversClass(FillStatsBatch::class)]
@@ -25,17 +25,6 @@ use Psr\Log\LogLevel;
 final class FillStatsBatchTest extends UnitTestCase {
 
   use BatchContainerTrait;
-
-  private FillStatsInterface&MockObject $fillStats;
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-
-    $this->fillStats = $this->createMock(FillStatsInterface::class);
-  }
 
   #[Test]
   #[TestDox('operations() with balls type returns one operation per ball (1 to 49)')]
@@ -66,10 +55,11 @@ final class FillStatsBatchTest extends UnitTestCase {
   #[Test]
   #[TestDox('process() on success fills stats of the given ball and increments success counter')]
   public function processOnSuccessFillsBallStatsAndIncrementsSuccessCounter(): void {
-    $this->fillStats->expects($this->once())
+    $fill_stats = $this->createMock(FillStatsInterface::class);
+    $fill_stats->expects($this->once())
       ->method('fillBallStats')
       ->with(Versions::Fourth, 'lucky balls', 7);
-    $this->setUpBatchContainer(FillStats::class, $this->fillStats);
+    $this->setUpBatchContainer(FillStats::class, $fill_stats);
 
     $context = [];
     FillStatsBatch::process(Versions::Fourth, 'lucky balls', 7, $context);
@@ -81,11 +71,13 @@ final class FillStatsBatchTest extends UnitTestCase {
   #[Test]
   #[TestDox('process() on exception logs it, increments error counter and sets message in context')]
   public function processOnExceptionLogsAndIncrementsErrorCounter(): void {
-    $this->fillStats->method('fillBallStats')->willThrowException(new \RuntimeException('stat error'));
-    $logger = $this->setUpBatchContainer(FillStats::class, $this->fillStats);
+    $fill_stats = $this->createStub(FillStatsInterface::class);
+    $fill_stats->method('fillBallStats')->willThrowException(new \RuntimeException('stat error'));
+    $logger = $this->createMock(LoggerChannelInterface::class);
     $logger->expects($this->once())
       ->method('log')
       ->with(LogLevel::ERROR, Error::DEFAULT_ERROR_MESSAGE, $this->anything());
+    $this->setUpBatchContainer(FillStats::class, $fill_stats, $logger);
 
     $context = [];
     FillStatsBatch::process(Versions::Fifth, 'balls', 5, $context);

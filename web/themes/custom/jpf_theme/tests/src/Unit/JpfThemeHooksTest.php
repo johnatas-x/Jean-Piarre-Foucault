@@ -59,13 +59,13 @@ final class JpfThemeHooksTest extends UnitTestCase {
     $sub_request->attributes->set('exception', $exception);
     $request_stack->push($sub_request);
 
-    $account = $this->createMock(AccountInterface::class);
+    $account = $this->createStub(AccountInterface::class);
     $account->method('isAuthenticated')->willReturn($authenticated);
 
     return new JpfThemeHooks(
       $request_stack,
       $account,
-      $menu_link_manager ?? $this->createMock(MenuLinkManagerInterface::class),
+      $menu_link_manager ?? $this->createStub(MenuLinkManagerInterface::class),
       $this->createStub(LanguageManagerInterface::class),
     );
   }
@@ -112,7 +112,7 @@ final class JpfThemeHooksTest extends UnitTestCase {
    */
   private function mainMenuVariables(): array {
     $url = function (string $path, bool $front = FALSE): Url {
-      $url = $this->createMock(Url::class);
+      $url = $this->createStub(Url::class);
       $url->method('isRouted')->willReturn($front);
       $url->method('getRouteName')->willReturn('<front>');
       $url->method('toString')->willReturn($path);
@@ -146,7 +146,7 @@ final class JpfThemeHooksTest extends UnitTestCase {
   #[Test]
   #[TestDox('preprocessMenu() rebuilds the main menu active trail from the requested route on an error page')]
   public function preprocessMenuUsesRequestedRoute(): void {
-    $link = $this->createMock(MenuLinkInterface::class);
+    $link = $this->createStub(MenuLinkInterface::class);
     $link->method('getPluginId')->willReturn('jpf_views.stats_lucky');
     $manager = $this->createMock(MenuLinkManagerInterface::class);
     $manager->method('loadLinksByRoute')
@@ -167,7 +167,7 @@ final class JpfThemeHooksTest extends UnitTestCase {
   #[Test]
   #[TestDox('preprocessMenu() falls back on the requested path (sub-paths included, front page excluded)')]
   public function preprocessMenuFallsBackOnPath(): void {
-    $manager = $this->createMock(MenuLinkManagerInterface::class);
+    $manager = $this->createStub(MenuLinkManagerInterface::class);
     $manager->method('loadLinksByRoute')->willReturn([]);
     $variables = $this->mainMenuVariables();
 
@@ -179,11 +179,11 @@ final class JpfThemeHooksTest extends UnitTestCase {
   #[Test]
   #[TestDox('preprocessMenu() falls back on the requested path in a subdirectory installation')]
   public function preprocessMenuFallsBackOnPathWithBasePath(): void {
-    $manager = $this->createMock(MenuLinkManagerInterface::class);
+    $manager = $this->createStub(MenuLinkManagerInterface::class);
     $manager->method('loadLinksByRoute')->willReturn([]);
     $variables = $this->mainMenuVariables();
     // Links URLs with the base path.
-    $url = $this->createMock(Url::class);
+    $url = $this->createStub(Url::class);
     $url->method('toString')->willReturn('/subdir/algo');
     $variables['items']['jpf_algo.versions.main']['url'] = $url;
 

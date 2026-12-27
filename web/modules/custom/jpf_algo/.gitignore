@@ -17,7 +17,7 @@
 !src/Entity/
 !src/Entity/Prediction.php
 !src/Exception/
-!src/Exception/AlgoApiFailure.php
+!src/Exception/AlgoApiException.php
 !src/Form/
 !src/Form/PredictForm.php
 !src/Hook/

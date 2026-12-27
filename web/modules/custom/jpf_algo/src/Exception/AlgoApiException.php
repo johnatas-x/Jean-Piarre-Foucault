@@ -7,4 +7,4 @@ namespace Drupal\jpf_algo\Exception;
 /**
  * The Python API is unreachable, refused the request or sent invalid data.
  */
-final class AlgoApiFailure extends \RuntimeException {}
+final class AlgoApiException extends \RuntimeException {}

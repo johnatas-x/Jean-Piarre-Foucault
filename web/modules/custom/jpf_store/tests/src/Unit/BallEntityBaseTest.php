@@ -30,7 +30,7 @@ final class BallEntityBaseTest extends UnitTestCase {
     $fields = [];
 
     foreach ($values as $field_name => $value) {
-      $field = $this->createMock(FieldItemListInterface::class);
+      $field = $this->createStub(FieldItemListInterface::class);
       $field->method('getString')->willReturn($value);
       $fields[$field_name] = $field;
     }

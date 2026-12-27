@@ -6,7 +6,7 @@ namespace Drupal\Tests\jpf_algo\Unit;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Site\Settings;
-use Drupal\jpf_algo\Exception\AlgoApiFailure;
+use Drupal\jpf_algo\Exception\AlgoApiException;
 use Drupal\jpf_algo\Services\AlgoClient;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_utils\Enum\Days;
@@ -87,7 +87,7 @@ final class AlgoClientTest extends UnitTestCase {
   private function buildClient(array $responses): AlgoClient {
     $stack = HandlerStack::create(new MockHandler($responses));
     $stack->push(Middleware::history($this->history));
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getCurrentTime')->willReturn(self::NOW);
 
     return new AlgoClient(new Client(['handler' => $stack]), $time);
@@ -135,7 +135,7 @@ final class AlgoClientTest extends UnitTestCase {
    *   The expected message.
    */
   private function assertFailure(AlgoClient $client, string $message): void {
-    $this->expectException(AlgoApiFailure::class);
+    $this->expectException(AlgoApiException::class);
     $this->expectExceptionMessage($message);
 
     (void) $client->predict(Versions::Fifth, Days::Saturday);

@@ -13,13 +13,14 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
+use PHPUnit\Framework\MockObject\Stub;
 
 #[CoversClass(DrawCalendar::class)]
 #[Group('Custom')]
 #[TestDox('Store: DrawCalendar unit')]
 final class DrawCalendarTest extends UnitTestCase {
 
-  private DatabaseInterface $jpfDatabase;
+  private DatabaseInterface&Stub $jpfDatabase;
   private DrawCalendar $calendar;
 
   /**
@@ -28,20 +29,22 @@ final class DrawCalendarTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->jpfDatabase = $this->createMock(DatabaseInterface::class);
+    $this->jpfDatabase = $this->createStub(DatabaseInterface::class);
     $this->calendar = new DrawCalendar($this->jpfDatabase);
   }
 
   #[Test]
   #[TestDox('lastDrawTimestamp() returns midnight of the last draw date')]
   public function lastDrawTimestampReturnsLastDrawDate(): void {
-    $this->jpfDatabase->expects($this->once())
+    $jpf_database = $this->createMock(DatabaseInterface::class);
+    $jpf_database->expects($this->once())
       ->method('getLastRecord')
       ->willReturn(['id' => '7706', 'version' => 'v5', 'year' => '2026', 'month' => '12', 'day' => '16']);
+    $calendar = new DrawCalendar($jpf_database);
 
-    $this->assertSame(new \DateTime('2026-12-16 00:00:00')->getTimestamp(), $this->calendar->lastDrawTimestamp());
+    $this->assertSame(new \DateTime('2026-12-16 00:00:00')->getTimestamp(), $calendar->lastDrawTimestamp());
     // The last record is loaded once.
-    $this->assertSame(new \DateTime('2026-12-16 00:00:00')->getTimestamp(), $this->calendar->lastDrawTimestamp());
+    $this->assertSame(new \DateTime('2026-12-16 00:00:00')->getTimestamp(), $calendar->lastDrawTimestamp());
   }
 
   /**

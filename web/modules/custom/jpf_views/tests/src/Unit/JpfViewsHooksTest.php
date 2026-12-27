@@ -97,7 +97,7 @@ final class JpfViewsHooksTest extends UnitTestCase {
   #[Test]
   #[TestDox('viewsPreRender() returns early when view id does not start with lotto_stats')]
   public function viewsPreRenderReturnsEarlyWhenViewIdDoesNotMatch(): void {
-    $view = $this->createMock(ViewExecutable::class);
+    $view = $this->createStub(ViewExecutable::class);
     $view->method('id')->willReturn('other_view');
     $view->element = [];
 
@@ -109,7 +109,7 @@ final class JpfViewsHooksTest extends UnitTestCase {
   #[Test]
   #[TestDox('viewsPreRender() appends jpf_views library when view id starts with lotto_stats')]
   public function viewsPreRenderAppendsLibraryWhenViewIdMatches(): void {
-    $view = $this->createMock(ViewExecutable::class);
+    $view = $this->createStub(ViewExecutable::class);
     $view->method('id')->willReturn('lotto_stats_balls');
     $view->element = [];
 
@@ -121,7 +121,7 @@ final class JpfViewsHooksTest extends UnitTestCase {
   #[Test]
   #[TestDox('viewsPreRender() makes the stats views vary by timezone and expire at midnight (Delta column)')]
   public function viewsPreRenderExpiresStatsViewsAtMidnight(): void {
-    $view = $this->createMock(ViewExecutable::class);
+    $view = $this->createStub(ViewExecutable::class);
     $view->method('id')->willReturn('lotto_stats_lucky');
     $view->element = ['#cache' => ['contexts' => ['user.roles'], 'max-age' => 86_400]];
 
@@ -134,7 +134,7 @@ final class JpfViewsHooksTest extends UnitTestCase {
   #[Test]
   #[TestDox('viewsPreRender() keeps a shorter max-age of the view')]
   public function viewsPreRenderKeepsShorterMaxAge(): void {
-    $view = $this->createMock(ViewExecutable::class);
+    $view = $this->createStub(ViewExecutable::class);
     $view->method('id')->willReturn('lotto_stats_balls');
     $view->element = [];
 
@@ -150,7 +150,7 @@ final class JpfViewsHooksTest extends UnitTestCase {
   #[Test]
   #[TestDox('viewsPreRender() returns early when view id() returns null')]
   public function viewsPreRenderReturnsEarlyWhenIdIsNull(): void {
-    $view = $this->createMock(ViewExecutable::class);
+    $view = $this->createStub(ViewExecutable::class);
     $view->method('id')->willReturn(NULL);
     $view->element = [];
 

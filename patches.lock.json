@@ -1,12 +1,12 @@
 {
-    "_hash": "8ad74f0c7de00d1e3c767648f008fa9ef2cee9e7fae8b5385afd26f3cf36d092",
+    "_hash": "15ecae08139d1bc924a3f61aae4fec8a29452f349e1993957dc677e6db676467",
     "patches": {
         "drupal/core": [
             {
                 "package": "drupal/core",
                 "description": "#3483087 - Allow project-relative path for included translation .po files",
                 "url": "./patches/core/3483087-10167.patch",
-                "sha256": "8e4e6f7e399a1a8ef933c67cac85898d82eee6ac43b803eaee64a34c061d2f88",
+                "sha256": "16f0c6547205126e6d1c62e96536786aac5b421a9ccced68350bc08d19405fe4",
                 "depth": 2,
                 "extra": {
                     "provenance": "patches-file:patches.json"
@@ -21,13 +21,33 @@
                 "extra": {
                     "provenance": "patches-file:patches.json"
                 }
+            },
+            {
+                "package": "drupal/core",
+                "description": "#3638691 - `dr install` should support installing from existing config",
+                "url": "./patches/core/3638691-custom.patch",
+                "sha256": "3add0917893309ab618f72559738ef9e5165402213c7f5ec44cc8e28ccc85f53",
+                "depth": 2,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
+            },
+            {
+                "package": "drupal/core",
+                "description": "#3646414 - Add locale commands (locale:import, locale:import-all, locale:export, locale:check, locale:update) to dr",
+                "url": "./patches/core/3646414-18351.patch",
+                "sha256": "a305cae473daa32cc9df2cfaa944798013ae3488ed60a2f16db9a590abc4ff7a",
+                "depth": 2,
+                "extra": {
+                    "provenance": "patches-file:patches.json"
+                }
             }
         ],
         "drupal/redis": [
             {
                 "package": "drupal/redis",
                 "description": "#3588496 - RedisBackend incorrectly leaves 'gz' flag set when data size changes to less than redis_compress_length threshold",
-                "url": "./patches/redis/3588496-96.patch",
+                "url": "./patches/modules/redis/3588496-96.patch",
                 "sha256": "e03685d2dbe88373515293d4ed806c827dc94c9b95e3fd5bfa3feeaf24adae56",
                 "depth": 1,
                 "extra": {
@@ -39,7 +59,7 @@
             {
                 "package": "drupal/ultimate_cron",
                 "description": "#3604419 - Automated Drupal 12 compatibility fixes for ultimate_cron 2.x-dev",
-                "url": "./patches/ultimate_cron/3604419-100.patch",
+                "url": "./patches/modules/ultimate_cron/3604419-100.patch",
                 "sha256": "71db3c4f908bc519afe698279cf57cdadbde7ee18845eced4391861b86a50c1f",
                 "depth": 1,
                 "extra": {

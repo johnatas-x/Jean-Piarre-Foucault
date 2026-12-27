@@ -10,8 +10,6 @@ use Drupal\jpf_utils\Traits\EnumToArrayTrait;
 
 /**
  * Existing versions of lotto files.
- *
- * @mago-expect lint:kan-defect
  */
 enum Versions: string {
 

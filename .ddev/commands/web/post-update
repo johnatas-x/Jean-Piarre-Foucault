@@ -11,6 +11,6 @@ composer patches-relock
 composer install --no-progress
 composer update --lock
 composer normalize
-drush updatedb --no-cache-clear
+dr updatedb -n
 dr cr
-drush cex -y
+dr config:export -y

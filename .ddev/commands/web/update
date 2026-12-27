@@ -12,5 +12,5 @@ git -C "$DDEV_APPROOT" ls-files -v -- web/modules/custom/jpf_store/assets/doc \
   | xargs -r git -C "$DDEV_APPROOT" update-index --no-skip-worktree --
 composer install --no-progress
 composer patches-repatch
-drush deploy
+dr deploy -n
 bash "$DDEV_APPROOT/.ddev/commands/web/trans-import"

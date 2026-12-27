@@ -8,7 +8,7 @@ use Drupal\Core\Database\DatabaseException;
 use Drupal\Core\Form\FormBase;
 use Drupal\Core\Form\FormStateInterface;
 use Drupal\Core\Utility\Error;
-use Drupal\jpf_algo\Exception\AlgoApiFailure;
+use Drupal\jpf_algo\Exception\AlgoApiException;
 use Drupal\jpf_algo\Services\AlgoClient;
 use Drupal\jpf_algo\Services\AlgoClientInterface;
 use Drupal\jpf_algo\Services\PredictionSaver;
@@ -107,7 +107,7 @@ final class PredictForm extends FormBase {
       $prediction = $this->algoClient->predict($version, $this->drawCalendar->nextDrawDay());
       $this->predictionSaver->save($version, $draw_id, $prediction['balls'], $prediction['lucky']);
     }
-    catch (AlgoApiFailure|DatabaseException $exception) {
+    catch (AlgoApiException|DatabaseException $exception) {
       Error::logException($this->logger('jpf_algo'), $exception);
       $this->messenger()->addError($this->t('The prediction engine is unavailable, please try again later.'));
 

@@ -37,17 +37,19 @@ final class JpfTokensHooksTest extends UnitTestCase {
 
     self::defineUltimateCronConstants();
 
-    $date_formatter = $this->createMock(DateFormatterInterface::class);
+    $date_formatter = $this->createStub(DateFormatterInterface::class);
     $date_formatter->method('format')->willReturn('6 novembre 2019');
 
-    $cron_storage = $this->createMock(EntityStorageInterface::class);
+    $cron_storage = $this->createStub(EntityStorageInterface::class);
     $cron_storage->method('load')->willReturn(NULL);
 
-    $entity_type_manager = $this->createMock(EntityTypeManagerInterface::class);
-    $entity_type_manager->method('getStorage')->with('ultimate_cron_job')->willReturn($cron_storage);
+    $entity_type_manager = $this->createStub(EntityTypeManagerInterface::class);
+    $entity_type_manager->method('getStorage')->willReturnMap([
+      ['ultimate_cron_job', $cron_storage],
+    ]);
 
-    $logger_channel = $this->createMock(LoggerChannelInterface::class);
-    $logger_factory = $this->createMock(LoggerChannelFactoryInterface::class);
+    $logger_channel = $this->createStub(LoggerChannelInterface::class);
+    $logger_factory = $this->createStub(LoggerChannelFactoryInterface::class);
     $logger_factory->method('get')->willReturn($logger_channel);
 
     $container = new ContainerBuilder();

@@ -17,7 +17,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -27,9 +27,10 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[TestDox('Algo: MockPredictionCommand unit')]
 final class MockPredictionCommandTest extends UnitTestCase {
 
-  private MockPredictionCommand $command;
-  private DatabaseInterface&MockObject $jpfDatabase;
-  private PredictionSaverInterface&MockObject $predictionSaver;
+  // Stubs by default: a test replaces the ones it sets expectations on with
+  // mocks, before the command is built.
+  private DatabaseInterface&Stub $jpfDatabase;
+  private PredictionSaverInterface&Stub $predictionSaver;
 
   /**
    * Fields of the saved predictions.
@@ -48,13 +49,39 @@ final class MockPredictionCommandTest extends UnitTestCase {
     $container->set('string_translation', $this->getStringTranslationStub());
     \Drupal::setContainer($container);
 
-    $this->jpfDatabase = $this->createMock(DatabaseInterface::class);
-    $this->predictionSaver = $this->createMock(PredictionSaverInterface::class);
+    $this->jpfDatabase = $this->createStub(DatabaseInterface::class);
+    $this->predictionSaver = $this->createStub(PredictionSaverInterface::class);
+  }
 
-    $this->command = new MockPredictionCommand(
+  /**
+   * Builds the command with the current test doubles.
+   *
+   * @return \Drupal\jpf_algo\Command\MockPredictionCommand
+   *   The command.
+   */
+  private function command(): MockPredictionCommand {
+    return new MockPredictionCommand(
       $this->jpfDatabase,
       $this->predictionSaver,
     );
+  }
+
+  /**
+   * Expects the last draw record to be loaded once.
+   */
+  private function expectLastRecord(): void {
+    $jpf_database = $this->createMock(DatabaseInterface::class);
+    $jpf_database->expects($this->once())->method('getLastRecord')->willReturn(self::LAST_RECORD);
+    $this->jpfDatabase = $jpf_database;
+  }
+
+  /**
+   * Expects no prediction to be saved.
+   */
+  private function expectNoSave(): void {
+    $prediction_saver = $this->createMock(PredictionSaverInterface::class);
+    $prediction_saver->expects($this->never())->method('save');
+    $this->predictionSaver = $prediction_saver;
   }
 
   /**
@@ -73,7 +100,7 @@ final class MockPredictionCommandTest extends UnitTestCase {
   ];
 
   /**
-   * Builds an InputInterface mock returning the given type and options.
+   * Builds an InputInterface stub returning the given type and options.
    *
    * @param string|null $type
    *   The type argument.
@@ -83,11 +110,11 @@ final class MockPredictionCommandTest extends UnitTestCase {
    *   The lucky option.
    *
    * @return \Symfony\Component\Console\Input\InputInterface
-   *   The input mock.
+   *   The input stub.
    */
   private function buildInput(?string $type, string $matches = '0', string $lucky = '0'): InputInterface {
-    $input = $this->createMock(InputInterface::class);
-    $input->method('getArgument')->with('type')->willReturn($type);
+    $input = $this->createStub(InputInterface::class);
+    $input->method('getArgument')->willReturnMap([['type', $type]]);
     $input->method('getOption')->willReturnMap([
       ['matches', $matches],
       ['lucky', $lucky],
@@ -121,7 +148,9 @@ final class MockPredictionCommandTest extends UnitTestCase {
    *   The number of replacements.
    */
   private function expectDbReplace(int $times): void {
-    $this->predictionSaver->expects($this->exactly($times))
+    $prediction_saver = $this->createMock(PredictionSaverInterface::class);
+    $this->predictionSaver = $prediction_saver;
+    $prediction_saver->expects($this->exactly($times))
       ->method('save')
       ->willReturnCallback(function (Versions $version, int $draw_id, array $balls, ?int $lucky): void {
         $this->insertedFields[] = [
@@ -186,7 +215,7 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[Test]
   #[TestDox('matches and lucky options default to 0')]
   public function optionsDefaultToZero(): void {
-    $definition = $this->command->getDefinition();
+    $definition = $this->command()->getDefinition();
 
     $this->assertSame('0', $definition->getOption('matches')->getDefault());
     $this->assertSame('0', $definition->getOption('lucky')->getDefault());
@@ -195,10 +224,10 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[Test]
   #[TestDox('execute() with invalid type writes error and returns failure')]
   public function executeWithInvalidTypeWritesErrorAndReturnsFailure(): void {
-    $this->predictionSaver->expects($this->never())->method('save');
+    $this->expectNoSave();
     $output = $this->buildOutputExpecting('Invalid type. Please use one of these allowed types: last, next, both.');
 
-    $result = $this->command->execute($this->buildInput('invalid'), $output);
+    $result = $this->command()->execute($this->buildInput('invalid'), $output);
 
     $this->assertSame(Command::FAILURE, $result);
   }
@@ -206,9 +235,9 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[Test]
   #[TestDox('execute() with null type returns failure')]
   public function executeWithNullTypeReturnsFailure(): void {
-    $this->predictionSaver->expects($this->never())->method('save');
+    $this->expectNoSave();
 
-    $result = $this->command->execute($this->buildInput(NULL), $this->createMock(OutputInterface::class));
+    $result = $this->command()->execute($this->buildInput(NULL), $this->createStub(OutputInterface::class));
 
     $this->assertSame(Command::FAILURE, $result);
   }
@@ -237,10 +266,10 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[TestDox('execute() with invalid matches writes error and returns failure')]
   #[DataProvider('invalidMatchesProvider')]
   public function executeWithInvalidMatchesReturnsFailure(string $matches): void {
-    $this->predictionSaver->expects($this->never())->method('save');
+    $this->expectNoSave();
     $output = $this->buildOutputExpecting('Invalid matches. Please use a number between 0 and 5.');
 
-    $result = $this->command->execute($this->buildInput('last', $matches), $output);
+    $result = $this->command()->execute($this->buildInput('last', $matches), $output);
 
     $this->assertSame(Command::FAILURE, $result);
   }
@@ -248,10 +277,10 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[Test]
   #[TestDox('execute() with invalid lucky writes error and returns failure')]
   public function executeWithInvalidLuckyReturnsFailure(): void {
-    $this->predictionSaver->expects($this->never())->method('save');
+    $this->expectNoSave();
     $output = $this->buildOutputExpecting('Invalid lucky. Please use 0 or 1.');
 
-    $result = $this->command->execute($this->buildInput('last', '0', '2'), $output);
+    $result = $this->command()->execute($this->buildInput('last', '0', '2'), $output);
 
     $this->assertSame(Command::FAILURE, $result);
   }
@@ -259,10 +288,10 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[Test]
   #[TestDox('execute() with type next replaces the prediction of the upcoming draw')]
   public function executeWithTypeNextReplacesPredictionOfUpcomingDraw(): void {
-    $this->jpfDatabase->expects($this->once())->method('getLastRecord')->willReturn(self::LAST_RECORD);
+    $this->expectLastRecord();
     $this->expectDbReplace(1);
 
-    $result = $this->command->execute($this->buildInput('next'), $this->createMock(OutputInterface::class));
+    $result = $this->command()->execute($this->buildInput('next'), $this->createStub(OutputInterface::class));
 
     $this->assertSame(Command::SUCCESS, $result);
     $this->assertReplacedPredictions([43]);
@@ -300,15 +329,15 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[TestDox('execute() with type last replaces the last draw prediction with the requested result')]
   #[DataProvider('lastResultProvider')]
   public function executeWithTypeLastReplacesPredictionWithResult(int $matches, bool $lucky): void {
-    $this->jpfDatabase->expects($this->once())->method('getLastRecord')->willReturn(self::LAST_RECORD);
+    $this->expectLastRecord();
     $this->expectDbReplace(1);
 
     $lucky_option = $lucky
       ? '1'
       : '0';
-    $result = $this->command->execute(
+    $result = $this->command()->execute(
       $this->buildInput('last', (string) $matches, $lucky_option),
-      $this->createMock(OutputInterface::class),
+      $this->createStub(OutputInterface::class),
     );
 
     $this->assertSame(Command::SUCCESS, $result);
@@ -322,10 +351,10 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[Test]
   #[TestDox('execute() with type both replaces last then next predictions')]
   public function executeWithTypeBothReplacesLastThenNextPredictions(): void {
-    $this->jpfDatabase->expects($this->once())->method('getLastRecord')->willReturn(self::LAST_RECORD);
+    $this->expectLastRecord();
     $this->expectDbReplace(2);
 
-    $result = $this->command->execute($this->buildInput('both'), $this->createMock(OutputInterface::class));
+    $result = $this->command()->execute($this->buildInput('both'), $this->createStub(OutputInterface::class));
 
     $this->assertSame(Command::SUCCESS, $result);
     $this->assertReplacedPredictions([42, 43]);
@@ -335,10 +364,10 @@ final class MockPredictionCommandTest extends UnitTestCase {
   #[TestDox('execute() without any draw writes error and returns failure')]
   public function executeWithoutDrawWritesErrorAndReturnsFailure(): void {
     $this->jpfDatabase->method('getLastRecord')->willReturn(NULL);
-    $this->predictionSaver->expects($this->never())->method('save');
+    $this->expectNoSave();
     $output = $this->buildOutputExpecting('No draw in database.');
 
-    $result = $this->command->execute($this->buildInput('next'), $output);
+    $result = $this->command()->execute($this->buildInput('next'), $output);
 
     $this->assertSame(Command::FAILURE, $result);
   }
@@ -350,7 +379,7 @@ final class MockPredictionCommandTest extends UnitTestCase {
     $this->expectDbReplace(1);
     $output = $this->buildOutputExpecting('Next prediction(s) successfully mocked.');
 
-    $this->command->execute($this->buildInput('next'), $output);
+    $this->command()->execute($this->buildInput('next'), $output);
   }
 
   #[Test]
@@ -360,7 +389,7 @@ final class MockPredictionCommandTest extends UnitTestCase {
     $this->predictionSaver->method('save')->willThrowException(new DatabaseExceptionWrapper('Insert failed'));
     $output = $this->buildOutputExpecting('Unable to save the prediction(s): Insert failed');
 
-    $result = $this->command->execute($this->buildInput('next'), $output);
+    $result = $this->command()->execute($this->buildInput('next'), $output);
 
     $this->assertSame(Command::FAILURE, $result);
   }
@@ -372,7 +401,7 @@ final class MockPredictionCommandTest extends UnitTestCase {
     $this->jpfDatabase->method('getLastRecord')->willReturn($last_record);
     $this->expectDbReplace(1);
 
-    $result = $this->command->execute($this->buildInput('last', '5'), $this->createMock(OutputInterface::class));
+    $result = $this->command()->execute($this->buildInput('last', '5'), $this->createStub(OutputInterface::class));
 
     $this->assertSame(Command::SUCCESS, $result);
     $matched = array_intersect($this->classicBalls($this->insertedFields[0]), [3, 22, 33, 35, 37]);

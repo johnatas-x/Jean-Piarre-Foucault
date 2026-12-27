@@ -47,7 +47,9 @@ ddev start
 yellow_boxed "Install dependencies"
 ddev composer install
 yellow_boxed "Install site"
-ddev drush site:install 'minimal' --existing-config --account-name=admin --account-pass=admin -y
+# dr install (patched core, #3638691) only installs into an empty database.
+ddev mysql -e 'DROP DATABASE IF EXISTS db; CREATE DATABASE db;'
+ddev dr install --existing-config --password=admin
 yellow_boxed "Set permissions"
 ddev perm
 yellow_boxed "Update site"

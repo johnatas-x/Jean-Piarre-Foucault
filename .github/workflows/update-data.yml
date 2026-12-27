@@ -29,9 +29,11 @@ jobs:
 
       - name: Setup project
         run: |
-          ddev composer install --no-dev --no-progress --optimize-autoloader
-          ddev drush site:install 'minimal' --existing-config --account-name=admin --account-pass=admin -y
-          ddev drush deploy -y
+          # No tests here: the core release package (no tests since Drupal 12) is
+          # enough, not the source clone of composer.json.
+          ddev composer install --no-dev --prefer-dist --no-progress --optimize-autoloader
+          ddev dr install --existing-config --password=admin
+          ddev dr deploy -n
 
       - name: Test data fill
         run: |
@@ -41,7 +43,7 @@ jobs:
       - name: Get current version data from PHP
         run: |
           # shellcheck disable=SC2016 # PHP code, no shell expansion wanted.
-          ddev drush php:eval '$v = \Drupal\jpf_store\Enum\Versions::currentVersion(); echo "CSV_VERSION=" . $v->value . PHP_EOL . "CSV_FILENAME=" . $v->filename() . PHP_EOL . "ZIP_URL=" . \Drupal\jpf_import\Api\Sto::buildDownloadUrl($v) . PHP_EOL;' | tr -d '\r' > /tmp/version.env
+          ddev dr php:eval '$v = \Drupal\jpf_store\Enum\Versions::currentVersion(); echo "CSV_VERSION=" . $v->value . PHP_EOL . "CSV_FILENAME=" . $v->filename() . PHP_EOL . "ZIP_URL=" . \Drupal\jpf_import\Api\Sto::buildDownloadUrl($v) . PHP_EOL;' | tr -d '\r' > /tmp/version.env
           cat /tmp/version.env
           grep -q '^CSV_FILENAME=.\+' /tmp/version.env
           # Expected variables only (a PHP notice would be an invalid line).
@@ -80,7 +82,7 @@ jobs:
           ddev dr fill-lotto-draws-data --loto-versions="$CSV_VERSION"
           CSV_FILE="web/modules/custom/jpf_store/assets/doc/$CSV_VERSION/$CSV_FILENAME.csv"
           CSV_DRAWS=$(( $(grep -c . "$CSV_FILE") - 1 ))
-          DB_DRAWS=$(ddev drush sql:query "SELECT COUNT(*) FROM lotto_draws WHERE version = '$CSV_VERSION'" | tr -d '[:space:]')
+          DB_DRAWS=$(ddev dr sql:query "SELECT COUNT(*) FROM lotto_draws WHERE version = '$CSV_VERSION'" | tr -d '[:space:]')
           echo "CSV draws: $CSV_DRAWS, imported draws: $DB_DRAWS"
           [ "$CSV_DRAWS" -eq "$DB_DRAWS" ]
           ddev dr fill-lotto-stats

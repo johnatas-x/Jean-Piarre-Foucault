@@ -15,7 +15,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -24,9 +23,6 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[Group('Custom')]
 #[TestDox('Store: FillDataCommand unit')]
 final class FillDataCommandTest extends UnitTestCase {
-
-  private FillDataCommand $command;
-  private BatchBarFactory&MockObject $batchBarFactory;
 
   /**
    * {@inheritdoc}
@@ -37,9 +33,6 @@ final class FillDataCommandTest extends UnitTestCase {
     $container = new ContainerBuilder();
     $container->set('string_translation', $this->getStringTranslationStub());
     \Drupal::setContainer($container);
-
-    $this->batchBarFactory = $this->createMock(BatchBarFactory::class);
-    $this->command = new FillDataCommand($this->batchBarFactory);
   }
 
   /**
@@ -66,10 +59,10 @@ final class FillDataCommandTest extends UnitTestCase {
    *   Value for the all option.
    *
    * @return \Symfony\Component\Console\Input\InputInterface
-   *   The input mock.
+   *   The input stub.
    */
   private function buildInput(mixed $versions, mixed $all): InputInterface {
-    $input = $this->createMock(InputInterface::class);
+    $input = $this->createStub(InputInterface::class);
     $input->method('getOption')->willReturnMap([
       ['loto-versions', $versions],
       ['all', $all],
@@ -104,19 +97,21 @@ final class FillDataCommandTest extends UnitTestCase {
   #[TestDox('execute() runs a batch with one operation per version and returns its result')]
   #[DataProvider('validOptionsProvider')]
   public function executeRunsBatchForValidOptions(mixed $versions, mixed $all, int $count, bool $result, int $expected): void {
-    $output = $this->createMock(OutputInterface::class);
+    $output = $this->createStub(OutputInterface::class);
     $batch = $this->createMock(BatchBar::class);
     $batch->expects($this->once())
       ->method('execute')
       ->with($output)
       ->willReturn($result);
 
-    $this->batchBarFactory->expects($this->once())
+    $batch_bar_factory = $this->createMock(BatchBarFactory::class);
+    $batch_bar_factory->expects($this->once())
       ->method('create')
       ->with($this->callback(static fn (array $operations): bool => count($operations) === $count))
       ->willReturn($batch);
+    $command = new FillDataCommand($batch_bar_factory);
 
-    $this->assertSame($expected, $this->command->execute($this->buildInput($versions, $all), $output));
+    $this->assertSame($expected, $command->execute($this->buildInput($versions, $all), $output));
   }
 
   #[Test]
@@ -127,9 +122,11 @@ final class FillDataCommandTest extends UnitTestCase {
     $output->expects($this->once())
       ->method('writeln')
       ->with($message);
-    $this->batchBarFactory->expects($this->never())->method('create');
+    $batch_bar_factory = $this->createMock(BatchBarFactory::class);
+    $batch_bar_factory->expects($this->never())->method('create');
+    $command = new FillDataCommand($batch_bar_factory);
 
-    $result = $this->command->execute($this->buildInput($versions, $all), $output);
+    $result = $command->execute($this->buildInput($versions, $all), $output);
 
     $this->assertSame(Command::FAILURE, $result);
   }

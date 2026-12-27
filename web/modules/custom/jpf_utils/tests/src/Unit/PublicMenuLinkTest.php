@@ -31,14 +31,16 @@ final class PublicMenuLinkTest extends UnitTestCase {
   private function buildLink(array $definition): PublicMenuLink {
     $definition += ['route_parameters' => [], 'options' => [], 'url' => '', 'title' => 'Link'];
 
-    return new PublicMenuLink([], 'test', $definition, $this->createMock(StaticMenuLinkOverridesInterface::class));
+    return new PublicMenuLink([], 'test', $definition, $this->createStub(StaticMenuLinkOverridesInterface::class));
   }
 
   #[Test]
   #[TestDox('getUrlObject() turns a routed link into an unrouted one on the same path, with path processing')]
   public function getUrlObjectUnroutesRoutedLinks(): void {
-    $url_generator = $this->createMock(UrlGeneratorInterface::class);
-    $url_generator->method('getPathFromRoute')->with('view.lotto_stats_balls.page', [])->willReturn('lotto-stats-balls');
+    $url_generator = $this->createStub(UrlGeneratorInterface::class);
+    $url_generator->method('getPathFromRoute')->willReturnMap([
+      ['view.lotto_stats_balls.page', [], 'lotto-stats-balls'],
+    ]);
     $container = new ContainerBuilder();
     $container->set('url_generator', $url_generator);
     \Drupal::setContainer($container);

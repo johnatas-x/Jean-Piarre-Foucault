@@ -32,7 +32,7 @@ final class JpfUtilsHooksTest extends UnitTestCase {
   #[TestDox('formUserLoginFormAlter() appends afterUserLogin callable to form #submit')]
   public function formUserLoginFormAlterAppendsSubmitCallback(): void {
     $form = ['#submit' => []];
-    $form_state = $this->createMock(FormStateInterface::class);
+    $form_state = $this->createStub(FormStateInterface::class);
 
     $this->hooks->formUserLoginFormAlter($form, $form_state, 'user_login_form');
 

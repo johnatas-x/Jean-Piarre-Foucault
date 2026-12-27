@@ -8,6 +8,7 @@ use Drupal\Core\Database\Connection;
 use Drupal\Core\Database\Transaction;
 use Drupal\Core\Database\Transaction\TransactionManagerInterface;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 /**
  * Real transactions bound to a mocked connection in unit tests.
@@ -17,16 +18,16 @@ use PHPUnit\Framework\MockObject\MockObject;
 trait TransactionTrait {
 
   /**
-   * Stubs the transactions started on a mocked connection.
+   * Stubs the transactions started on a connection test double.
    *
-   * @param \Drupal\Core\Database\Connection&\PHPUnit\Framework\MockObject\MockObject $connection
-   *   The mocked connection.
+   * @param \Drupal\Core\Database\Connection&\PHPUnit\Framework\MockObject\Stub $connection
+   *   The connection stub or mock.
    *
    * @return \Drupal\Core\Database\Transaction\TransactionManagerInterface&\PHPUnit\Framework\MockObject\MockObject
    *   The mocked transaction manager, to assert the commits ("unpile") and
    *   the rollbacks.
    */
-  protected function mockTransactions(Connection&MockObject $connection): TransactionManagerInterface&MockObject {
+  protected function mockTransactions(Connection&Stub $connection): TransactionManagerInterface&MockObject {
     $transaction_manager = $this->createMock(TransactionManagerInterface::class);
     $connection->method('transactionManager')->willReturn($transaction_manager);
     $connection->method('startTransaction')

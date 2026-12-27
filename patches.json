@@ -2,13 +2,15 @@
   "patches": {
     "drupal/core": {
       "#3483087 - Allow project-relative path for included translation .po files": "./patches/core/3483087-10167.patch",
-      "#3554974 - FormattableMarkup: NULL @ and % placeholder values should log a notice and use empty string": "./patches/core/3554974-16884.patch"
+      "#3554974 - FormattableMarkup: NULL @ and % placeholder values should log a notice and use empty string": "./patches/core/3554974-16884.patch",
+      "#3638691 - `dr install` should support installing from existing config": "./patches/core/3638691-custom.patch",
+      "#3646414 - Add locale commands (locale:import, locale:import-all, locale:export, locale:check, locale:update) to dr": "./patches/core/3646414-18351.patch"
     },
     "drupal/redis": {
-      "#3588496 - RedisBackend incorrectly leaves 'gz' flag set when data size changes to less than redis_compress_length threshold": "./patches/redis/3588496-96.patch"
+      "#3588496 - RedisBackend incorrectly leaves 'gz' flag set when data size changes to less than redis_compress_length threshold": "./patches/modules/redis/3588496-96.patch"
     },
     "drupal/ultimate_cron": {
-      "#3604419 - Automated Drupal 12 compatibility fixes for ultimate_cron 2.x-dev": "./patches/ultimate_cron/3604419-100.patch"
+      "#3604419 - Automated Drupal 12 compatibility fixes for ultimate_cron 2.x-dev": "./patches/modules/ultimate_cron/3604419-100.patch"
     }
   }
 }

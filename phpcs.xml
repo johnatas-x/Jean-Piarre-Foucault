@@ -15,9 +15,6 @@
   <arg name="parallel" value="75"/>
   <arg value="w"/>
 
-  <!-- PHP version (overrides base). -->
-  <config name="testVersion" value="8.5-"/>
-
   <!-- Project exclusions. -->
   <rule ref="SlevomatCodingStandard.Classes.ReadonlyClass.ClassCanBeReadonly">
     <severity>0</severity>
@@ -26,6 +23,12 @@
     <severity>0</severity>
   </rule>
   <rule ref="SlevomatCodingStandard.PHP.UselessParentheses.UselessParentheses">
+    <severity>0</severity>
+  </rule>
+
+  <!-- Drupal standard: exception class names end in "Exception" (Mago for
+       Drupal drupal/exception-suffix). -->
+  <rule ref="SlevomatCodingStandard.Classes.SuperfluousExceptionNaming.SuperfluousSuffix">
     <severity>0</severity>
   </rule>
 

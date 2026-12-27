@@ -13,7 +13,6 @@ use Drupal\Core\Database\Query\Upsert;
 use Drupal\Core\Database\Query\UpsertUpdateExpression;
 use Drupal\Core\Database\SchemaDefinition\Column;
 use Drupal\Core\Database\StatementInterface;
-use Drupal\Core\Database\Transaction\TransactionManagerInterface;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_store\Services\CsvHelperInterface;
 use Drupal\jpf_store\Services\Database;
@@ -25,6 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 #[CoversClass(Database::class)]
 #[Group('Custom')]
@@ -33,12 +33,12 @@ final class DatabaseTest extends UnitTestCase {
 
   use TransactionTrait;
 
-  private Connection&MockObject $connection;
-  private CsvHelperInterface&MockObject $csvHelper;
-  private SchemaInterface&MockObject $schema;
-  private CacheTagsInvalidatorInterface&MockObject $invalidator;
-  private TransactionManagerInterface&MockObject $transactionManager;
-  private Database $service;
+  // Stubs by default: a test replaces the ones it sets expectations on with
+  // mocks, before the service is built.
+  private Connection&Stub $connection;
+  private CsvHelperInterface&Stub $csvHelper;
+  private SchemaInterface&Stub $schema;
+  private CacheTagsInvalidatorInterface&Stub $invalidator;
 
   /**
    * {@inheritdoc}
@@ -46,18 +46,38 @@ final class DatabaseTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $this->connection = $this->createMock(Connection::class);
-    $this->csvHelper = $this->createMock(CsvHelperInterface::class);
-    $this->schema = $this->createMock(SchemaInterface::class);
-    $this->invalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
-    $this->transactionManager = $this->mockTransactions($this->connection);
+    $this->connection = $this->createStub(Connection::class);
+    $this->csvHelper = $this->createStub(CsvHelperInterface::class);
+    $this->schema = $this->createStub(SchemaInterface::class);
+    $this->invalidator = $this->createStub(CacheTagsInvalidatorInterface::class);
+  }
 
-    $this->service = new Database(
+  /**
+   * Builds the service with the current test doubles.
+   *
+   * @return \Drupal\jpf_store\Services\Database
+   *   The service.
+   */
+  private function service(): Database {
+    return new Database(
       $this->csvHelper,
       $this->connection,
       $this->schema,
       $this->invalidator,
     );
+  }
+
+  /**
+   * Replaces the connection stub with a mock.
+   *
+   * @return \Drupal\Core\Database\Connection&\PHPUnit\Framework\MockObject\MockObject
+   *   The connection mock.
+   */
+  private function mockConnection(): Connection&MockObject {
+    $connection = $this->createMock(Connection::class);
+    $this->connection = $connection;
+
+    return $connection;
   }
 
   /**
@@ -68,36 +88,70 @@ final class DatabaseTest extends UnitTestCase {
    * @param mixed $fetch_result
    *   The value returned by the fetch method.
    *
-   * @return \Drupal\Core\Database\Query\SelectInterface&\PHPUnit\Framework\MockObject\MockObject
+   * @return \Drupal\Core\Database\Query\SelectInterface&\PHPUnit\Framework\MockObject\Stub
    *   The select stub.
    */
-  private function buildSelectStub(?string $fetch_method = NULL, mixed $fetch_result = NULL): SelectInterface&MockObject {
-    $statement = NULL;
-
-    if ($fetch_method !== NULL) {
-      $statement = $this->createMock(StatementInterface::class);
-      $statement->method($fetch_method)->willReturn($fetch_result);
-    }
-
-    $select = $this->createMock(SelectInterface::class);
-    $select->method('fields')->willReturnSelf();
-    $select->method('condition')->willReturnSelf();
-    $select->method('orderBy')->willReturnSelf();
-    $select->method('range')->willReturnSelf();
-    $select->method('execute')->willReturn($statement);
+  private function buildSelectStub(?string $fetch_method = NULL, mixed $fetch_result = NULL): SelectInterface&Stub {
+    $select = $this->createStub(SelectInterface::class);
+    $this->configureSelect($select, $fetch_method, $fetch_result);
 
     return $select;
   }
 
   /**
+   * Builds a fluent select query mock, to set expectations on its methods.
+   *
+   * @param string $fetch_method
+   *   The statement fetch method.
+   * @param mixed $fetch_result
+   *   The value returned by the fetch method.
+   *
+   * @return \Drupal\Core\Database\Query\SelectInterface&\PHPUnit\Framework\MockObject\MockObject
+   *   The select mock.
+   */
+  private function buildSelectMock(string $fetch_method, mixed $fetch_result): SelectInterface&MockObject {
+    $select = $this->createMock(SelectInterface::class);
+    $this->configureSelect($select, $fetch_method, $fetch_result);
+
+    return $select;
+  }
+
+  /**
+   * Makes a select query double fluent, its statement fetching the result.
+   *
+   * @param \Drupal\Core\Database\Query\SelectInterface&\PHPUnit\Framework\MockObject\Stub $select
+   *   The select stub or mock.
+   * @param string|null $fetch_method
+   *   The statement fetch method, NULL to make execute() return NULL.
+   * @param mixed $fetch_result
+   *   The value returned by the fetch method.
+   */
+  private function configureSelect(SelectInterface&Stub $select, ?string $fetch_method, mixed $fetch_result): void {
+    $statement = NULL;
+
+    if ($fetch_method !== NULL) {
+      $statement = $this->createStub(StatementInterface::class);
+      $statement->method($fetch_method)->willReturn($fetch_result);
+    }
+
+    $select->method('fields')->willReturnSelf();
+    $select->method('condition')->willReturnSelf();
+    $select->method('orderBy')->willReturnSelf();
+    $select->method('range')->willReturnSelf();
+    $select->method('execute')->willReturn($statement);
+  }
+
+  /**
    * Expects a single upsert of the versions table and captures its fields.
    *
+   * @param \Drupal\Core\Database\Connection&\PHPUnit\Framework\MockObject\MockObject $connection
+   *   The connection mock.
    * @param \ArrayObject<int|string, mixed> $fields
    *   The upserted fields, filled when fields() is called.
    * @param \ArrayObject<int, mixed> $values
    *   The upserted values, filled when values() is called.
    */
-  private function expectVersionsUpsert(\ArrayObject $fields, \ArrayObject $values): void {
+  private function expectVersionsUpsert(Connection&MockObject $connection, \ArrayObject $fields, \ArrayObject $values): void {
     $upsert = $this->createMock(Upsert::class);
     $upsert->expects($this->once())->method('key')->with('version')->willReturnSelf();
     $upsert->expects($this->once())
@@ -116,7 +170,7 @@ final class DatabaseTest extends UnitTestCase {
       });
     $upsert->expects($this->once())->method('execute');
 
-    $this->connection->expects($this->once())
+    $connection->expects($this->once())
       ->method('upsert')
       ->with(SchemaInterface::LOTTO_VERSIONS)
       ->willReturn($upsert);
@@ -125,13 +179,13 @@ final class DatabaseTest extends UnitTestCase {
   #[Test]
   #[TestDox('selectLotto() calls connection->select() with correct table and alias')]
   public function selectLottoCallsConnectionSelectWithCorrectArgs(): void {
-    $select = $this->createMock(SelectInterface::class);
-    $this->connection->expects($this->once())
+    $select = $this->createStub(SelectInterface::class);
+    $this->mockConnection()->expects($this->once())
       ->method('select')
       ->with(SchemaInterface::LOTTO_DRAWS_TABLE, SchemaInterface::LOTTO_TABLE_ALIAS)
       ->willReturn($select);
 
-    $this->assertSame($select, $this->service->selectLotto());
+    $this->assertSame($select, $this->service()->selectLotto());
   }
 
   #[Test]
@@ -139,7 +193,7 @@ final class DatabaseTest extends UnitTestCase {
   public function getLastRecordReturnsNullWhenExecuteReturnsNull(): void {
     $this->connection->method('select')->willReturn($this->buildSelectStub());
 
-    $this->assertNull($this->service->getLastRecord());
+    $this->assertNull($this->service()->getLastRecord());
   }
 
   #[Test]
@@ -147,30 +201,30 @@ final class DatabaseTest extends UnitTestCase {
   public function getLastRecordReturnsNullWhenFetchAssocReturnsFalse(): void {
     $this->connection->method('select')->willReturn($this->buildSelectStub('fetchAssoc', FALSE));
 
-    $this->assertNull($this->service->getLastRecord());
+    $this->assertNull($this->service()->getLastRecord());
   }
 
   #[Test]
   #[TestDox('getLastRecord() without version returns the last record of all versions')]
   public function getLastRecordWithoutVersionHasNoVersionCondition(): void {
     $record = ['id' => '42', 'version' => 'v5', 'ball_6' => NULL];
-    $select = $this->buildSelectStub('fetchAssoc', $record);
+    $select = $this->buildSelectMock('fetchAssoc', $record);
     $select->expects($this->never())->method('condition');
     $select->expects($this->once())->method('orderBy')->with('id', 'DESC')->willReturnSelf();
     $this->connection->method('select')->willReturn($select);
 
-    $this->assertSame($record, $this->service->getLastRecord());
+    $this->assertSame($record, $this->service()->getLastRecord());
   }
 
   #[Test]
   #[TestDox('getLastRecord() with version restricts the query to that version')]
   public function getLastRecordWithVersionAddsVersionCondition(): void {
     $record = ['id' => '7', 'version' => 'v2'];
-    $select = $this->buildSelectStub('fetchAssoc', $record);
+    $select = $this->buildSelectMock('fetchAssoc', $record);
     $select->expects($this->once())->method('condition')->with('version', 'v2')->willReturnSelf();
     $this->connection->method('select')->willReturn($select);
 
-    $this->assertSame($record, $this->service->getLastRecord(Versions::Second));
+    $this->assertSame($record, $this->service()->getLastRecord(Versions::Second));
   }
 
   #[Test]
@@ -179,7 +233,7 @@ final class DatabaseTest extends UnitTestCase {
     $this->connection->method('select')->willReturn($this->buildSelectStub('fetchAssoc', [0 => 'value']));
 
     $this->expectException(\UnexpectedValueException::class);
-    (void) $this->service->getLastRecord();
+    (void) $this->service()->getLastRecord();
   }
 
   #[Test]
@@ -187,7 +241,7 @@ final class DatabaseTest extends UnitTestCase {
   public function getLastRecordIdReturnsNullWhenExecuteReturnsNull(): void {
     $this->connection->method('select')->willReturn($this->buildSelectStub());
 
-    $this->assertNull($this->service->getLastRecordId());
+    $this->assertNull($this->service()->getLastRecordId());
   }
 
   #[Test]
@@ -195,7 +249,7 @@ final class DatabaseTest extends UnitTestCase {
   public function getLastRecordIdReturnsIntForNumericResult(): void {
     $this->connection->method('select')->willReturn($this->buildSelectStub('fetchField', '42'));
 
-    $this->assertSame(42, $this->service->getLastRecordId());
+    $this->assertSame(42, $this->service()->getLastRecordId());
   }
 
   #[Test]
@@ -203,17 +257,20 @@ final class DatabaseTest extends UnitTestCase {
   public function getCountRecordsReturnsZeroWhenExecuteReturnsNull(): void {
     $this->connection->method('select')->willReturn($this->buildSelectStub());
 
-    $this->assertSame(0, $this->service->getCountRecords(Versions::Fifth));
+    $this->assertSame(0, $this->service()->getCountRecords(Versions::Fifth));
   }
 
   #[Test]
   #[TestDox('getCountRecords() returns correct int when fetchField() returns numeric string')]
   public function getCountRecordsReturnsCorrectIntForNumericResult(): void {
-    $select = $this->buildSelectStub('fetchField', '150');
+    $select = $this->buildSelectMock('fetchField', '150');
     $select->expects($this->once())->method('condition')->with('version', 'v5')->willReturnSelf();
-    $this->connection->method('select')->with(SchemaInterface::LOTTO_VERSIONS)->willReturn($select);
+    $this->mockConnection()->expects($this->once())
+      ->method('select')
+      ->with(SchemaInterface::LOTTO_VERSIONS)
+      ->willReturn($select);
 
-    $this->assertSame(150, $this->service->getCountRecords(Versions::Fifth));
+    $this->assertSame(150, $this->service()->getCountRecords(Versions::Fifth));
   }
 
   #[Test]
@@ -221,10 +278,11 @@ final class DatabaseTest extends UnitTestCase {
   public function updateDrawsCountUpsertsVersionRow(): void {
     $fields = new \ArrayObject();
     $values = new \ArrayObject();
-    $this->expectVersionsUpsert($fields, $values);
-    $this->connection->expects($this->never())->method('select');
+    $connection = $this->mockConnection();
+    $this->expectVersionsUpsert($connection, $fields, $values);
+    $connection->expects($this->never())->method('select');
 
-    $this->service->updateDrawsCount(Versions::Fifth, 5);
+    $this->service()->updateDrawsCount(Versions::Fifth, 5);
 
     $this->assertSame('version', $fields[0]);
     $this->assertInstanceOf(UpsertUpdateExpression::class, $fields['draws_count']);
@@ -241,26 +299,31 @@ final class DatabaseTest extends UnitTestCase {
   public function importCsvFileReturnsEarlyWhenNoFilteredData(): void {
     $this->csvHelper->method('csvToArray')->willReturn([]);
     $this->csvHelper->method('arrayFilter')->willReturn([]);
-    $this->connection->method('select')->willReturn($this->buildSelectStub());
-    $this->connection->expects($this->never())->method('insert');
-    $this->connection->expects($this->never())->method('upsert');
-    $this->connection->expects($this->never())->method('startTransaction');
-    $this->invalidator->expects($this->never())->method('invalidateTags');
+    $connection = $this->mockConnection();
+    $connection->method('select')->willReturn($this->buildSelectStub());
+    $connection->expects($this->never())->method('insert');
+    $connection->expects($this->never())->method('upsert');
+    $connection->expects($this->never())->method('startTransaction');
+    $invalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
+    $invalidator->expects($this->never())->method('invalidateTags');
+    $this->invalidator = $invalidator;
 
-    $this->assertSame(0, $this->service->importCsvFile(Versions::Fifth));
+    $this->assertSame(0, $this->service()->importCsvFile(Versions::Fifth));
   }
 
   #[Test]
   #[TestDox('importCsvFile() reads the given file path instead of the versioned file')]
   public function importCsvFileReadsGivenFilePath(): void {
-    $this->csvHelper->expects($this->once())
+    $csv_helper = $this->createMock(CsvHelperInterface::class);
+    $csv_helper->expects($this->once())
       ->method('csvToArray')
       ->with('/tmp/loto_201911.csv')
       ->willReturn([]);
-    $this->csvHelper->method('arrayFilter')->willReturn([]);
+    $csv_helper->method('arrayFilter')->willReturn([]);
+    $this->csvHelper = $csv_helper;
     $this->connection->method('select')->willReturn($this->buildSelectStub());
 
-    $this->service->importCsvFile(Versions::Fifth, '/tmp/loto_201911.csv');
+    $this->service()->importCsvFile(Versions::Fifth, '/tmp/loto_201911.csv');
   }
 
   #[Test]
@@ -273,14 +336,16 @@ final class DatabaseTest extends UnitTestCase {
       202311061 => ['version' => 'v5', 'year' => 2023],
     ];
 
-    $this->csvHelper->expects($this->once())
+    $csv_helper = $this->createMock(CsvHelperInterface::class);
+    $csv_helper->expects($this->once())
       ->method('csvToArray')
       ->with(Versions::Fifth->filePath())
       ->willReturn($csv_data);
-    $this->csvHelper->expects($this->once())
+    $csv_helper->expects($this->once())
       ->method('arrayFilter')
       ->with($csv_data, Versions::Fifth, $last_record)
       ->willReturn($records);
+    $this->csvHelper = $csv_helper;
     $this->schema->method('lottoDrawsColumns')->willReturn([
       Column::serial(name: 'id'),
       Column::char(name: 'version'),
@@ -288,9 +353,10 @@ final class DatabaseTest extends UnitTestCase {
     ]);
 
     // Last record is searched in the imported version only.
-    $select = $this->buildSelectStub('fetchAssoc', $last_record);
+    $select = $this->buildSelectMock('fetchAssoc', $last_record);
     $select->expects($this->once())->method('condition')->with('version', 'v5')->willReturnSelf();
-    $this->connection->method('select')->willReturn($select);
+    $connection = $this->mockConnection();
+    $connection->method('select')->willReturn($select);
 
     $values = [];
     $insert = $this->createMock(Insert::class);
@@ -303,20 +369,23 @@ final class DatabaseTest extends UnitTestCase {
         return $insert;
       });
     $insert->expects($this->once())->method('execute');
-    $this->connection->expects($this->once())->method('insert')
+    $connection->expects($this->once())->method('insert')
       ->with(SchemaInterface::LOTTO_DRAWS_TABLE)
       ->willReturn($insert);
 
     $versions_fields = new \ArrayObject();
     $versions_values = new \ArrayObject();
-    $this->expectVersionsUpsert($versions_fields, $versions_values);
-    $this->transactionManager->expects($this->once())->method('unpile')->with('drupal_transaction', '1');
-    $this->transactionManager->expects($this->never())->method('rollback');
-    $this->invalidator->expects($this->once())
+    $this->expectVersionsUpsert($connection, $versions_fields, $versions_values);
+    $transaction_manager = $this->mockTransactions($connection);
+    $transaction_manager->expects($this->once())->method('unpile')->with('drupal_transaction', '1');
+    $transaction_manager->expects($this->never())->method('rollback');
+    $invalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
+    $invalidator->expects($this->once())
       ->method('invalidateTags')
       ->with([SchemaInterface::LOTTO_DRAWS_CACHE_TAG]);
+    $this->invalidator = $invalidator;
 
-    $this->assertSame(2, $this->service->importCsvFile(Versions::Fifth));
+    $this->assertSame(2, $this->service()->importCsvFile(Versions::Fifth));
     $this->assertSame(array_values($records), $values);
     $this->assertSame(['v5', 2], $versions_values->getArrayCopy());
   }
@@ -336,13 +405,16 @@ final class DatabaseTest extends UnitTestCase {
     $this->connection->method('insert')->willReturn($insert);
     $this->connection->method('upsert')->willThrowException(new DatabaseExceptionWrapper('Upsert failed'));
 
-    $this->transactionManager->expects($this->once())->method('rollback')->with('drupal_transaction', '1');
-    $this->transactionManager->expects($this->never())->method('unpile');
-    $this->invalidator->expects($this->never())->method('invalidateTags');
+    $transaction_manager = $this->mockTransactions($this->connection);
+    $transaction_manager->expects($this->once())->method('rollback')->with('drupal_transaction', '1');
+    $transaction_manager->expects($this->never())->method('unpile');
+    $invalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
+    $invalidator->expects($this->never())->method('invalidateTags');
+    $this->invalidator = $invalidator;
     $this->expectException(DatabaseExceptionWrapper::class);
     $this->expectExceptionMessage('Upsert failed');
 
-    $this->service->importCsvFile(Versions::Fifth);
+    $this->service()->importCsvFile(Versions::Fifth);
   }
 
 }

@@ -1,5 +1,7 @@
-extends = "vendor/johnatas-x/angry-bearded/config/mago.toml"
-php-version = "8.5.0"
+extends = [
+  "vendor/drupal/mago/drupal.mago.toml",
+  "vendor/johnatas-x/angry-bearded/config/mago.toml",
+]
 
 [linter.rules]
 cyclomatic-complexity = { enabled = true, threshold = 50, method-threshold = 11 }

@@ -8,7 +8,7 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\jpf_utils\Traits\EnumToArrayTrait;
 
 /**
- * Available balls.
+ * Balls of a draw (numbered, complementary, lucky), with their number ranges.
  */
 enum Balls: string {
 

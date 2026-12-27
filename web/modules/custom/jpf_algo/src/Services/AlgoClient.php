@@ -6,7 +6,7 @@ namespace Drupal\jpf_algo\Services;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Site\Settings;
-use Drupal\jpf_algo\Exception\AlgoApiFailure;
+use Drupal\jpf_algo\Exception\AlgoApiException;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
 use Drupal\jpf_utils\Enum\Days;
@@ -134,14 +134,14 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * @return string
    *   The key.
    *
-   * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiException
    *   Missing or too short key.
    */
   private function key(): string {
     $key = Settings::get(self::KEY_SETTING, '');
 
     if (!is_string($key) || strlen($key) < self::MIN_KEY_LENGTH) {
-      throw new AlgoApiFailure('Python API key missing or too short.');
+      throw new AlgoApiException('Python API key missing or too short.');
     }
 
     return $key;
@@ -156,7 +156,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * @return string
    *   The JSON body.
    *
-   * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiException
    *   JSON encoding failure.
    */
   private function requestBody(?Days $draw_day): string {
@@ -164,7 +164,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
       return json_encode(['draw_day' => $draw_day?->value], JSON_THROW_ON_ERROR);
     }
     catch (\JsonException $exception) {
-      throw new AlgoApiFailure('Invalid Python API request.', previous: $exception);
+      throw new AlgoApiException('Invalid Python API request.', previous: $exception);
     }
   }
 
@@ -183,7 +183,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * @return \Psr\Http\Message\ResponseInterface
    *   The successful response.
    *
-   * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiException
    *   Unreachable API or HTTP error.
    */
   private function send(string $path, string $timestamp, string $signature, string $body): ResponseInterface {
@@ -209,11 +209,11 @@ final readonly class AlgoClient implements AlgoClientInterface {
       ]);
     }
     catch (GuzzleException $exception) {
-      throw new AlgoApiFailure('Python API unreachable.', previous: $exception);
+      throw new AlgoApiException('Python API unreachable.', previous: $exception);
     }
 
     if ($response->getStatusCode() !== Response::HTTP_OK) {
-      throw new AlgoApiFailure(sprintf('Python API error (HTTP %d).', $response->getStatusCode()));
+      throw new AlgoApiException(sprintf('Python API error (HTTP %d).', $response->getStatusCode()));
     }
 
     return $response;
@@ -231,7 +231,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * @param string $body
    *   The response body.
    *
-   * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiException
    *   Missing, invalid or stale signature.
    */
   private function verifyResponse(
@@ -246,7 +246,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
     $expected = self::sign($key, self::RESPONSE_METHOD, $request_signature, $timestamp, $body);
 
     if (!$is_fresh || !hash_equals($expected, $response->getHeaderLine(self::SIGNATURE_HEADER))) {
-      throw new AlgoApiFailure('Invalid Python API response signature.');
+      throw new AlgoApiException('Invalid Python API response signature.');
     }
   }
 
@@ -261,7 +261,7 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * @return array{balls: list<int>, lucky: int}
    *   The prediction, classic balls sorted.
    *
-   * @throws \Drupal\jpf_algo\Exception\AlgoApiFailure
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiException
    *   Invalid JSON or prediction.
    */
   private function validate(Versions $version, string $body): array {
@@ -269,18 +269,18 @@ final readonly class AlgoClient implements AlgoClientInterface {
       $data = json_decode($body, TRUE, 3, JSON_THROW_ON_ERROR);
     }
     catch (\JsonException $exception) {
-      throw new AlgoApiFailure('Invalid Python API JSON.', previous: $exception);
+      throw new AlgoApiException('Invalid Python API JSON.', previous: $exception);
     }
 
     if (!is_array($data) || ($data['version'] ?? NULL) !== $version->value) {
-      throw new AlgoApiFailure('Invalid Python API prediction version.');
+      throw new AlgoApiException('Invalid Python API prediction version.');
     }
 
     $balls = $this->validBalls($version, $data['balls'] ?? NULL);
     $lucky = $data['lucky'] ?? NULL;
 
     if ($balls === NULL || !is_int($lucky) || !in_array($lucky, Balls::luckyNumbers(), TRUE)) {
-      throw new AlgoApiFailure('Invalid Python API prediction.');
+      throw new AlgoApiException('Invalid Python API prediction.');
     }
 
     return ['balls' => $balls, 'lucky' => $lucky];

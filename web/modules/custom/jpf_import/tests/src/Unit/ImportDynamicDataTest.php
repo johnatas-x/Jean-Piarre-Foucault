@@ -30,7 +30,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LogLevel;
 
 #[CoversClass(ImportDynamicData::class)]
@@ -41,9 +41,8 @@ final class ImportDynamicDataTest extends UnitTestCase {
   use UltimateCronConstantsTrait;
 
   private ContainerBuilder $testContainer;
-  private DateFormatterInterface&MockObject $dateFormatter;
-  private LoggerChannelInterface&MockObject $loggerChannel;
-  private EntityStorageInterface&MockObject $cronStorage;
+  private LoggerChannelInterface&Stub $loggerChannel;
+  private EntityStorageInterface&Stub $cronStorage;
   private string $tempDirectory;
 
   /**
@@ -54,27 +53,26 @@ final class ImportDynamicDataTest extends UnitTestCase {
 
     self::defineUltimateCronConstants();
 
-    $this->loggerChannel = $this->createMock(LoggerChannelInterface::class);
-    $logger_factory = $this->createMock(LoggerChannelFactoryInterface::class);
-    $logger_factory->method('get')->willReturn($this->loggerChannel);
+    // A test may replace the logger channel stub with a mock.
+    $this->loggerChannel = $this->createStub(LoggerChannelInterface::class);
+    $logger_factory = $this->createStub(LoggerChannelFactoryInterface::class);
+    $logger_factory->method('get')->willReturnCallback(fn (): LoggerChannelInterface => $this->loggerChannel);
 
-    $this->dateFormatter = $this->createMock(DateFormatterInterface::class);
-
-    $this->cronStorage = $this->createMock(EntityStorageInterface::class);
-    $entity_type_manager = $this->createMock(EntityTypeManagerInterface::class);
-    $entity_type_manager->method('getStorage')
-      ->with('ultimate_cron_job')
-      ->willReturn($this->cronStorage);
+    $this->cronStorage = $this->createStub(EntityStorageInterface::class);
+    $entity_type_manager = $this->createStub(EntityTypeManagerInterface::class);
+    $entity_type_manager->method('getStorage')->willReturnMap([
+      ['ultimate_cron_job', $this->cronStorage],
+    ]);
 
     $this->testContainer = new ContainerBuilder();
     $this->testContainer->set('string_translation', $this->getStringTranslationStub());
     $this->testContainer->set('entity_type.manager', $entity_type_manager);
-    $this->testContainer->set('date.formatter', $this->dateFormatter);
+    $this->testContainer->set('date.formatter', $this->createStub(DateFormatterInterface::class));
     $this->testContainer->set('logger.factory', $logger_factory);
 
     $this->tempDirectory = sys_get_temp_dir() . '/' . uniqid('jpf_import_test_', TRUE);
     mkdir($this->tempDirectory);
-    $file_system = $this->createMock(FileSystemInterface::class);
+    $file_system = $this->createStub(FileSystemInterface::class);
     $file_system->method('getTempDirectory')->willReturn($this->tempDirectory);
     $this->testContainer->set('file_system', $file_system);
 
@@ -114,9 +112,9 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $log_entry = new \stdClass();
     $log_entry->end_time = $end_time;
 
-    $cron_job = $this->createMock(CronJobInterface::class);
+    $cron_job = $this->createStub(CronJobInterface::class);
     $cron_job->method('loadLatestLogEntry')->willReturn($log_entry);
-    $this->cronStorage->method('load')->with('import_dynamic_data')->willReturn($cron_job);
+    $this->cronStorage->method('load')->willReturnMap([['import_dynamic_data', $cron_job]]);
   }
 
   /**
@@ -189,7 +187,7 @@ final class ImportDynamicDataTest extends UnitTestCase {
   #[Test]
   #[TestDox('lastRun() returns Unknown when cron entity is not found')]
   public function lastRunReturnsUnknownWhenCronEntityNotFound(): void {
-    $this->cronStorage->method('load')->with('import_dynamic_data')->willReturn(NULL);
+    $this->cronStorage->method('load')->willReturnMap([['import_dynamic_data', NULL]]);
 
     $this->assertSame('Unknown', ImportDynamicData::lastRun());
   }
@@ -206,7 +204,9 @@ final class ImportDynamicDataTest extends UnitTestCase {
   #[TestDox('lastRun() returns Never when log entry end_time is 0 (job never run)')]
   public function lastRunReturnsNeverWhenEndTimeIsZero(): void {
     $this->mockLatestLogEntry(0);
-    $this->dateFormatter->expects($this->never())->method('format');
+    $date_formatter = $this->createMock(DateFormatterInterface::class);
+    $date_formatter->expects($this->never())->method('format');
+    $this->testContainer->set('date.formatter', $date_formatter);
 
     $this->assertSame('Never', ImportDynamicData::lastRun());
   }
@@ -215,9 +215,12 @@ final class ImportDynamicDataTest extends UnitTestCase {
   #[TestDox('lastRun() returns formatted date when log entry end_time is numeric')]
   public function lastRunReturnsFormattedDateWhenEndTimeIsNumeric(): void {
     $this->mockLatestLogEntry('1234567890');
-    $this->dateFormatter->method('format')
+    $date_formatter = $this->createMock(DateFormatterInterface::class);
+    $date_formatter->expects($this->once())
+      ->method('format')
       ->with(1234567890, 'long')
       ->willReturn('February 13, 2009');
+    $this->testContainer->set('date.formatter', $date_formatter);
 
     $this->assertSame('February 13, 2009', ImportDynamicData::lastRun());
   }
@@ -228,13 +231,15 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $this->cronStorage->method('load')
       ->willThrowException(new \RuntimeException('Storage failure'));
 
-    $this->loggerChannel->expects($this->once())
+    $logger_channel = $this->createMock(LoggerChannelInterface::class);
+    $logger_channel->expects($this->once())
       ->method('log')
       ->with(
         LogLevel::ERROR,
         Error::DEFAULT_ERROR_MESSAGE,
         $this->callback(static fn (array $context): bool => $context['@message'] === 'Storage failure'),
       );
+    $this->loggerChannel = $logger_channel;
 
     $this->assertSame('Unknown', ImportDynamicData::lastRun());
   }
@@ -246,7 +251,7 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $http_handler = $this->setUpImportServices('not a zip archive', FALSE);
 
     try {
-      ImportDynamicData::import($this->createMock(CronJobInterface::class));
+      ImportDynamicData::import($this->createStub(CronJobInterface::class));
       $this->fail('RuntimeException expected.');
     }
     catch (\RuntimeException $exception) {
@@ -273,7 +278,7 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $this->setUpImportServices((string) file_get_contents($zip_path), TRUE, $imported_content);
     unlink($zip_path);
 
-    ImportDynamicData::import($this->createMock(CronJobInterface::class));
+    ImportDynamicData::import($this->createStub(CronJobInterface::class));
 
     $this->assertSame($csv_content, $imported_content);
     $this->assertFileDoesNotExist($this->tempFilePath(Versions::ARCHIVE_EXTENSION));
@@ -296,7 +301,7 @@ final class ImportDynamicDataTest extends UnitTestCase {
     $this->setUpImportServices((string) file_get_contents($zip_path), TRUE, $imported_content, 0);
     unlink($zip_path);
 
-    ImportDynamicData::import($this->createMock(CronJobInterface::class));
+    ImportDynamicData::import($this->createStub(CronJobInterface::class));
 
     $this->assertNotNull($imported_content);
     $this->assertFileDoesNotExist($this->tempFilePath(Versions::FILE_EXTENSION));

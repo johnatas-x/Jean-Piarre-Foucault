@@ -4,7 +4,7 @@
 ## About the Project 🎩
 Welcome to **Jean-Piarre Foucault** – the ultimate tool for predicting French lottery draws. Inspired by the legendary Jean-Pierre Foucault (yes, *that* one from *Who Wants to Be a Millionaire*) and powered by artificial intelligence, this project is here to make you question randomness itself.
 
-This project combines **Docker**, **Python** (for the hidden logic and deep learning magic), and **Drupal 11** (for the web and database side, because, let’s face it, I’m pretty good at it).
+This project combines **Docker**, **Python** (for the hidden logic and deep learning magic), and **Drupal 12** (for the web and database side, because, let’s face it, I’m pretty good at it).
 
 ## The Mystery of Python Magic 🧪✨
 Do you *really* believe in randomness? Think again. This project’s secret sauce is a hefty dose of Python that digs into patterns the average eye can’t see. And here’s something to ponder:
@@ -31,11 +31,11 @@ Drupal runs on [FrankenPHP](https://frankenphp.dev) (Caddy + PHP 8.5 ZTS) via th
 > [!NOTE]
 > **Worker mode** (the real speed boost) will be enabled as soon as Drupal core supports it — see [#2218651](https://www.drupal.org/project/drupal/issues/2218651), [#3626107](https://www.drupal.org/project/drupal/issues/3626107) and [#3494917](https://www.drupal.org/project/drupal/issues/3494917).
 
-## Drupal 12? Almost There. 🔜
-Custom code, contrib modules and core patches are all ready for Drupal 12 (Upgrade Status has nothing left to say). Ultimate Cron has no Drupal 12 release yet, so it runs on its `2.x-dev` branch, patched with [MR !100](https://git.drupalcode.org/project/ultimate_cron/-/merge_requests/100) (its commands ported to `dr`).
+## Drupal 12? Done. ✅
+Running on **Drupal 12** with **Drush 15**, whose commands all live in core's `dr` now. Ultimate Cron has no Drupal 12 release yet, so it runs on its `2.x-dev` branch, patched with [MR !100](https://git.drupalcode.org/project/ultimate_cron/-/merge_requests/100) (its commands ported to `dr`).
 
 > [!NOTE]
-> The **only blocker is Drush**: Drush 13 doesn't support Drupal 12, and [Drush 15](https://weitzman.github.io/blog/drush-15) (still a release candidate) drops `site:install` (used by `ddev init`) and `locale:*` (used by `ddev trans-import`). The upgrade will happen once Drush 15 is stable, or once core's `dr` can install from existing config ([#3638691](https://www.drupal.org/project/drupal/issues/3638691)).
+> Drush 15 drops `site:install` and `locale:*`: `ddev init` uses core's `dr install --existing-config` (patch of [#3638691](https://www.drupal.org/project/drupal/issues/3638691), extended to the database of `settings.php`) and `ddev trans-import` core's future `dr locale:*` commands (patch of [#3646414](https://www.drupal.org/project/drupal/issues/3646414)). Core releases no longer ship tests: `drupal/core` is installed from source (`preferred-install`).
 
 ## Quality Code? You Bet. 🔍
 Run `ddev quality` to unleash the *“very hard”* quality check tools. If your code survives this, it's ready for anything.

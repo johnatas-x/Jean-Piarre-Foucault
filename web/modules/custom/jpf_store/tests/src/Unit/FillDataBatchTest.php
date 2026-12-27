@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Drupal\Tests\jpf_store\Unit;
 
+use Drupal\Core\Logger\LoggerChannelInterface;
 use Drupal\Core\Utility\Error;
 use Drupal\jpf_store\Batch\FillDataBatch;
 use Drupal\jpf_store\Enum\Versions;
@@ -15,7 +16,6 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use PHPUnit\Framework\MockObject\MockObject;
 use Psr\Log\LogLevel;
 
 #[CoversClass(FillDataBatch::class)]
@@ -24,17 +24,6 @@ use Psr\Log\LogLevel;
 final class FillDataBatchTest extends UnitTestCase {
 
   use BatchContainerTrait;
-
-  private DatabaseInterface&MockObject $database;
-
-  /**
-   * {@inheritdoc}
-   */
-  protected function setUp(): void {
-    parent::setUp();
-
-    $this->database = $this->createMock(DatabaseInterface::class);
-  }
 
   #[Test]
   #[TestDox('operations() returns one operation per version string')]
@@ -63,10 +52,11 @@ final class FillDataBatchTest extends UnitTestCase {
   #[Test]
   #[TestDox('process() on success imports the CSV of the given version and increments success counter')]
   public function processOnSuccessImportsVersionAndIncrementsSuccessCounter(): void {
-    $this->database->expects($this->once())
+    $database = $this->createMock(DatabaseInterface::class);
+    $database->expects($this->once())
       ->method('importCsvFile')
       ->with(Versions::Second);
-    $this->setUpBatchContainer(Database::class, $this->database);
+    $this->setUpBatchContainer(Database::class, $database);
 
     $context = [];
     FillDataBatch::process(Versions::Second, $context);
@@ -79,11 +69,13 @@ final class FillDataBatchTest extends UnitTestCase {
   #[Test]
   #[TestDox('process() on exception logs it, increments error counter and sets message in context')]
   public function processOnExceptionLogsAndIncrementsErrorCounter(): void {
-    $this->database->method('importCsvFile')->willThrowException(new \RuntimeException('import error'));
-    $logger = $this->setUpBatchContainer(Database::class, $this->database);
+    $database = $this->createStub(DatabaseInterface::class);
+    $database->method('importCsvFile')->willThrowException(new \RuntimeException('import error'));
+    $logger = $this->createMock(LoggerChannelInterface::class);
     $logger->expects($this->once())
       ->method('log')
       ->with(LogLevel::ERROR, Error::DEFAULT_ERROR_MESSAGE, $this->anything());
+    $this->setUpBatchContainer(Database::class, $database, $logger);
 
     $context = [];
     FillDataBatch::process(Versions::Fifth, $context);

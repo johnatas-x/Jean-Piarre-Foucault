@@ -47,7 +47,7 @@ final class ChartBuilderTest extends UnitTestCase {
   #[Test]
   #[TestDox('delayChart() returns an empty array without data')]
   public function delayChartWithoutData(): void {
-    $this->chartData->method('ballDelays')->willReturn([]);
+    $this->chartData->expects($this->once())->method('ballDelays')->willReturn([]);
 
     $this->assertSame([], $this->builder->delayChart(SchemaInterface::LOTTO_STATS_BALLS_TABLE));
   }
@@ -96,7 +96,7 @@ final class ChartBuilderTest extends UnitTestCase {
   #[Test]
   #[TestDox('delayChart() of the lucky balls uses the lucky role')]
   public function delayChartOfLuckyBalls(): void {
-    $this->chartData->method('ballDelays')->willReturn([['ball' => 2, 'elapsed' => 10, 'frequency' => 10]]);
+    $this->chartData->expects($this->once())->method('ballDelays')->willReturn([['ball' => 2, 'elapsed' => 10, 'frequency' => 10]]);
 
     $chart = $this->builder->delayChart(SchemaInterface::LOTTO_STATS_LUCKY_TABLE);
 
@@ -109,7 +109,7 @@ final class ChartBuilderTest extends UnitTestCase {
   #[Test]
   #[TestDox('performanceChart() returns an empty array without prediction having a draw')]
   public function performanceChartWithoutData(): void {
-    $this->chartData->method('predictionResults')->willReturn([]);
+    $this->chartData->expects($this->once())->method('predictionResults')->willReturn([]);
 
     $this->assertSame([], $this->builder->performanceChart(Versions::Fifth));
   }
@@ -158,7 +158,7 @@ final class ChartBuilderTest extends UnitTestCase {
   #[Test]
   #[TestDox('trendChart() returns an empty array with less predictions than the window')]
   public function trendChartWithoutEnoughData(): void {
-    $this->chartData->method('predictionResults')->willReturn(array_fill(0, ChartBuilderInterface::TREND_WINDOW - 1, [
+    $this->chartData->expects($this->once())->method('predictionResults')->willReturn(array_fill(0, ChartBuilderInterface::TREND_WINDOW - 1, [
       'draw_id' => 1,
       'date' => 0,
       'matches' => 1,

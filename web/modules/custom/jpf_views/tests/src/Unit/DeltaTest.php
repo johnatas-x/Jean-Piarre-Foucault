@@ -188,7 +188,7 @@ final class DeltaTest extends UnitTestCase {
   #[Test]
   #[TestDox('Cache metadata: stats tag, timezone context and max-age one day for Delta, permanent for other fields')]
   public function cacheMetadata(): void {
-    $last_date = new CustomLastDate([], 'custom_last_date', [], $this->createMock(DateFormatterInterface::class));
+    $last_date = new CustomLastDate([], 'custom_last_date', [], $this->createStub(DateFormatterInterface::class));
 
     $this->assertSame([SchemaInterface::LOTTO_STATS_CACHE_TAG], $this->field->getCacheTags());
     $this->assertSame(['timezone'], $this->field->getCacheContexts());

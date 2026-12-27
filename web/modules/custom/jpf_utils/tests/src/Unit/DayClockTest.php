@@ -53,7 +53,7 @@ final class DayClockTest extends UnitTestCase {
    *   The clock.
    */
   private function clock(string $request_time): DayClock {
-    $time = $this->createMock(TimeInterface::class);
+    $time = $this->createStub(TimeInterface::class);
     $time->method('getRequestTime')->willReturn(new \DateTimeImmutable($request_time)->getTimestamp());
 
     return new DayClock($time);

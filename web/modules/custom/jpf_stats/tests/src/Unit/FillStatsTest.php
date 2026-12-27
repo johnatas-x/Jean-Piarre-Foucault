@@ -22,6 +22,7 @@ use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
 use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 
 #[CoversClass(FillStats::class)]
 #[Group('Custom')]
@@ -45,7 +46,7 @@ final class FillStatsTest extends UnitTestCase {
   private const array RANGE = ['first' => '20230101', 'last' => '20231210'];
 
   private Connection&MockObject $databaseConnection;
-  private DatabaseInterface&MockObject $jpfDatabase;
+  private DatabaseInterface&Stub $jpfDatabase;
   private FillStats $service;
 
   /**
@@ -55,7 +56,7 @@ final class FillStatsTest extends UnitTestCase {
     parent::setUp();
 
     $this->databaseConnection = $this->createMock(Connection::class);
-    $this->jpfDatabase = $this->createMock(DatabaseInterface::class);
+    $this->jpfDatabase = $this->createStub(DatabaseInterface::class);
     $this->jpfDatabase->method('getCountRecords')->willReturn(self::TOTAL_COUNT);
 
     $this->service = new FillStats($this->databaseConnection, $this->jpfDatabase);
@@ -70,16 +71,16 @@ final class FillStatsTest extends UnitTestCase {
    *   The value returned by the fetch method.
    *
    * @return \Drupal\Core\Database\Query\SelectInterface
-   *   The select mock.
+   *   The select stub.
    */
   private function buildSelectStub(string $fetch_method, mixed $result): SelectInterface {
-    $statement = $this->createMock(StatementInterface::class);
+    $statement = $this->createStub(StatementInterface::class);
     $statement->method($fetch_method)->willReturn($result);
 
-    $condition = $this->createMock(ConditionInterface::class);
+    $condition = $this->createStub(ConditionInterface::class);
     $condition->method('condition')->willReturnSelf();
 
-    $select = $this->createMock(SelectInterface::class);
+    $select = $this->createStub(SelectInterface::class);
 
     foreach (['fields', 'condition', 'orderBy', 'range', 'groupBy'] as $method) {
       $select->method($method)->willReturnSelf();
@@ -181,7 +182,7 @@ final class FillStatsTest extends UnitTestCase {
   #[Test]
   #[TestDox('fillBallStats() stores a percentage of 100 when the ball is in every draw')]
   public function fillBallStatsStoresFullPercentage(): void {
-    $jpf_database = $this->createMock(DatabaseInterface::class);
+    $jpf_database = $this->createStub(DatabaseInterface::class);
     $jpf_database->method('getCountRecords')->willReturn(50);
     $jpf_database->method('selectLotto')->willReturnOnConsecutiveCalls(
       $this->buildSelectStub('fetchField', '50'),

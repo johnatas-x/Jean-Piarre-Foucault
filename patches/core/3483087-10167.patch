@@ -1,73 +1,19 @@
-From 1f06f65e5cd490d27488aab65f5dca9c5abb4c3d Mon Sep 17 00:00:00 2001
-From: Alexey Murz Korepov <MurzNN@gmail.com>
-Date: Wed, 13 Nov 2024 14:24:15 +0400
-Subject: [PATCH 1/6] Extend the documentation
-
----
- core/modules/locale/locale.api.php | 5 +++++
- 1 file changed, 5 insertions(+)
-
 diff --git a/core/modules/locale/locale.api.php b/core/modules/locale/locale.api.php
-index 52496a083456..7ea7d4fbeaf3 100644
+index 52496a0834565af214f7b7f39890f9dfa0df59e6..1b438c3c55115bbcf74ec9465da60e51034b3f05 100644
 --- a/core/modules/locale/locale.api.php
 +++ b/core/modules/locale/locale.api.php
-@@ -41,6 +41,11 @@
+@@ -41,6 +41,10 @@
   * @code
   * 'interface translation server pattern': public://translations/%project-%version.%language.po
   * @endcode
-+ * And an additional streamwrapper "module://" is available to set the relative
-+ * path to the current module:
++ * Streamwrapper "extension://" addresses paths relative to the current project.
 + * @code
-+ * 'interface translation server pattern': module://translations/%version.%language.po
++ * 'interface translation server pattern': extension://translations/%version.%language.po
 + * @endcode
   *
   * Multiple custom modules or themes sharing the same po file should have
   * matching definitions. Such as modules and sub-modules or multiple modules in
--- 
-GitLab
-
-
-From dd5f16c282ab700103cc7345f15f3e2faf1d08fa Mon Sep 17 00:00:00 2001
-From: Liam Morland <liam@openplus.ca>
-Date: Mon, 16 Jun 2025 12:21:09 -0400
-Subject: [PATCH 2/6] Improve addition to the documentation
-
----
- core/modules/locale/locale.api.php | 3 +--
- 1 file changed, 1 insertion(+), 2 deletions(-)
-
-diff --git a/core/modules/locale/locale.api.php b/core/modules/locale/locale.api.php
-index 7ea7d4fbeaf3..a9b3a9ee5227 100644
---- a/core/modules/locale/locale.api.php
-+++ b/core/modules/locale/locale.api.php
-@@ -41,8 +41,7 @@
-  * @code
-  * 'interface translation server pattern': public://translations/%project-%version.%language.po
-  * @endcode
-- * And an additional streamwrapper "module://" is available to set the relative
-- * path to the current module:
-+ * Streamwrapper "module://" addresses paths relative to the current project.
-  * @code
-  * 'interface translation server pattern': module://translations/%version.%language.po
-  * @endcode
--- 
-GitLab
-
-
-From 4e5bda1e42c3f57bdcb390866c5b15ee657026a9 Mon Sep 17 00:00:00 2001
-From: Liam Morland <liam@openplus.ca>
-Date: Mon, 16 Jun 2025 12:21:29 -0400
-Subject: [PATCH 3/6] Improve documentation for existing relative paths
-
----
- core/modules/locale/locale.api.php | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-
-diff --git a/core/modules/locale/locale.api.php b/core/modules/locale/locale.api.php
-index a9b3a9ee5227..ea7af1357ddb 100644
---- a/core/modules/locale/locale.api.php
-+++ b/core/modules/locale/locale.api.php
-@@ -73,8 +73,8 @@
+@@ -69,8 +73,8 @@
   *   the same project name will be listed as one the translation status list.
   * - "interface translation server pattern": URL of the .po translation files
   *   used to download the files from. The URL contains tokens which will be
@@ -78,53 +24,8 @@ index a9b3a9ee5227..ea7af1357ddb 100644
   *
   * The following tokens are available for the server pattern:
   * - "%core": Core version. Value example: "8.x".
--- 
-GitLab
-
-
-From 65caa85f968e314ce48e09ff94e02d5710842c0b Mon Sep 17 00:00:00 2001
-From: Sylvain VANEL <sylvain.vanel@kleegroup.com>
-Date: Wed, 16 Jul 2025 15:09:35 +0200
-Subject: [PATCH 4/6] Check the `extension://` prefix in the translation server
- path and replace it with the actual extension path
-
----
- core/modules/locale/locale.api.php | 4 ++--
- 1 file changed, 2 insertions(+), 2 deletions(-)
-
-diff --git a/core/modules/locale/locale.api.php b/core/modules/locale/locale.api.php
-index ea7af1357ddb..1b438c3c5511 100644
---- a/core/modules/locale/locale.api.php
-+++ b/core/modules/locale/locale.api.php
-@@ -41,9 +41,9 @@
-  * @code
-  * 'interface translation server pattern': public://translations/%project-%version.%language.po
-  * @endcode
-- * Streamwrapper "module://" addresses paths relative to the current project.
-+ * Streamwrapper "extension://" addresses paths relative to the current project.
-  * @code
-- * 'interface translation server pattern': module://translations/%version.%language.po
-+ * 'interface translation server pattern': extension://translations/%version.%language.po
-  * @endcode
-  *
-  * Multiple custom modules or themes sharing the same po file should have
--- 
-GitLab
-
-
-From d240fb75b25cd48a83c285328185fff3d9210b28 Mon Sep 17 00:00:00 2001
-From: Sylvain VANEL <sylvain.vanel@kleegroup.com>
-Date: Sat, 4 Jul 2026 13:37:52 +0200
-Subject: [PATCH 5/6] Re-apply module:// and extension:// server pattern
- handling on the refactored code
-
-Co-authored-by: Alexey Murz Korepov <MurzNN@gmail.com>
----
- .../locale/src/LocaleProjectRepository.php      | 17 +++++++++++++++++
- 1 file changed, 17 insertions(+)
-
 diff --git a/core/modules/locale/src/LocaleProjectRepository.php b/core/modules/locale/src/LocaleProjectRepository.php
-index 483cce7ef90c..315ff88aa542 100644
+index 483cce7ef90c868b783f3ed68cc1c6aeb4de86d8..2b766ac10d15ae452424abd1a5037d9d9a861f21 100644
 --- a/core/modules/locale/src/LocaleProjectRepository.php
 +++ b/core/modules/locale/src/LocaleProjectRepository.php
 @@ -7,6 +7,7 @@
@@ -147,8 +48,8 @@ index 483cce7ef90c..315ff88aa542 100644
          }
        }
  
-+      // Check for the `extension://` prefix in the translation server pattern and
-+      // replace it to the current extension path.
++      // Check for the `extension://` prefix in the translation server pattern
++      // and replace it to the current extension path.
 +      if (
 +        isset($data['info']['interface translation server pattern'])
 +        && str_starts_with($data['info']['interface translation server pattern'], 'extension://')
@@ -165,84 +66,3 @@ index 483cce7ef90c..315ff88aa542 100644
        $refreshed_projects[$name] = new LocaleTranslatableProject(
          name: $name,
          type: $data['project_type'],
--- 
-GitLab
-
-
-From ba21ba638a24e9826f374db540f23205e3faca1f Mon Sep 17 00:00:00 2001
-From: Sylvain VANEL <sylvain.vanel@kleegroup.com>
-Date: Sat, 4 Jul 2026 13:57:58 +0200
-Subject: [PATCH 6/6] Fix PHPCS and PhpUnit
-
----
- core/modules/locale/src/LocaleProjectRepository.php   |  4 ++--
- .../tests/src/Unit/LocaleProjectRepositoryTest.php    | 11 +++++++++++
- 2 files changed, 13 insertions(+), 2 deletions(-)
-
-diff --git a/core/modules/locale/src/LocaleProjectRepository.php b/core/modules/locale/src/LocaleProjectRepository.php
-index 315ff88aa542..2b766ac10d15 100644
---- a/core/modules/locale/src/LocaleProjectRepository.php
-+++ b/core/modules/locale/src/LocaleProjectRepository.php
-@@ -154,8 +154,8 @@ public function buildProjects(): array {
-         }
-       }
- 
--      // Check for the `extension://` prefix in the translation server pattern and
--      // replace it to the current extension path.
-+      // Check for the `extension://` prefix in the translation server pattern
-+      // and replace it to the current extension path.
-       if (
-         isset($data['info']['interface translation server pattern'])
-         && str_starts_with($data['info']['interface translation server pattern'], 'extension://')
-diff --git a/core/modules/locale/tests/src/Unit/LocaleProjectRepositoryTest.php b/core/modules/locale/tests/src/Unit/LocaleProjectRepositoryTest.php
-index 816f06eb1323..2b4aa2ffd81f 100644
---- a/core/modules/locale/tests/src/Unit/LocaleProjectRepositoryTest.php
-+++ b/core/modules/locale/tests/src/Unit/LocaleProjectRepositoryTest.php
-@@ -6,6 +6,7 @@
- 
- use Drupal\Core\Cache\MemoryCache\MemoryCacheInterface;
- use Drupal\Core\Config\ConfigFactoryInterface;
-+use Drupal\Core\Extension\ExtensionPathResolver;
- use Drupal\Core\Extension\ModuleExtensionList;
- use Drupal\Core\Extension\ModuleHandlerInterface;
- use Drupal\Core\Extension\ThemeExtensionList;
-@@ -60,6 +61,13 @@ class LocaleProjectRepositoryTest extends UnitTestCase {
-    */
-   private ConfigFactoryInterface $config;
- 
-+  /**
-+   * The key value memory factory.
-+   *
-+   * @var \Drupal\Core\Extension\ExtensionPathResolver
-+   */
-+  private ExtensionPathResolver $extensionPathResolver;
-+
-   /**
-    * {@inheritdoc}
-    */
-@@ -71,6 +79,7 @@ protected function setUp(): void {
-     $this->moduleExtensionList = $this->createStub(ModuleExtensionList::class);
-     $this->themeExtensionList = $this->createStub(ThemeExtensionList::class);
-     $this->config = $this->createStub(ConfigFactoryInterface::class);
-+    $this->extensionPathResolver = $this->createStub(ExtensionPathResolver::class);
-     $this->localeProjectRepository = new LocaleProjectRepository(
-       $this->cache,
-       $this->keyValueMemoryFactory,
-@@ -78,6 +87,7 @@ protected function setUp(): void {
-       $this->moduleExtensionList,
-       $this->themeExtensionList,
-       $this->config,
-+      $this->extensionPathResolver,
-     );
-   }
- 
-@@ -129,6 +139,7 @@ public function testSorting(): void {
-       $this->moduleExtensionList,
-       $this->themeExtensionList,
-       $this->config,
-+      $this->extensionPathResolver,
-     );
-     $z = new LocaleTranslatableProject('z', 'z', 'z', 'z', 'z');
-     $this->localeProjectRepository->set($z);
--- 
-GitLab

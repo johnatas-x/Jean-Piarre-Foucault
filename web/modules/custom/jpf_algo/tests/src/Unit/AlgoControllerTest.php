@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use PHPUnit\Framework\MockObject\MockObject;
+use PHPUnit\Framework\MockObject\Stub;
 use Psr\Log\LogLevel;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -33,10 +33,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 #[TestDox('Algo: AlgoController unit')]
 final class AlgoControllerTest extends UnitTestCase {
 
-  private EntityTypeManagerInterface&MockObject $entityTypeManager;
-  private FormBuilderInterface&MockObject $formBuilder;
-  private EntityStorageInterface&MockObject $storage;
-  private LoggerChannelInterface&MockObject $logger;
+  // Stubs by default: a test replaces the ones it sets expectations on with
+  // mocks, before the controller is built.
+  private EntityTypeManagerInterface&Stub $entityTypeManager;
+  private FormBuilderInterface&Stub $formBuilder;
+  private EntityStorageInterface&Stub $storage;
+  private LoggerChannelInterface&Stub $logger;
 
   /**
    * {@inheritdoc}
@@ -44,7 +46,7 @@ final class AlgoControllerTest extends UnitTestCase {
   protected function setUp(): void {
     parent::setUp();
 
-    $url_generator = $this->createMock(UrlGeneratorInterface::class);
+    $url_generator = $this->createStub(UrlGeneratorInterface::class);
     $url_generator->method('generateFromRoute')->willReturnCallback(
       static fn (string $route, array $parameters): string => '/algo/' . $parameters['version'],
     );
@@ -53,10 +55,10 @@ final class AlgoControllerTest extends UnitTestCase {
     $container->set('string_translation', $this->getStringTranslationStub());
     \Drupal::setContainer($container);
 
-    $this->storage = $this->createMock(EntityStorageInterface::class);
-    $this->entityTypeManager = $this->createMock(EntityTypeManagerInterface::class);
-    $this->formBuilder = $this->createMock(FormBuilderInterface::class);
-    $this->logger = $this->createMock(LoggerChannelInterface::class);
+    $this->storage = $this->createStub(EntityStorageInterface::class);
+    $this->entityTypeManager = $this->createStub(EntityTypeManagerInterface::class);
+    $this->formBuilder = $this->createStub(FormBuilderInterface::class);
+    $this->logger = $this->createStub(LoggerChannelInterface::class);
   }
 
   /**
@@ -100,7 +102,7 @@ final class AlgoControllerTest extends UnitTestCase {
     $query->method('sort')->with('id', 'DESC')->willReturnSelf();
     $query->method('range')->with(0, 1)->willReturnSelf();
     $query->method('execute')->willReturn($ids);
-    $this->entityTypeManager->method('getStorage')->with('prediction')->willReturn($this->storage);
+    $this->entityTypeManager->method('getStorage')->willReturnMap([['prediction', $this->storage]]);
     $this->storage->method('getQuery')->willReturn($query);
     $this->storage->method('load')->willReturn($prediction);
   }
@@ -126,17 +128,19 @@ final class AlgoControllerTest extends UnitTestCase {
   #[TestDox('version() of the current version renders the last prediction and the predict form')]
   public function versionCurrentRendersPredictionAndForm(): void {
     $version = $this->currentVersion();
-    $draw_id = $this->createMock(FieldItemListInterface::class);
+    $draw_id = $this->createStub(FieldItemListInterface::class);
     $draw_id->method('getString')->willReturn('7708');
     $prediction = $this->createMock(Prediction::class);
     $prediction->method('get')->with('draw_id')->willReturn($draw_id);
     $prediction->method('balls')->willReturn([3, 12, 25, 33, 41]);
     $prediction->method('lucky')->willReturn(7);
     $this->mockPredictionQuery([6 => 6], $prediction);
-    $this->formBuilder->expects($this->once())
+    $form_builder = $this->createMock(FormBuilderInterface::class);
+    $form_builder->expects($this->once())
       ->method('getForm')
       ->with(PredictForm::class, $version)
       ->willReturn(['#form_id' => 'jpf_algo_predict']);
+    $this->formBuilder = $form_builder;
 
     $build = $this->controller()->version($version->value);
 
@@ -164,9 +168,11 @@ final class AlgoControllerTest extends UnitTestCase {
   #[TestDox('version() of the current version logs an unavailable prediction storage, renders no prediction')]
   public function versionCurrentWithoutStorage(): void {
     $this->entityTypeManager->method('getStorage')->willThrowException(new PluginNotFoundException('prediction'));
-    $this->logger->expects($this->once())
+    $logger = $this->createMock(LoggerChannelInterface::class);
+    $logger->expects($this->once())
       ->method('log')
       ->with(LogLevel::ERROR, Error::DEFAULT_ERROR_MESSAGE, $this->anything());
+    $this->logger = $logger;
 
     $build = $this->controller()->version($this->currentVersion()->value);
 
@@ -176,8 +182,12 @@ final class AlgoControllerTest extends UnitTestCase {
   #[Test]
   #[TestDox('version() of a closed version renders its end date, no form nor prediction')]
   public function versionClosedRendersEndDate(): void {
-    $this->entityTypeManager->expects($this->never())->method('getStorage');
-    $this->formBuilder->expects($this->never())->method('getForm');
+    $entity_type_manager = $this->createMock(EntityTypeManagerInterface::class);
+    $entity_type_manager->expects($this->never())->method('getStorage');
+    $this->entityTypeManager = $entity_type_manager;
+    $form_builder = $this->createMock(FormBuilderInterface::class);
+    $form_builder->expects($this->never())->method('getForm');
+    $this->formBuilder = $form_builder;
 
     $build = $this->controller()->version(Versions::First->value);
 

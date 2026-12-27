@@ -77,7 +77,8 @@ final class PredictionSaverTest extends UnitTestCase {
   #[Test]
   #[TestDox('save() rolls back and throws a database exception on an error, caches kept')]
   public function saveRollsBackOnError(): void {
-    $this->insert->method('execute')->willThrowException(new DatabaseExceptionWrapper('Insert failed'));
+    $this->delete->expects($this->once())->method('execute');
+    $this->insert->expects($this->once())->method('execute')->willThrowException(new DatabaseExceptionWrapper('Insert failed'));
     $this->transactionManager->expects($this->once())->method('rollback')->with('drupal_transaction', '1');
     $this->transactionManager->expects($this->never())->method('unpile');
     $this->invalidator->expects($this->never())->method('invalidateTags');
@@ -90,7 +91,8 @@ final class PredictionSaverTest extends UnitTestCase {
   #[Test]
   #[TestDox('save() rolls back and wraps a non database error')]
   public function saveWrapsOtherErrors(): void {
-    $this->delete->method('execute')->willThrowException(new \LogicException('Unexpected'));
+    $this->delete->expects($this->once())->method('execute')->willThrowException(new \LogicException('Unexpected'));
+    $this->insert->expects($this->never())->method('execute');
     $this->transactionManager->expects($this->once())->method('rollback');
     $this->invalidator->expects($this->never())->method('invalidateTags');
 

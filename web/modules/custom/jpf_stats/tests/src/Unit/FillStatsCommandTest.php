@@ -16,7 +16,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\Attributes\Test;
 use PHPUnit\Framework\Attributes\TestDox;
-use PHPUnit\Framework\MockObject\MockObject;
 use Symfony\Component\Console\Command\Command;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
@@ -26,24 +25,15 @@ use Symfony\Component\Console\Output\OutputInterface;
 #[TestDox('Stats: FillStatsCommand unit')]
 final class FillStatsCommandTest extends UnitTestCase {
 
-  private FillStatsCommand $command;
-  private BatchBarFactory&MockObject $batchBarFactory;
-  private CacheTagsInvalidatorInterface&MockObject $cacheTagsInvalidator;
-
   /**
    * {@inheritdoc}
    */
   protected function setUp(): void {
     parent::setUp();
 
-    $this->cacheTagsInvalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
     $container = new ContainerBuilder();
     $container->set('string_translation', $this->getStringTranslationStub());
-    $container->set('cache_tags.invalidator', $this->cacheTagsInvalidator);
     \Drupal::setContainer($container);
-
-    $this->batchBarFactory = $this->createMock(BatchBarFactory::class);
-    $this->command = new FillStatsCommand($this->batchBarFactory);
   }
 
   /**
@@ -69,9 +59,11 @@ final class FillStatsCommandTest extends UnitTestCase {
   #[Test]
   #[TestDox('Command is registered with its name, fls alias and usage')]
   public function commandHasNameAliasAndUsage(): void {
-    $this->assertSame(FillStatsCommand::NAME, $this->command->getName());
-    $this->assertSame(['fls'], $this->command->getAliases());
-    $this->assertSame(['fill-lotto-stats'], $this->command->getUsages());
+    $command = new FillStatsCommand($this->createStub(BatchBarFactory::class));
+
+    $this->assertSame(FillStatsCommand::NAME, $command->getName());
+    $this->assertSame(['fls'], $command->getAliases());
+    $this->assertSame(['fill-lotto-stats'], $command->getUsages());
   }
 
   /**
@@ -84,7 +76,7 @@ final class FillStatsCommandTest extends UnitTestCase {
   #[TestDox('execute() runs one batch per stats table, invalidates the stats cache and returns the batches result')]
   #[DataProvider('batchResultsProvider')]
   public function executeRunsOneBatchPerStatsTable(array $results, int $expected): void {
-    $output = $this->createMock(OutputInterface::class);
+    $output = $this->createStub(OutputInterface::class);
     $batches = array_map(function (bool $result) use ($output): BatchBar {
       $batch = $this->createMock(BatchBar::class);
       $batch->expects($this->once())
@@ -95,14 +87,18 @@ final class FillStatsCommandTest extends UnitTestCase {
       return $batch;
     }, $results);
 
-    $this->batchBarFactory->expects($this->exactly(count(SchemaInterface::LOTTO_STATS_TABLES)))
+    $batch_bar_factory = $this->createMock(BatchBarFactory::class);
+    $batch_bar_factory->expects($this->exactly(count(SchemaInterface::LOTTO_STATS_TABLES)))
       ->method('create')
       ->willReturnOnConsecutiveCalls(...$batches);
-    $this->cacheTagsInvalidator->expects($this->once())
+    $cache_tags_invalidator = $this->createMock(CacheTagsInvalidatorInterface::class);
+    $cache_tags_invalidator->expects($this->once())
       ->method('invalidateTags')
       ->with([SchemaInterface::LOTTO_STATS_CACHE_TAG]);
+    \Drupal::getContainer()->set('cache_tags.invalidator', $cache_tags_invalidator);
+    $command = new FillStatsCommand($batch_bar_factory);
 
-    $this->assertSame($expected, $this->command->execute($this->createMock(InputInterface::class), $output));
+    $this->assertSame($expected, $command->execute($this->createStub(InputInterface::class), $output));
   }
 
 }
