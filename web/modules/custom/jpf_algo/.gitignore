@@ -16,6 +16,8 @@
 !src/Controller/AlgoController.php
 !src/Entity/
 !src/Entity/Prediction.php
+!src/Enum/
+!src/Enum/Criterion.php
 !src/Exception/
 !src/Exception/AlgoApiException.php
 !src/Form/

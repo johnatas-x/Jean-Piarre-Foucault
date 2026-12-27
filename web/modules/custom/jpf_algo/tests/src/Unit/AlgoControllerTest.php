@@ -148,10 +148,38 @@ final class AlgoControllerTest extends UnitTestCase {
       '#theme' => 'jpf_algo_version',
       '#version' => $version->value,
       '#end_date' => NULL,
-      '#prediction' => ['draw_id' => 7708, 'balls' => [3, 12, 25, 33, 41], 'lucky' => 7],
+      '#prediction' => ['draw_id' => 7708, 'balls' => [3, 12, 25, 33, 41], 'lucky' => 7, 'weights' => []],
       '#form' => ['#form_id' => 'jpf_algo_predict'],
       '#cache' => ['tags' => ['prediction_list']],
     ], $build);
+  }
+
+  #[Test]
+  #[TestDox('version() renders the weights of the last prediction in percent, criteria in the engines order')]
+  public function versionCurrentRendersWeights(): void {
+    $draw_id = $this->createStub(FieldItemListInterface::class);
+    $draw_id->method('getString')->willReturn('7708');
+    $prediction = $this->createStub(Prediction::class);
+    $prediction->method('get')->willReturn($draw_id);
+    $prediction->method('weights')->willReturn([
+      'lucky' => ['day' => 1.0],
+      'balls' => ['delay' => 0.75, 'unknown' => 0.5, 'day' => 0.25],
+    ]);
+    $this->mockPredictionQuery([6 => 6], $prediction);
+
+    $weights = $this->controller()->version($this->currentVersion()->value)['#prediction']['weights'];
+
+    // Classic balls first, unknown criterion ignored.
+    $this->assertSame([
+      ['Balls', [['Best day', 25.0], ['Delay', 75.0]]],
+      ['Lucky ball', [['Best day', 100.0]]],
+    ], array_map(
+      static fn (array $drum): array => [(string) $drum['title'], array_map(
+        static fn (array $criterion): array => [(string) $criterion['label'], $criterion['value']],
+        $drum['criteria'],
+      )],
+      $weights,
+    ));
   }
 
   #[Test]

@@ -4,7 +4,7 @@ import importlib
 import logging
 import pkgutil
 import re
-from typing import Protocol
+from typing import NamedTuple, Protocol
 
 from database import Connection
 
@@ -13,8 +13,15 @@ logger = logging.getLogger(__name__)
 VERSION_PATTERN = re.compile(r"^v[1-9]\d*$")
 
 
+class Prediction(NamedTuple):
+    balls: list[int]
+    lucky: int
+    # Weight of each ranking criterion by drum: {"balls": {"day": 0.2, …}, "lucky": {…}} (None: no weights).
+    weights: dict[str, dict[str, float]] | None = None
+
+
 class Engine(Protocol):
-    def predict(self, conn: Connection, draw_day: str | None) -> tuple[list[int], int]:
+    def predict(self, conn: Connection, draw_day: str | None) -> Prediction:
         """Return the classic balls and the lucky ball of the next draw (week day, None if unknown)."""
         ...
 

@@ -16,12 +16,15 @@ use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\Core\Url;
 use Drupal\Core\Utility\Error;
 use Drupal\jpf_algo\Entity\Prediction;
+use Drupal\jpf_algo\Enum\Criterion;
 use Drupal\jpf_algo\Form\PredictForm;
 use Drupal\jpf_store\Enum\Versions;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * Algorithm pages (the engines run in the internal Python API).
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 final readonly class AlgoController implements ContainerInjectionInterface {
 
@@ -183,7 +186,7 @@ final readonly class AlgoController implements ContainerInjectionInterface {
    * @param \Drupal\jpf_store\Enum\Versions $version
    *   The lottery version.
    *
-   * @return array{draw_id: int, balls: list<int|null>, lucky: int|null}|null
+   * @return array{draw_id: int, balls: list<int|null>, lucky: int|null, weights: list<array<string, mixed>>}|null
    *   The prediction, NULL if none (or prediction storage unavailable).
    */
   private function lastPrediction(Versions $version): ?array {
@@ -214,7 +217,48 @@ final readonly class AlgoController implements ContainerInjectionInterface {
       'draw_id' => (int) $prediction->get('draw_id')->getString(),
       'balls' => $prediction->balls(),
       'lucky' => $prediction->lucky(),
+      'weights' => $this->displayedWeights($prediction->weights() ?? []),
     ];
+  }
+
+  /**
+   * Builds the weights of the ranking criteria for display, in percent.
+   *
+   * @param array<string, array<string, float>> $weights
+   *   The weights by drum ("balls", "lucky") then criterion.
+   *
+   * @return list<array{title: \Drupal\Core\StringTranslation\TranslatableMarkup, criteria: list<array<string, mixed>>}>
+   *   The drums with weights (classic balls first), their criteria in the
+   *   order of priority of the engines (unknown ones ignored).
+   */
+  private function displayedWeights(array $weights): array {
+    $drums = [
+      'balls' => new TranslatableMarkup('Balls'),
+      'lucky' => new TranslatableMarkup('Lucky ball'),
+    ];
+    $displayed = [];
+
+    foreach ($drums as $drum => $title) {
+      $criteria = [];
+
+      foreach (Criterion::cases() as $criterion) {
+        $weight = $weights[$drum][$criterion->value] ?? NULL;
+
+        if ($weight === NULL) {
+          continue;
+        }
+
+        $criteria[] = ['label' => $criterion->label(), 'value' => $weight * 100];
+      }
+
+      if ($criteria === []) {
+        continue;
+      }
+
+      $displayed[] = ['title' => $title, 'criteria' => $criteria];
+    }
+
+    return $displayed;
   }
 
 }

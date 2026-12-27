@@ -104,19 +104,20 @@ final class PredictFormTest extends UnitTestCase {
   }
 
   #[Test]
-  #[TestDox('submitForm() saves the engine prediction for the upcoming draw (next draw day sent)')]
+  #[TestDox('submitForm() saves the engine prediction and its weights for the upcoming draw (next draw day sent)')]
   public function submitSavesPrediction(): void {
     $this->jpfDatabase->method('getLastRecordId')->willReturn(7707);
+    $weights = ['balls' => ['delay' => 1.0], 'lucky' => ['day' => 1.0]];
     $algo_client = $this->createMock(AlgoClientInterface::class);
     $algo_client->expects($this->once())
       ->method('predict')
       ->with(Versions::Fifth, Days::Saturday)
-      ->willReturn(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7]);
+      ->willReturn(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7, 'weights' => $weights]);
     $this->algoClient = $algo_client;
     $prediction_saver = $this->createMock(PredictionSaverInterface::class);
     $prediction_saver->expects($this->once())
       ->method('save')
-      ->with(Versions::Fifth, 7708, [3, 12, 25, 33, 41], 7);
+      ->with(Versions::Fifth, 7708, [3, 12, 25, 33, 41], 7, $weights);
     $this->predictionSaver = $prediction_saver;
     $messenger = $this->createMock(MessengerInterface::class);
     $messenger->expects($this->once())
@@ -153,7 +154,7 @@ final class PredictFormTest extends UnitTestCase {
     $this->jpfDatabase->method('getLastRecordId')->willReturn(7707);
     $this->algoClient->method('predict')->willReturnOnConsecutiveCalls(
       $this->throwException(new AlgoApiException('Python API unreachable.')),
-      ['balls' => [3, 12, 25, 33, 41], 'lucky' => 7],
+      ['balls' => [3, 12, 25, 33, 41], 'lucky' => 7, 'weights' => NULL],
     );
     // Any database exception (no wrapper: decoding it needs a connection).
     $database_exception = new class ('DB down') extends \RuntimeException implements DatabaseException {};

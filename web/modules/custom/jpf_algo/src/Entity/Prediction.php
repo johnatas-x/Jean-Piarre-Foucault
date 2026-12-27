@@ -35,6 +35,47 @@ class Prediction extends BallEntityBase {
   public const string LOTTO_PREDICT_TABLE = 'lotto_prediction';
 
   /**
+   * Gets the weights of the ranking criteria used by the engine.
+   *
+   * @return array<string, array<string, float>>|null
+   *   The weights by drum ("balls", "lucky") then criterion, NULL if none
+   *   (e.g. mock prediction).
+   *
+   * @throws \JsonException
+   */
+  #[\NoDiscard]
+  public function weights(): ?array {
+    // Missing or invalid JSON: NULL, no exception.
+    $drums = json_decode(
+      $this->get('weights')
+        ->getString(),
+      TRUE,
+      512,
+      JSON_THROW_ON_ERROR,
+    );
+
+    if (!is_array($drums)) {
+      return NULL;
+    }
+
+    $weights = [];
+
+    foreach ($drums as $drum => $criteria) {
+      $drum_weights = self::drumWeights($criteria);
+
+      if (!is_string($drum) || $drum_weights === []) {
+        continue;
+      }
+
+      $weights[$drum] = $drum_weights;
+    }
+
+    return $weights === []
+      ? NULL
+      : $weights;
+  }
+
+  /**
    * {@inheritdoc}
    */
   public static function baseFieldDefinitions(EntityTypeInterface $entity_type): array {
@@ -44,7 +85,39 @@ class Prediction extends BallEntityBase {
       ->setLabel(new TranslatableMarkup('Draw ID'))
       ->setRequired(TRUE);
 
+    $fields['weights'] = BaseFieldDefinition::create('string_long')
+      ->setLabel(new TranslatableMarkup('Weights'))
+      ->setDescription(new TranslatableMarkup('Weights of the ranking criteria (JSON).'))
+      ->setRequired(FALSE);
+
     return $fields;
+  }
+
+  /**
+   * Keeps the valid weights of a drum: numbers from 0 to 1 by criterion.
+   *
+   * @param mixed $criteria
+   *   The decoded weights of the drum.
+   *
+   * @return array<string, float>
+   *   The weights by criterion.
+   */
+  private static function drumWeights(mixed $criteria): array {
+    if (!is_array($criteria)) {
+      return [];
+    }
+
+    $weights = [];
+
+    foreach ($criteria as $criterion => $weight) {
+      if (!is_string($criterion) || (!is_int($weight) && !is_float($weight)) || $weight < 0 || $weight > 1) {
+        continue;
+      }
+
+      $weights[$criterion] = (float) $weight;
+    }
+
+    return $weights;
   }
 
 }

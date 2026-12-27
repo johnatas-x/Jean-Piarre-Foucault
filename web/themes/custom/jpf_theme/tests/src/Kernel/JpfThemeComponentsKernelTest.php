@@ -41,6 +41,8 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
     'jpf_utils',
     'jpf_store',
     'jpf_home',
+    'jpf_stats',
+    'jpf_algo',
   ];
 
   /**
@@ -324,6 +326,51 @@ final class JpfThemeComponentsKernelTest extends KernelTestBase {
     // English typography (French one in the translation: "8,6 %").
     $this->assertSame('8.6%', $bar->filter('.stat-bar__value')->text());
     $this->assertSame('--jpf-stat-ratio: 100%', $full->attr('style'));
+  }
+
+  #[Test]
+  #[TestDox('Stat list renders its heading and a labelled stat bar per item')]
+  public function statList(): void {
+    $list = $this->renderComponent('stat-list', [
+      'title' => 'Balls',
+      'heading_level' => 4,
+      'items' => [['label' => 'Best day', 'value' => 19.1165], ['label' => 'Delay', 'value' => 80.8835]],
+    ])->filter('.stat-list');
+
+    $this->assertSame('Balls', $list->filter('h4.stat-list__title')->text());
+    $this->assertSame(['Best day', 'Delay'], $list->filter('dt')->each(static fn (Crawler $term): string => $term->text()));
+    $this->assertSame(
+      ['19.1%', '80.9%'],
+      $list->filter('dd .stat-bar__value')->each(static fn (Crawler $value): string => $value->text()),
+    );
+    $this->assertCount(0, $this->renderComponent('stat-list', ['items' => []])->filter('.stat-list__title'));
+  }
+
+  #[Test]
+  #[TestDox('Algorithm version page renders the weights of the last prediction in a card, none without weights')]
+  public function algoVersionWeights(): void {
+    $prediction = ['draw_id' => 1119, 'balls' => [13, 18, 21, 36, 49], 'lucky' => 2, 'weights' => []];
+    $without_weights = ['#theme' => 'jpf_algo_version', '#version' => 'v5', '#prediction' => $prediction];
+    $renderer = $this->container->get('renderer');
+    $this->assertCount(0, new Crawler((string) $renderer->renderInIsolation($without_weights))->filter('.algo-weights'));
+
+    $prediction['weights'] = [
+      ['title' => 'Balls', 'criteria' => [['label' => 'Best day', 'value' => 19.1], ['label' => 'Delay', 'value' => 80.9]]],
+      ['title' => 'Lucky ball', 'criteria' => [['label' => 'Best day', 'value' => 100.0]]],
+    ];
+    $element = ['#theme' => 'jpf_algo_version', '#version' => 'v5', '#prediction' => $prediction];
+    $card = new Crawler((string) $renderer->renderInIsolation($element))->filter('.algo-weights article.card');
+
+    $this->assertContains('jpf_theme/algo', $element['#attached']['library'] ?? []);
+    $this->assertSame('Criteria weights', trim($card->filter('h2.card__title')->text()));
+    $this->assertSame(
+      ['Balls', 'Lucky ball'],
+      $card->filter('.algo-weights__drums h3.stat-list__title')->each(static fn (Crawler $title): string => $title->text()),
+    );
+    $this->assertSame(
+      ['19.1%', '80.9%', '100.0%'],
+      $card->filter('.stat-bar__value')->each(static fn (Crawler $value): string => $value->text()),
+    );
   }
 
   #[Test]

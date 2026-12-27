@@ -24,8 +24,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-23 21:37+0100\n"
-"PO-Revision-Date: 2026-12-23 21:37+0100\n"
+"POT-Creation-Date: 2026-12-27 15:44+0100\n"
+"PO-Revision-Date: 2026-12-27 15:44+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -180,41 +180,52 @@ msgstr "Dernier tirage"
 msgid "Balls of the last draw"
 msgstr "Boules du dernier tirage"
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:19 themes/custom/jpf_theme/templates/content/jpf-algo-versions.html.twig:16
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:21 themes/custom/jpf_theme/templates/content/jpf-algo-versions.html.twig:16
 msgid "Closed version"
 msgstr "Version fermée"
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:21
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:23
 msgid "This version has no longer been accessible since @date."
 msgstr "Cette version n'est plus disponible depuis le @date."
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:27
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:29
 msgid "Draw @draw_id"
 msgstr "Tirage @draw_id"
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:31
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:33
 msgid "No prediction recorded yet."
 msgstr "Aucune prédiction enregistrée pour le moment."
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:34
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:36
 msgid "Last recorded prediction"
 msgstr "Dernière prédiction enregistrée"
 
 #: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:42
+msgid "Weight of each criterion in the ranking of this prediction: its edge over chance on the draws of the version (0 when not better)."
+msgstr ""
+"Poids de chaque critère dans le classement de cette prédiction : son "
+"avantage sur le hasard lors des tirages de la version (0 s'il ne fait "
+"pas mieux)."
+
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:53
+msgid "Criteria weights"
+msgstr "Poids des critères"
+
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:74
 msgid "Performance"
 msgstr "Performance"
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:47
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:79
 msgid "Matching numbers of the last predictions, compared to the average of the algorithm and to chance (random grid)."
 msgstr ""
 "Bons numéros des dernières prédictions, comparés à la moyenne de "
 "l'algorithme et au hasard (grille aléatoire)."
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:55
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:87
 msgid "Trend"
 msgstr "Tendance"
 
-#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:60
+#: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:92
 msgid "Average of matching numbers over the last 10 predictions, for the whole history."
 msgstr ""
 "Moyenne des bons numéros sur les 10 dernières prédictions, sur tout "

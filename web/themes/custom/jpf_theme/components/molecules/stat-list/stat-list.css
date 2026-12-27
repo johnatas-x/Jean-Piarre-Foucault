@@ -1,0 +1,31 @@
+/**
+ * @file
+ * Stat list molecule.
+ */
+
+/* Layer order (also declared by tokens.css, which may load after this file). */
+@layer tokens, base, layout, components, overrides;
+
+@layer components {
+  .stat-list__title {
+    margin-block: 0 var(--jpf-space-3);
+    font-size: var(--jpf-text-base);
+  }
+
+  .stat-list__items {
+    display: grid;
+    gap: var(--jpf-space-2);
+    margin: 0;
+  }
+
+  .stat-list__item {
+    display: flex;
+    gap: var(--jpf-space-4);
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .stat-list__value {
+    margin: 0;
+  }
+}

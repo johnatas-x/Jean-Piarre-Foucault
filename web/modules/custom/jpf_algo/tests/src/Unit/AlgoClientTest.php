@@ -152,7 +152,10 @@ final class AlgoClientTest extends UnitTestCase {
   public function predictSendsSignedRequest(): void {
     $client = $this->buildClient([$this->signedResponse('{"version":"v5","balls":[41,3,33,12,25],"lucky":7}')]);
 
-    $this->assertSame(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7], $client->predict(Versions::Fifth, Days::Saturday));
+    $this->assertSame(
+      ['balls' => [3, 12, 25, 33, 41], 'lucky' => 7, 'weights' => NULL],
+      $client->predict(Versions::Fifth, Days::Saturday),
+    );
 
     $this->assertCount(1, $this->history);
     $request = $this->history[0]['request'];
@@ -174,7 +177,7 @@ final class AlgoClientTest extends UnitTestCase {
     $response = $this->signedResponse($body, request_signature: self::REQUEST_SIGNATURE_NO_DAY);
     $client = $this->buildClient([$response]);
 
-    $this->assertSame(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7], $client->predict(Versions::Fifth, NULL));
+    $this->assertSame(['balls' => [3, 12, 25, 33, 41], 'lucky' => 7, 'weights' => NULL], $client->predict(Versions::Fifth, NULL));
 
     $request = $this->history[0]['request'];
     $this->assertInstanceOf(RequestInterface::class, $request);
@@ -299,6 +302,53 @@ final class AlgoClientTest extends UnitTestCase {
   #[DataProvider('invalidPredictionProvider')]
   public function predictInvalidPredictionFails(string $body, string $message): void {
     $this->assertFailure($this->buildClient([$this->signedResponse($body)]), $message);
+  }
+
+  #[Test]
+  #[TestDox('predict() returns the weights of the criteria by drum (sum 1 or all 0, missing criteria allowed)')]
+  public function predictReturnsWeights(): void {
+    $weights = '{"balls":{"day":0.25,"delay":0.75,"friends":0,"percentage":0.0,"recent":0},"lucky":{"day":0,"recent":0}}';
+    $client = $this->buildClient([$this->signedResponse('{"version":"v5","balls":[3,12,25,33,41],"lucky":7,"weights":' . $weights . '}')]);
+
+    $this->assertSame([
+      'balls' => ['day' => 0.25, 'delay' => 0.75, 'friends' => 0.0, 'percentage' => 0.0, 'recent' => 0.0],
+      'lucky' => ['day' => 0.0, 'recent' => 0.0],
+    ], $client->predict(Versions::Fifth, Days::Saturday)['weights']);
+  }
+
+  /**
+   * Invalid weights.
+   *
+   * @return array<string, array{string}>
+   *   The JSON weights.
+   */
+  public static function invalidWeightsProvider(): array {
+    return [
+      'not an object' => ['[0.5,0.5]'],
+      'missing drum' => ['{"balls":{"day":1}}'],
+      'unknown drum' => ['{"balls":{"day":1},"lucky":{"day":1},"bonus":{"day":1}}'],
+      'empty drum' => ['{"balls":{"day":1},"lucky":{}}'],
+      'unknown criterion' => ['{"balls":{"day":0.5,"luck":0.5},"lucky":{"day":1}}'],
+      'string weight' => ['{"balls":{"day":"1"},"lucky":{"day":1}}'],
+      'null weight' => ['{"balls":{"day":1,"delay":null},"lucky":{"day":1}}'],
+      'negative weight' => ['{"balls":{"day":1.5,"delay":-0.5},"lucky":{"day":1}}'],
+      'not normalized' => ['{"balls":{"day":0.5,"delay":0.4},"lucky":{"day":1}}'],
+    ];
+  }
+
+  /**
+   * Tests predict() with invalid (but signed) weights.
+   *
+   * @param string $weights
+   *   The JSON weights.
+   */
+  #[Test]
+  #[TestDox('predict() strictly validates the weights')]
+  #[DataProvider('invalidWeightsProvider')]
+  public function predictInvalidWeightsFails(string $weights): void {
+    $body = '{"version":"v5","balls":[3,12,25,33,41],"lucky":7,"weights":' . $weights . '}';
+
+    $this->assertFailure($this->buildClient([$this->signedResponse($body)]), 'Invalid Python API weights.');
   }
 
 }

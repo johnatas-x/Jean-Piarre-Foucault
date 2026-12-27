@@ -6,6 +6,7 @@ namespace Drupal\jpf_algo\Services;
 
 use Drupal\Component\Datetime\TimeInterface;
 use Drupal\Core\Site\Settings;
+use Drupal\jpf_algo\Enum\Criterion;
 use Drupal\jpf_algo\Exception\AlgoApiException;
 use Drupal\jpf_store\Enum\Balls;
 use Drupal\jpf_store\Enum\Versions;
@@ -22,6 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Signature (same as python/jean-pyarre/auth.py): HMAC-SHA256 of
  * "METHOD\nPATH\nTIMESTAMP\nSHA256(BODY)". The response is bound to the
  * request: method RESPONSE, path = the request signature.
+ *
+ * @SuppressWarnings("PHPMD.CouplingBetweenObjects")
  */
 final readonly class AlgoClient implements AlgoClientInterface {
 
@@ -74,6 +77,11 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * Request timeout, in seconds (Gunicorn worker timeout + margin).
    */
   private const int TIMEOUT = 130;
+
+  /**
+   * Tolerance on the sum of the weights of a drum (floating point rounding).
+   */
+  private const float WEIGHTS_TOLERANCE = 1e-6;
 
   /**
    * The AlgoClient constructor.
@@ -258,15 +266,16 @@ final readonly class AlgoClient implements AlgoClientInterface {
    * @param string $body
    *   The JSON body.
    *
-   * @return array{balls: list<int>, lucky: int}
-   *   The prediction, classic balls sorted.
+   * @return array{balls: list<int>, lucky: int, weights: array<string, array<string, float>>|null}
+   *   The prediction, classic balls sorted, with the weights of the criteria.
    *
    * @throws \Drupal\jpf_algo\Exception\AlgoApiException
-   *   Invalid JSON or prediction.
+   *   Invalid JSON, prediction or weights.
    */
   private function validate(Versions $version, string $body): array {
     try {
-      $data = json_decode($body, TRUE, 3, JSON_THROW_ON_ERROR);
+      // Deepest values: the weights (by drum then criterion).
+      $data = json_decode($body, TRUE, 4, JSON_THROW_ON_ERROR);
     }
     catch (\JsonException $exception) {
       throw new AlgoApiException('Invalid Python API JSON.', previous: $exception);
@@ -283,7 +292,11 @@ final readonly class AlgoClient implements AlgoClientInterface {
       throw new AlgoApiException('Invalid Python API prediction.');
     }
 
-    return ['balls' => $balls, 'lucky' => $lucky];
+    return [
+      'balls' => $balls,
+      'lucky' => $lucky,
+      'weights' => $this->validWeights($data['weights'] ?? NULL),
+    ];
   }
 
   /**
@@ -318,6 +331,86 @@ final readonly class AlgoClient implements AlgoClientInterface {
     sort($numbers);
 
     return $numbers;
+  }
+
+  /**
+   * Validates the weights of the ranking criteria of each drum.
+   *
+   * @param mixed $weights
+   *   The decoded weights.
+   *
+   * @return array{balls: array<string, float>, lucky: array<string, float>}|null
+   *   The weights by drum then criterion, NULL if the engine sent none.
+   *
+   * @throws \Drupal\jpf_algo\Exception\AlgoApiException
+   *   Invalid weights.
+   */
+  private function validWeights(mixed $weights): ?array {
+    if ($weights === NULL) {
+      return NULL;
+    }
+
+    $drums = is_array($weights)
+      ? $weights
+      : [];
+    $balls = $this->drumWeights($drums['balls'] ?? NULL);
+    $lucky = $this->drumWeights($drums['lucky'] ?? NULL);
+    $unknown_drums = array_diff_key($drums, ['balls' => TRUE, 'lucky' => TRUE]);
+
+    if ($balls === NULL || $lucky === NULL || $unknown_drums !== []) {
+      throw new AlgoApiException('Invalid Python API weights.');
+    }
+
+    return ['balls' => $balls, 'lucky' => $lucky];
+  }
+
+  /**
+   * Validates the weights of a drum: known criteria, from 0 to 1, sum 1.
+   *
+   * @param mixed $weights
+   *   The decoded weights of the drum.
+   *
+   * @return array<string, float>|null
+   *   The weights by criterion, NULL if invalid.
+   */
+  private function drumWeights(mixed $weights): ?array {
+    if (!is_array($weights) || $weights === []) {
+      return NULL;
+    }
+
+    $valid = [];
+
+    foreach ($weights as $criterion => $value) {
+      $weight = self::weight($value);
+
+      if ($weight === NULL || Criterion::tryFrom((string) $criterion) === NULL) {
+        return NULL;
+      }
+
+      $valid[(string) $criterion] = $weight;
+    }
+
+    $total = array_sum($valid);
+
+    // All 0: no criterion better than chance.
+    return $total === 0.0 || abs($total - 1) <= self::WEIGHTS_TOLERANCE
+      ? $valid
+      : NULL;
+  }
+
+  /**
+   * Gets a weight from a decoded value: a number from 0 to 1.
+   *
+   * @param mixed $weight
+   *   The decoded value.
+   *
+   * @return float|null
+   *   The weight, NULL if invalid.
+   */
+  private static function weight(mixed $weight): ?float {
+    return (is_int($weight) || is_float($weight)) && $weight >= 0 && $weight <= 1
+      ? (float) $weight
+      : NULL;
   }
 
 }

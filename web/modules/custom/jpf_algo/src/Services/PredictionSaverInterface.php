@@ -29,10 +29,13 @@ interface PredictionSaverInterface {
    *   The classic balls.
    * @param int|null $lucky
    *   The lucky ball.
+   * @param array<string, array<string, float>>|null $weights
+   *   The weights of the ranking criteria by drum then criterion, NULL if
+   *   none (e.g. mock prediction).
    *
    * @throws \Drupal\Core\Database\DatabaseExceptionWrapper
    *   Any error while saving (rolled back), the original one as previous.
    */
-  public function save(Versions $version, int $draw_id, array $balls, ?int $lucky): void;
+  public function save(Versions $version, int $draw_id, array $balls, ?int $lucky, ?array $weights = NULL): void;
 
 }

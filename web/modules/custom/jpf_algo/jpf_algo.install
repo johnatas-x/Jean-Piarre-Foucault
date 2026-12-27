@@ -8,11 +8,14 @@
 declare(strict_types=1);
 
 use Drupal\Core\Database\SchemaDefinition\Column;
+use Drupal\Core\Database\SchemaDefinition\ColumnSize;
 use Drupal\Core\Database\SchemaDefinition\PrimaryKey;
 use Drupal\Core\Database\SchemaDefinition\Schema;
 use Drupal\Core\Database\SchemaDefinition\SchemaDefinitionType;
 use Drupal\Core\Database\SchemaDefinition\Table;
 use Drupal\Core\Database\SchemaDefinition\UniqueKey;
+use Drupal\Core\Field\BaseFieldDefinition;
+use Drupal\Core\StringTranslation\TranslatableMarkup;
 use Drupal\jpf_algo\Entity\Prediction;
 use Drupal\jpf_store\Services\Schema as SchemaService;
 
@@ -34,6 +37,13 @@ function jpf_algo_schema(): Schema {
           Column::int(name: 'draw_id', description: 'Draw ID', unsigned: TRUE),
           $schema_service->versionColumn(),
           ...$ball_columns,
+          // Same column as the entity "weights" field (string_long).
+          Column::text(
+            name: 'weights',
+            description: 'Weights of the ranking criteria (JSON)',
+            size: ColumnSize::Big,
+            notNull: FALSE,
+          ),
         ],
         description: 'Table which store lotto predictions',
         primaryKey: new PrimaryKey(['id']),
@@ -43,4 +53,19 @@ function jpf_algo_schema(): Schema {
       ),
     ],
   );
+}
+
+/**
+ * Add the weights of the ranking criteria to the predictions.
+ */
+function jpf_algo_update_12001(): void {
+  // Copy of the field definition: an update must not change with the code.
+  $weights = BaseFieldDefinition::create('string_long')
+    ->setLabel(new TranslatableMarkup('Weights'))
+    ->setDescription(new TranslatableMarkup('Weights of the ranking criteria (JSON).'))
+    ->setRequired(FALSE);
+
+  // Creates the column of the predictions table too.
+  \Drupal::entityDefinitionUpdateManager()
+    ->installFieldStorageDefinition('weights', 'prediction', 'jpf_algo', $weights);
 }

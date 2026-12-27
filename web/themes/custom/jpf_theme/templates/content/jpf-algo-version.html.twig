@@ -6,7 +6,9 @@
  * Available variables:
  * - version: the version (e.g. v5).
  * - end_date: timestamp of the last day of a closed version, NULL otherwise.
- * - prediction: last prediction (draw_id, balls, lucky), NULL if none.
+ * - prediction: last prediction (draw_id, balls, lucky, weights: drums of the
+ *   ranking criteria weights (title, criteria: label and value in percent),
+ *   empty without weights), NULL if none.
  * - form: the predict form (current version only).
  * - performance_chart: chart of the predictions results (jpf_charts), empty
  *   if none.
@@ -35,6 +37,36 @@
     meta: meta,
     content: content,
   }, with_context: false) }}
+  {% if prediction and prediction.weights %}
+    {{ attach_library('jpf_theme/algo') }}
+    {% set weights_description = 'Weight of each criterion in the ranking of this prediction: its edge over chance on the draws of the version (0 when not better).'|t %}
+    {% set drums = prediction.weights|map(drum => {
+      '#type': 'component',
+      '#component': 'jpf_theme:stat-list',
+      '#props': {
+        title: drum.title ~ '',
+        items: drum.criteria|map(criterion => {label: criterion.label ~ '', value: criterion.value}),
+      },
+    }) %}
+    <div class="algo-weights">
+      {{ include('jpf_theme:card', {
+        title: 'Criteria weights'|t,
+        content: {
+          description: {
+            '#type': 'html_tag',
+            '#tag': 'p',
+            '#value': weights_description,
+            '#attributes': {class: ['algo-weights__description']},
+          },
+          drums: {
+            '#type': 'container',
+            '#attributes': {class: ['algo-weights__drums']},
+            drums: drums,
+          },
+        },
+      }, with_context: false) }}
+    </div>
+  {% endif %}
 {% endif %}
 {% if performance_chart or trend_chart %}
   <div class="charts charts--spaced">

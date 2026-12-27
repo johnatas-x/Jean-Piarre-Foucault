@@ -1,27 +1,37 @@
 # French translation of Drupal (jpf_algo.fr)
 # Copyright YEAR NAME <EMAIL@ADDRESS>
 # Generated from files:
+#  modules/custom/jpf_algo/jpf_algo.install
+#  modules/custom/jpf_algo/src/Entity/Prediction.php
 #  modules/custom/jpf_algo/jpf_algo.info.yml
 #  modules/custom/jpf_algo/jpf_algo.links.menu.yml
 #  modules/custom/jpf_algo/src/Command/MockPredictionCommand.php
 #  modules/custom/jpf_algo/src/Form/PredictForm.php
 #  modules/custom/jpf_algo/src/Controller/AlgoController.php
-#  modules/custom/jpf_algo/src/Entity/Prediction.php
 #  modules/custom/jpf_algo/templates/jpf-algo-version.html.twig
+#  modules/custom/jpf_algo/src/Enum/Criterion.php
 #  modules/custom/jpf_algo/templates/jpf-algo-versions.html.twig
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-23 21:37+0100\n"
-"PO-Revision-Date: 2026-12-23 21:37+0100\n"
+"POT-Creation-Date: 2026-12-27 15:44+0100\n"
+"PO-Revision-Date: 2026-12-27 15:44+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=utf-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n>1);\n"
+
+#: modules/custom/jpf_algo/jpf_algo.install:64 modules/custom/jpf_algo/src/Entity/Prediction.php:83
+msgid "Weights"
+msgstr "Poids"
+
+#: modules/custom/jpf_algo/jpf_algo.install:65 modules/custom/jpf_algo/src/Entity/Prediction.php:84
+msgid "Weights of the ranking criteria (JSON)."
+msgstr "Poids des critères de classement (JSON)."
 
 #: modules/custom/jpf_algo/jpf_algo.info.yml:0
 msgid "JPF: Algorithm"
@@ -73,9 +83,17 @@ msgstr "Nombre de bons numéros invalide. Utilisez un nombre entre 0 et @max."
 msgid "Invalid lucky. Please use 0 or 1."
 msgstr "Boule chance invalide. Utilisez 0 ou 1."
 
-#: modules/custom/jpf_algo/src/Controller/AlgoController.php:143
+#: modules/custom/jpf_algo/src/Controller/AlgoController.php:144
 msgid "Algorithm @version"
 msgstr "Algorithme @version"
+
+#: modules/custom/jpf_algo/src/Controller/AlgoController.php:234 modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:28
+msgid "Balls"
+msgstr "Boules"
+
+#: modules/custom/jpf_algo/src/Controller/AlgoController.php:235
+msgid "Lucky ball"
+msgstr "Boule chance"
 
 #: modules/custom/jpf_algo/src/Entity/Prediction.php:19
 msgid "Prediction"
@@ -89,53 +107,89 @@ msgstr "prédiction"
 msgid "predictions"
 msgstr "prédictions"
 
-#: modules/custom/jpf_algo/src/Entity/Prediction.php:44
+#: modules/custom/jpf_algo/src/Entity/Prediction.php:79
 msgid "Draw ID"
 msgstr "Identifiant du tirage"
+
+#: modules/custom/jpf_algo/src/Enum/Criterion.php:29
+msgid "Best day"
+msgstr "Meilleur jour"
+
+#: modules/custom/jpf_algo/src/Enum/Criterion.php:30
+msgid "Recent outings"
+msgstr "Sorties récentes"
+
+#: modules/custom/jpf_algo/src/Enum/Criterion.php:31
+msgid "Delay"
+msgstr "Retard"
+
+#: modules/custom/jpf_algo/src/Enum/Criterion.php:32
+msgid "Friends"
+msgstr "Amis"
+
+#: modules/custom/jpf_algo/src/Enum/Criterion.php:33
+msgid "Percentage"
+msgstr "Pourcentage"
 
 #: modules/custom/jpf_algo/src/Form/PredictForm.php:82
 msgid "Predict next draw"
 msgstr "Prédire le prochain tirage"
 
-#: modules/custom/jpf_algo/src/Form/PredictForm.php:112
+#: modules/custom/jpf_algo/src/Form/PredictForm.php:118
 msgid "The prediction engine is unavailable, please try again later."
 msgstr ""
 "Le moteur de prédiction est indisponible, veuillez réessayer plus "
 "tard."
 
-#: modules/custom/jpf_algo/src/Form/PredictForm.php:117
+#: modules/custom/jpf_algo/src/Form/PredictForm.php:123
 msgid "Prediction saved for draw @draw_id."
 msgstr "Prédiction enregistrée pour le tirage @draw_id."
 
-#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:21
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:22
 msgid "This version has no longer been accessible since @date."
 msgstr "Cette version n'est plus disponible depuis le @date."
 
-#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:24
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:25
 msgid "Last recorded prediction"
 msgstr "Dernière prédiction enregistrée"
 
-#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:26
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:27
 msgid "Draw @draw_id"
 msgstr "Tirage @draw_id"
 
-#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:27
-msgid "Balls"
-msgstr "Boules"
-
-#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:32
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:33
 msgid "Lucky ball @ball"
 msgstr "Boule chance @ball"
 
-#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:36
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:37
+msgid "Criteria weights"
+msgstr "Poids des critères"
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:38
+msgid "Weight of each criterion in the ranking of this prediction: its edge over chance on the draws of the version (0 when not better)."
+msgstr ""
+"Poids de chaque critère dans le classement de cette prédiction : son "
+"avantage sur le hasard lors des tirages de la version (0 s'il ne fait "
+"pas mieux)."
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:40
+msgctxt "Decimal separator"
+msgid "."
+msgstr ","
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:46
+msgid "@criterion: @value%"
+msgstr "@criterion : @value %"
+
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:52
 msgid "No prediction recorded yet."
 msgstr "Aucune prédiction enregistrée pour le moment."
 
-#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:40
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:56
 msgid "Performance"
 msgstr "Performance"
 
-#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:44
+#: modules/custom/jpf_algo/templates/jpf-algo-version.html.twig:60
 msgid "Trend"
 msgstr "Tendance"
 

@@ -46,17 +46,23 @@ Takes “friend” balls into account (correlated numbers): the ranking is built
 the balls drawn the most together with the balls already chosen (over all the draws of the version) come first,
 then by draw percentage. The lucky ball (separate drum) has no friends.
 
-### Level 6 *(current release)*
+### Level 6
 Balances the combination: among the best ranked balls, keeps the combinations whose sum lies in the most
 frequent range of the observed draws, then balanced between even/odd and low/high numbers.
 The sum range goes from the 20th to the 80th percentile of the sums of the version draws; balanced means
 2 or 3 even balls and 2 or 3 low balls (1–24). Among the combinations of the 10 best ranked balls,
 the one with the best ranks wins (pool widened to 12, then 15 balls, then the balance, then the sum relaxed).
 
-### Level 7 *(next release)*
-Introduces weighted scoring.
+### Level 7 *(current release)*
+Introduces weighted scoring: the criteria of the levels 1 to 5 are weighted instead of applied one after the other.
+At each prediction, the version draws are replayed (each one with the statistics of the previous draws only,
+after 100 draws) to measure how often each criterion ranked a drawn ball above an undrawn one; its weight is its
+edge over chance (50 %), 0 when not better. Each ball scores the weighted sum of its percentile ranks for each
+criterion; the order of the previous levels breaks the ties (and stays the ranking when no criterion beats chance).
+The lucky ball has its own weights; the combination of level 6 is unchanged. The weights are returned with the prediction
+and shown on the Drupal version page.
 
-### Level 8
+### Level 8 *(next release)*
 Introduces machine learning with dynamic weights.
 
 ### Level 9
@@ -75,11 +81,12 @@ Drupal (`jpf_algo`) renders the pages (`/algo`, `/algo/vN`), checks the access, 
 | Endpoint                 | Auth   | Response                                          |
 |--------------------------|--------|---------------------------------------------------|
 | `GET /health`            | none   | `{"status": "ok"}`                                |
-| `POST /<version>/prediction` `{"draw_day": "Saturday"}` | HMAC | `{"version": "v5", "balls": [...], "lucky": n}` |
+| `POST /<version>/prediction` `{"draw_day": "Saturday"}` | HMAC | `{"version": "v5", "balls": [...], "lucky": n, "weights": {...}}` |
 
 ### Engine contract
 
-`versions/vN.py` exposes `predict(conn, draw_day) -> tuple[list[int], int]` (classic balls, lucky ball).
+`versions/vN.py` exposes `predict(conn, draw_day) -> Prediction` (`versions/__init__.py`: classic balls, lucky ball,
+weights of the ranking criteria by drum, e.g. `{"balls": {"day": 0.2, …}, "lucky": {…}}`, or `None`).
 `draw_day` = English week day of the next draw (sent by Drupal, `jpf_store` `DrawCalendar`), `None` if unknown.
 The connection is **read-only** (DB user with `SELECT` on `lotto_*` tables + read-only session):
 Drupal validates and saves the prediction.

@@ -119,11 +119,11 @@ def create_app(
             return error(400, str(exc))
         try:
             with closing(connect()) as conn:
-                balls, lucky = engine.predict(conn, draw_day)
+                prediction = engine.predict(conn, draw_day)
         except mysql.connector.Error:
             logger.exception("Database error (version %s)", version)
             return error(503, "Database unavailable")
-        return jsonify(version=version, balls=balls, lucky=lucky)
+        return jsonify(version=version, balls=prediction.balls, lucky=prediction.lucky, weights=prediction.weights)
 
     return app
 

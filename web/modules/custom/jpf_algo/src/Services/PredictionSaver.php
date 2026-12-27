@@ -32,10 +32,11 @@ final readonly class PredictionSaver implements PredictionSaverInterface {
   /**
    * {@inheritdoc}
    */
-  public function save(Versions $version, int $draw_id, array $balls, ?int $lucky): void {
+  public function save(Versions $version, int $draw_id, array $balls, ?int $lucky, ?array $weights = NULL): void {
     $fields = [
       'draw_id' => $draw_id,
       'version' => $version->value,
+      'weights' => $this->encodeWeights($weights),
       Balls::Lucky->columnName() => $lucky,
       ...(
         Balls::classicBallsColumn()
@@ -67,6 +68,28 @@ final readonly class PredictionSaver implements PredictionSaverInterface {
 
     $transaction->commitOrRelease();
     $this->cacheTagsInvalidator->invalidateTags(self::CACHE_TAGS);
+  }
+
+  /**
+   * Encodes the weights of the ranking criteria in JSON.
+   *
+   * @param array<string, array<string, float>>|null $weights
+   *   The weights by drum then criterion.
+   *
+   * @return string|null
+   *   The JSON, NULL without weights.
+   *
+   * @throws \JsonException
+   */
+  private function encodeWeights(?array $weights): ?string {
+    // Validated finite numbers: the encoding cannot fail. "0.0" kept as is.
+    $json = $weights === NULL
+      ? FALSE
+      : json_encode($weights, JSON_THROW_ON_ERROR | JSON_PRESERVE_ZERO_FRACTION);
+
+    return is_string($json)
+      ? $json
+      : NULL;
   }
 
 }

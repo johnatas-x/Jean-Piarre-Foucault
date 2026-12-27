@@ -105,7 +105,13 @@ final class PredictForm extends FormBase {
       // The prediction is linked to the upcoming draw ID (as mockpred).
       $draw_id = $last_draw_id + 1;
       $prediction = $this->algoClient->predict($version, $this->drawCalendar->nextDrawDay());
-      $this->predictionSaver->save($version, $draw_id, $prediction['balls'], $prediction['lucky']);
+      $this->predictionSaver->save(
+        $version,
+        $draw_id,
+        $prediction['balls'],
+        $prediction['lucky'],
+        $prediction['weights'],
+      );
     }
     catch (AlgoApiException|DatabaseException $exception) {
       Error::logException($this->logger('jpf_algo'), $exception);

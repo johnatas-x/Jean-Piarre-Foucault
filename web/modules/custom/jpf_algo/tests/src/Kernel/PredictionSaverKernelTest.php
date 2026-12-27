@@ -51,4 +51,25 @@ final class PredictionSaverKernelTest extends KernelTestBase {
     ], $rows);
   }
 
+  #[Test]
+  #[TestDox('save() stores the weights, read back by the Prediction entity (none: NULL)')]
+  public function saveStoresWeights(): void {
+    $this->installSchema('jpf_algo', [Prediction::LOTTO_PREDICT_TABLE]);
+    $saver = $this->container->get(PredictionSaver::class);
+    $this->assertInstanceOf(PredictionSaver::class, $saver);
+    $weights = ['balls' => ['day' => 0.25, 'delay' => 0.75], 'lucky' => ['day' => 1.0, 'recent' => 0.0]];
+
+    $saver->save(Versions::Fifth, 41, [1, 2, 3, 4, 5], 6, $weights);
+    $saver->save(Versions::Fifth, 42, [3, 12, 25, 33, 41], 7);
+
+    $weights_by_draw = [];
+
+    foreach ($this->container->get('entity_type.manager')->getStorage('prediction')->loadMultiple() as $prediction) {
+      $this->assertInstanceOf(Prediction::class, $prediction);
+      $weights_by_draw[(int) $prediction->get('draw_id')->getString()] = $prediction->weights();
+    }
+
+    $this->assertSame([41 => $weights, 42 => NULL], $weights_by_draw);
+  }
+
 }

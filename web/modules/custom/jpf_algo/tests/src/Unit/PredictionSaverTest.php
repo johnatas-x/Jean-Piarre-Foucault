@@ -59,6 +59,7 @@ final class PredictionSaverTest extends UnitTestCase {
     $this->insert->expects($this->once())->method('fields')->with([
       'draw_id' => 7708,
       'version' => 'v5',
+      'weights' => NULL,
       'ball_0' => 7,
       'ball_1' => 3,
       'ball_2' => 12,
@@ -72,6 +73,22 @@ final class PredictionSaverTest extends UnitTestCase {
     $this->invalidator->expects($this->once())->method('invalidateTags')->with(['homepage_data', 'prediction_list']);
 
     new PredictionSaver($this->connection, $this->invalidator)->save(Versions::Fifth, 7708, [3, 12, 25, 33, 41], 7);
+  }
+
+  #[Test]
+  #[TestDox('save() stores the weights of the criteria in JSON')]
+  public function saveEncodesWeights(): void {
+    $this->delete->expects($this->once())->method('execute');
+    $this->transactionManager->expects($this->once())->method('unpile');
+    $this->invalidator->expects($this->once())->method('invalidateTags');
+    $this->insert->expects($this->once())
+      ->method('fields')
+      ->with($this->callback(
+        static fn (array $fields): bool => $fields['weights'] === '{"balls":{"day":0.25,"delay":0.75},"lucky":{"day":1.0}}',
+      ));
+    $weights = ['balls' => ['day' => 0.25, 'delay' => 0.75], 'lucky' => ['day' => 1.0]];
+
+    new PredictionSaver($this->connection, $this->invalidator)->save(Versions::Fifth, 7708, [3, 12, 25, 33, 41], 7, $weights);
   }
 
   #[Test]

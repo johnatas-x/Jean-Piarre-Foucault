@@ -1,20 +1,24 @@
-"""Version v5 engine (level 6): best day of the week first, then recent draw frequency, then delay,
-then friend balls (drawn together with the balls already chosen), then percentage; among the best ranked
-balls, the combination keeps a frequent sum and balances even/odd and low/high balls.
+"""Version v5 engine (level 7): the criteria of the previous levels (best day of the week, recent draw frequency,
+delay, friend balls drawn together with the balls already chosen, percentage) are weighted by how well each one
+ranked the drawn balls over the version draws; among the best ranked balls, the combination keeps a frequent sum
+and balances even/odd and low/high balls.
 
 Contract (see versions/__init__.py): predict(conn, draw_day) returns the classic balls
 and the lucky ball. Read-only: Drupal saves the prediction.
 """
 
-from collections import Counter, defaultdict
-from collections.abc import Callable, Sequence
+from bisect import bisect_left, bisect_right
+from collections import Counter, defaultdict, deque
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import date
 from itertools import combinations, permutations
-from statistics import quantiles
+from statistics import fmean, quantiles
+from typing import NamedTuple
 
 from database import Connection
+from versions import Prediction
 
 VERSION = "v5"
 CLASSIC_BALLS = range(1, 50)
@@ -44,7 +48,42 @@ LOW_MAX = 24
 # Balanced combination: 2 or 3 even (and low) balls out of 5.
 BALANCED = range(2, 4)
 
+# Draw days (Drupal Days enum values) by date.weekday(): strftime("%A") depends on the locale.
+WEEK_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+
+# Draws replayed before the criteria are evaluated: the statistics of a few draws mean nothing
+# (window of the recent frequency filled).
+WARMUP_DRAWS = RECENT_DRAWS
+
+# Share of the duels won by a drawn ball against an undrawn one at random.
+CHANCE = 0.5
+
 Filter = Callable[[Sequence[int]], bool]
+
+
+class Criteria(NamedTuple):
+    """Criteria of a ball by priority: their lexicographic order is the ranking of level 6."""
+
+    # Best day of the week = draw day (level 2).
+    day: bool
+    # Outings over the last RECENT_DRAWS draws (level 3).
+    recent: int
+    # Whole number of average gaps elapsed since the last outing (level 4).
+    delay: int
+    # Outings together with the balls already chosen (level 5).
+    friends: int
+    # Draw percentage (level 1).
+    percentage: float
+
+
+class Weights(NamedTuple):
+    """Weight of each criterion (fields of Criteria, sum 1; all 0: ranking of level 6)."""
+
+    day: float = 0.0
+    recent: float = 0.0
+    delay: float = 0.0
+    friends: float = 0.0
+    percentage: float = 0.0
 
 
 @dataclass(frozen=True)
@@ -63,6 +102,10 @@ class BallStats:
             return 0
         return max((reference - self.last).days, 0) // self.frequency
 
+    def criteria(self, draw_day: str | None, recent: int, reference: date | None, friendship: int) -> Criteria:
+        """Criteria of the ball for the draw day (reference: date of the last draw)."""
+        return Criteria(draw_day in self.best_days, recent, self.delay(reference), friendship, self.percentage)
+
 
 @dataclass(frozen=True)
 class DrawsHistory:
@@ -75,6 +118,64 @@ class DrawsHistory:
     friends: defaultdict[int, Counter[int]] = field(default_factory=lambda: defaultdict(Counter))
     # Sums of the complete draws of the version.
     sums: list[int] = field(default_factory=list)
+    # Weights of the criteria learned from the draws of the version (separate drum for the lucky ball).
+    weights: Weights = field(default_factory=Weights)
+    lucky_weights: Weights = field(default_factory=Weights)
+
+
+@dataclass
+class Drum:
+    """Statistics of a drum at a point in time, updated draw after draw (definitions of Drupal FillStats)."""
+
+    draws: int = 0
+    # Outings, first and last outing, outings by week day of each ball.
+    counts: Counter[int] = field(default_factory=Counter)
+    first: dict[int, date] = field(default_factory=dict)
+    last: dict[int, date] = field(default_factory=dict)
+    days: defaultdict[int, Counter[str]] = field(default_factory=lambda: defaultdict(Counter))
+    # Week days of the draws.
+    draw_days: set[str] = field(default_factory=set)
+    # Balls of the last RECENT_DRAWS draws and their outings.
+    window: deque[Sequence[int]] = field(default_factory=deque)
+    recent: Counter[int] = field(default_factory=Counter)
+    # Balls drawn together: friends[ball][friend] = count (none for the lucky ball, drawn alone).
+    friends: defaultdict[int, Counter[int]] = field(default_factory=lambda: defaultdict(Counter))
+
+    def add(self, draw_date: date, balls: Sequence[int]) -> None:
+        day = WEEK_DAYS[draw_date.weekday()]
+        self.draws += 1
+        self.draw_days.add(day)
+        for ball in balls:
+            self.counts[ball] += 1
+            self.first.setdefault(ball, draw_date)
+            self.last[ball] = draw_date
+            self.days[ball][day] += 1
+        for ball, friend in permutations(balls, 2):
+            self.friends[ball][friend] += 1
+        self.window.append(balls)
+        self.recent.update(balls)
+        if len(self.window) > RECENT_DRAWS:
+            self.recent.subtract(self.window.popleft())
+
+    def friendship(self, ball: int, chosen: Iterable[int]) -> int:
+        """Outings of the ball together with the chosen balls."""
+        return sum(self.friends[ball][friend] for friend in chosen)
+
+    def stats(self, ball: int) -> BallStats:
+        """Statistics of the ball, as in the Drupal stats tables at this point in time."""
+        count = self.counts[ball]
+        days = self.days.get(ball, Counter())
+        most = max(days.values(), default=0)
+        best_days = frozenset(day for day, outings in days.items() if outings == most)
+        # Tied on every draw day: no best day.
+        if len(best_days) == len(self.draw_days):
+            best_days = frozenset()
+        frequency = None
+        if count > 1:
+            # Average gap rounded half up, like PHP round() (Python round(): half to even).
+            frequency = (2 * (self.last[ball] - self.first[ball]).days + count - 1) // (2 * (count - 1))
+        percentage = 100 * count / self.draws if self.draws else 0.0
+        return BallStats(percentage, best_days, self.last.get(ball), frequency)
 
 
 def get_stats(conn: Connection, query: str) -> dict[int, BallStats]:
@@ -93,8 +194,40 @@ def get_stats(conn: Connection, query: str) -> dict[int, BallStats]:
         }
 
 
+def duels(drum: Drum, balls: range, drawn: Sequence[int], draw_day: str, reference: date | None) -> list[float]:
+    """Share of the duels won by the drawn balls against the undrawn ones (ties: half), criterion by criterion,
+    with the statistics before the draw. Friends of a drawn ball: the other drawn balls, as if already chosen.
+    """
+    stats = {ball: drum.stats(ball) for ball in balls}
+    undrawn = [ball for ball in balls if ball not in drawn]
+    wins = [0.0] * len(Criteria._fields)
+    for ball in drawn:
+        others = [other for other in drawn if other != ball]
+        mine, *theirs = [
+            stats[candidate].criteria(draw_day, drum.recent[candidate], reference, drum.friendship(candidate, others))
+            for candidate in (ball, *undrawn)
+        ]
+        for index, value in enumerate(mine):
+            wins[index] += sum((value > their[index]) + (value == their[index]) / 2 for their in theirs)
+    return [won / (len(drawn) * len(undrawn)) for won in wins]
+
+
+def weights(duels_won: list[list[float]]) -> Weights:
+    """Weight of each criterion: its average edge over chance (worse than chance: 0), sum 1.
+
+    No draw evaluated or no criterion better than chance: all 0 (ranking of level 6).
+    """
+    edges = [max(fmean(scores) - CHANCE, 0.0) for scores in zip(*duels_won, strict=True)]
+    total = sum(edges)
+    if not total:
+        return Weights()
+    return Weights(*(edge / total for edge in edges))
+
+
 def draws_history(conn: Connection) -> DrawsHistory:
-    """Recent outings (last RECENT_DRAWS draws), friend balls and sums (all draws) of the version."""
+    """Replays the draws of the version, oldest first: recent outings (last RECENT_DRAWS draws), friend balls
+    and sums (all draws), weights of the criteria (each draw evaluated with the statistics of the previous ones).
+    """
     with closing(conn.cursor()) as cursor:
         cursor.execute(
             "SELECT year, month, day, ball_1, ball_2, ball_3, ball_4, ball_5, ball_0 FROM lotto_draws"
@@ -102,52 +235,88 @@ def draws_history(conn: Connection) -> DrawsHistory:
             (VERSION,),
         )
         draws = cursor.fetchall()
-    history = DrawsHistory()
-    if draws:
-        # Most recent draw first.
-        year, month, day, *_ = draws[0]
-        history = DrawsHistory(last_date=date(int(year), int(month), int(day)))  # type: ignore[arg-type]
-    for index, (_year, _month, _day, *balls, lucky_ball) in enumerate(draws):
-        classic = [int(ball) for ball in balls if ball is not None]  # type: ignore[arg-type]
-        for ball, friend in permutations(classic, 2):
-            history.friends[ball][friend] += 1
-        if len(classic) == DRAWN_BALLS:
-            history.sums.append(sum(classic))
-        if index >= RECENT_DRAWS:
+    classic, lucky = Drum(), Drum()
+    classic_duels: list[list[float]] = []
+    lucky_duels: list[list[float]] = []
+    sums: list[int] = []
+    last_date: date | None = None
+    for year, month, day, *balls, lucky_ball in reversed(draws):
+        draw_date = date(int(year), int(month), int(day))  # type: ignore[arg-type]
+        drawn = [int(ball) for ball in balls if ball is not None]  # type: ignore[arg-type]
+        drawn_lucky = [int(lucky_ball)] if lucky_ball is not None else []  # type: ignore[arg-type]
+        # Evaluated after the warm-up, complete draws only (the missing balls are unknown).
+        if classic.draws >= WARMUP_DRAWS:
+            draw_day = WEEK_DAYS[draw_date.weekday()]
+            if len(drawn) == DRAWN_BALLS:
+                classic_duels.append(duels(classic, CLASSIC_BALLS, drawn, draw_day, last_date))
+            if drawn_lucky:
+                lucky_duels.append(duels(lucky, LUCKY_BALLS, drawn_lucky, draw_day, last_date))
+        if len(drawn) == DRAWN_BALLS:
+            sums.append(sum(drawn))
+        classic.add(draw_date, drawn)
+        lucky.add(draw_date, drawn_lucky)
+        last_date = draw_date
+    return DrawsHistory(
+        classic=classic.recent,
+        lucky=lucky.recent,
+        last_date=last_date,
+        friends=classic.friends,
+        sums=sums,
+        weights=weights(classic_duels),
+        lucky_weights=weights(lucky_duels),
+    )
+
+
+def percentiles(values: Mapping[int, float]) -> dict[int, float]:
+    """Percentile rank of each ball, from 0 (lowest value) to 1 (highest); tied balls share the middle of their
+    ranks (constant criterion or single ball: 0.5).
+    """
+    ordered = sorted(values.values())
+    top = len(ordered) - 1
+    if top <= 0:
+        return dict.fromkeys(values, 0.5)
+    return {
+        ball: (bisect_left(ordered, value) + bisect_right(ordered, value) - 1) / (2 * top)
+        for ball, value in values.items()
+    }
+
+
+def weighted(candidates: Mapping[int, Criteria], weights: Weights) -> dict[int, float]:
+    """Weighted sum of the percentile ranks of the candidates, criterion by criterion (all weights 0: 0)."""
+    scores = dict.fromkeys(candidates, 0.0)
+    for index, weight in enumerate(weights):
+        if not weight:
             continue
-        history.classic.update(classic)
-        if lucky_ball is not None:
-            history.lucky[int(lucky_ball)] += 1  # type: ignore[arg-type]
-    return history
+        for ball, rank in percentiles({ball: criteria[index] for ball, criteria in candidates.items()}).items():
+            scores[ball] += weight * rank
+    return scores
 
 
 def ranking(
     balls: range, stats: dict[int, BallStats], draw_day: str | None, history: DrawsHistory, *, lucky: bool = False
 ) -> list[int]:
-    """Best day of the draw first, then most drawn recently, then most delayed, then most drawn together
-    with the balls already ranked (friends, classic balls only: separate drum for the lucky ball),
-    then by percentage.
+    """Best weighted score of the criteria first (level 7), then their order of priority (level 6): best day
+    of the draw, most drawn recently, most delayed, most drawn together with the balls already ranked (friends,
+    classic balls only: separate drum for the lucky ball), best percentage.
 
-    Built ball by ball (the friends depend on the previous choices). Ties: smallest ball.
+    Built ball by ball (the friends depend on the previous choices), the criteria ranked among the remaining balls.
+    Ties: smallest ball.
     """
     recent = history.lucky if lucky else history.classic
+    weights = history.lucky_weights if lucky else history.weights
     ordered: list[int] = []
 
-    def score(ball: int) -> tuple[bool, int, int, int, float]:
-        ball_stats = stats.get(ball, BallStats())
+    def criteria(ball: int) -> Criteria:
         friendship = 0 if lucky else sum(history.friends[ball][chosen] for chosen in ordered)
-        return (
-            draw_day in ball_stats.best_days,
-            recent[ball],
-            ball_stats.delay(history.last_date),
-            friendship,
-            ball_stats.percentage,
-        )
+        return stats.get(ball, BallStats()).criteria(draw_day, recent[ball], history.last_date, friendship)
 
     remaining = list(balls)
     while remaining:
+        candidates = {ball: criteria(ball) for ball in remaining}
+        scores = weighted(candidates, weights)
+        keys = {ball: (scores[ball], candidates[ball]) for ball in remaining}
         # max() keeps the first (smallest) of the tied balls.
-        best = max(remaining, key=score)
+        best = max(remaining, key=keys.__getitem__)
         ordered.append(best)
         remaining.remove(best)
     return ordered
@@ -197,12 +366,18 @@ def combination(ordered: list[int], sums: tuple[float, float] | None) -> list[in
     return sorted(ordered[:DRAWN_BALLS])
 
 
-def predict(conn: Connection, draw_day: str | None) -> tuple[list[int], int]:
+def predict(conn: Connection, draw_day: str | None) -> Prediction:
     balls_stats = get_stats(conn, "SELECT ball, percentage, best_day, last, frequency FROM lotto_balls_stats")
     lucky_stats = get_stats(conn, "SELECT ball, percentage, best_day, last, frequency FROM lotto_lucky_stats")
     history = draws_history(conn)
 
     ordered_balls = ranking(CLASSIC_BALLS, balls_stats, draw_day, history)
     lucky_ball = ranking(LUCKY_BALLS, lucky_stats, draw_day, history, lucky=True)[0]
+    # No friends for the lucky ball (separate drum): not a criterion.
+    lucky_weights = {name: weight for name, weight in history.lucky_weights._asdict().items() if name != "friends"}
 
-    return combination(ordered_balls, sum_range(history.sums)), lucky_ball
+    return Prediction(
+        combination(ordered_balls, sum_range(history.sums)),
+        lucky_ball,
+        {"balls": history.weights._asdict(), "lucky": lucky_weights},
+    )

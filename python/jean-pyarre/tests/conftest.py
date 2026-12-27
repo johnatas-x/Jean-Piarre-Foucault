@@ -9,17 +9,18 @@ from werkzeug.test import TestResponse
 
 from app import create_app
 from auth import SIGNATURE_HEADER, TIMESTAMP_HEADER, Message, sign
+from versions import Prediction
 
 KEY = "k" * 32
 BODY = b'{"draw_day":"Saturday"}'
 
 
 class FakeEngine:
-    def __init__(self, result: tuple[list[int], int] | Exception) -> None:
+    def __init__(self, result: Prediction | Exception) -> None:
         self.result = result
         self.draw_days: list[str | None] = []
 
-    def predict(self, conn: Any, draw_day: str | None) -> tuple[list[int], int]:
+    def predict(self, conn: Any, draw_day: str | None) -> Prediction:
         self.draw_days.append(draw_day)
         if isinstance(self.result, Exception):
             raise self.result
@@ -34,7 +35,7 @@ def api_key(monkeypatch: pytest.MonkeyPatch) -> str:
 
 @pytest.fixture
 def engines() -> dict[str, Any]:
-    return {"v5": FakeEngine(([3, 12, 25, 33, 41], 7))}
+    return {"v5": FakeEngine(Prediction([3, 12, 25, 33, 41], 7))}
 
 
 @pytest.fixture

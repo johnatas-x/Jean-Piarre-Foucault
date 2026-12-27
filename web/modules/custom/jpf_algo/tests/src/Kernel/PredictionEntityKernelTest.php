@@ -25,7 +25,7 @@ final class PredictionEntityKernelTest extends KernelTestBase {
   protected static $modules = ['language', 'locale', 'potx', 'drush_batch_bar', 'jpf_utils', 'jpf_store', 'jpf_stats', 'jpf_algo'];
 
   #[Test]
-  #[TestDox('Prediction entity type only has id as entity key, and a draw_id integer base field')]
+  #[TestDox('Prediction entity type only has id as entity key, a draw_id integer and a weights JSON base field')]
   public function predictionEntityTypeDefinition(): void {
     $definition = $this->container->get('entity_type.manager')->getDefinition('prediction');
 
@@ -38,6 +38,7 @@ final class PredictionEntityKernelTest extends KernelTestBase {
     $fields = $this->container->get('entity_field.manager')->getBaseFieldDefinitions('prediction');
     $this->assertSame('integer', $fields['draw_id']->getType());
     $this->assertArrayHasKey('version', $fields);
+    $this->assertSame('string_long', $fields['weights']->getType());
   }
 
 }

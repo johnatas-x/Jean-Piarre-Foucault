@@ -1,0 +1,40 @@
+$schema: https://git.drupalcode.org/project/drupal/-/raw/HEAD/core/assets/schemas/v1/metadata.schema.json
+
+name: Stat list
+description: Labelled percentages with proportional bars.
+status: stable
+group: Molecules
+props:
+  type: object
+  additionalProperties: false
+  required:
+    - items
+  properties:
+    title:
+      type: string
+      title: Title
+    heading_level:
+      type: integer
+      title: Heading level
+      minimum: 2
+      maximum: 6
+      default: 3
+    items:
+      type: array
+      title: Items
+      description: Labelled percentages.
+      items:
+        type: object
+        additionalProperties: false
+        required:
+          - label
+          - value
+        properties:
+          label:
+            type: string
+            title: Label
+          value:
+            type: number
+            title: Value
+            minimum: 0
+            maximum: 100

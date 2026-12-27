@@ -7,7 +7,8 @@
  * - version: the version (e.g. v5).
  * - end_date: timestamp of the last day of a closed version, NULL otherwise.
  * - prediction: last prediction of the current version (draw_id, balls,
- *   lucky), NULL if none.
+ *   lucky, weights: drums of the ranking criteria weights (title, criteria:
+ *   label and value in percent), empty without weights), NULL if none.
  * - form: the predict form (current version only).
  * - performance_chart: chart of the predictions results (jpf_charts), empty
  *   if none.
@@ -32,6 +33,21 @@
           <li>{{ 'Lucky ball @ball'|t({'@ball': prediction.lucky}) }}</li>
         {% endif %}
       </ul>
+      {% if prediction.weights %}
+        <h2>{{ 'Criteria weights'|t }}</h2>
+        <p>{{ 'Weight of each criterion in the ranking of this prediction: its edge over chance on the draws of the version (0 when not better).'|t }}</p>
+        {# Formatted first: potx skips a string followed by a filter in the same tag. #}
+        {% set decimal_separator = '.'|t({}, {context: 'Decimal separator'}) %}
+        {% for drum in prediction.weights %}
+          <h3>{{ drum.title }}</h3>
+          <ul>
+            {% for criterion in drum.criteria %}
+              {% set value = criterion.value|number_format(1, decimal_separator, '') %}
+              <li>{{ '@criterion: @value%'|t({'@criterion': criterion.label, '@value': value}) }}</li>
+            {% endfor %}
+          </ul>
+        {% endfor %}
+      {% endif %}
     {% else %}
       <p>{{ 'No prediction recorded yet.'|t }}</p>
     {% endif %}

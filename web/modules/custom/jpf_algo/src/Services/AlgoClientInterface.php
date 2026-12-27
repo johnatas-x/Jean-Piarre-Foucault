@@ -23,8 +23,9 @@ interface AlgoClientInterface {
    * @param \Drupal\jpf_utils\Enum\Days|null $draw_day
    *   The week day of the next draw (sent to the engine), NULL if unknown.
    *
-   * @return array{balls: list<int>, lucky: int}
-   *   The predicted classic balls (sorted) and lucky ball.
+   * @return array{balls: list<int>, lucky: int, weights: array<string, array<string, float>>|null}
+   *   The predicted classic balls (sorted) and lucky ball, the weights of the
+   *   ranking criteria by drum then criterion (NULL if the engine sent none).
    *
    * @throws \Drupal\jpf_algo\Exception\AlgoApiException
    *   Missing key, unreachable API, invalid signature or invalid data.

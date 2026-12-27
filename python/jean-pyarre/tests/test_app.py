@@ -13,6 +13,7 @@ import app as app_module
 from app import check, create_app
 from auth import RESPONSE_METHOD, SIGNATURE_HEADER, TIMESTAMP_HEADER, Message, sign, verify
 from conftest import BODY, KEY, FakeEngine, signed_headers
+from versions import Prediction
 
 PATH = "/v5/prediction"
 
@@ -27,10 +28,16 @@ def test_health_is_public(client: FlaskClient) -> None:
 def test_prediction(signed_post: Callable[..., TestResponse], engines: dict[str, Any]) -> None:
     response = signed_post(PATH)
     assert response.status_code == 200
-    assert response.json == {"version": "v5", "balls": [3, 12, 25, 33, 41], "lucky": 7}
+    assert response.json == {"version": "v5", "balls": [3, 12, 25, 33, 41], "lucky": 7, "weights": None}
     assert response.headers["Cache-Control"] == "no-store"
     assert response.headers["X-Content-Type-Options"] == "nosniff"
     assert engines["v5"].draw_days == ["Saturday"]
+
+
+def test_prediction_weights(signed_post: Callable[..., TestResponse], engines: dict[str, Any]) -> None:
+    weights = {"balls": {"day": 0.25, "delay": 0.75}, "lucky": {"day": 1.0}}
+    engines["v5"] = FakeEngine(Prediction([3, 12, 25, 33, 41], 7, weights))
+    assert signed_post(PATH).json == {"version": "v5", "balls": [3, 12, 25, 33, 41], "lucky": 7, "weights": weights}
 
 
 def test_prediction_unknown_draw_day(signed_post: Callable[..., TestResponse], engines: dict[str, Any]) -> None:
@@ -139,5 +146,5 @@ def test_check_fails_without_engine(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_check_succeeds_with_engines(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(app_module, "load_engines", lambda: {"v5": FakeEngine(([1, 2, 3, 4, 5], 1))})
+    monkeypatch.setattr(app_module, "load_engines", lambda: {"v5": FakeEngine(Prediction([1, 2, 3, 4, 5], 1))})
     assert check() == 0

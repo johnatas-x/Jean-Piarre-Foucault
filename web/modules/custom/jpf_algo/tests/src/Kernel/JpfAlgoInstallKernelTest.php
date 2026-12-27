@@ -17,6 +17,7 @@ use PHPUnit\Framework\Attributes\TestDox;
 #[Group('Custom')]
 #[TestDox('Algo: Install hooks kernel')]
 #[CoversFunction('jpf_algo_schema')]
+#[CoversFunction('jpf_algo_update_12001')]
 #[RunTestsInSeparateProcesses]
 final class JpfAlgoInstallKernelTest extends KernelTestBase {
 
@@ -37,11 +38,31 @@ final class JpfAlgoInstallKernelTest extends KernelTestBase {
       'draw_id',
       'version',
       ...array_map(static fn (Balls $ball): string => $ball->columnName(), Balls::cases()),
+      'weights',
     ]);
     $this->assertTrue(
       $this->container->get('database')->schema()->indexExists(Prediction::LOTTO_PREDICT_TABLE, 'unique_cols'),
       'Unique key unique_cols exists.',
     );
+  }
+
+  #[Test]
+  #[TestDox('hook_update_12001() installs the weights field and its column on existing sites')]
+  public function update12001AddsWeights(): void {
+    $this->installEntitySchema('prediction');
+    $schema = $this->container->get('database')->schema();
+    $update_manager = $this->container->get('entity.definition_update_manager');
+    $weights = $this->container->get('entity_field.manager')->getFieldStorageDefinitions('prediction')['weights'];
+    // Before the update: neither column nor installed definition.
+    $schema->dropField(Prediction::LOTTO_PREDICT_TABLE, 'weights');
+    $this->container->get('entity.last_installed_schema.repository')->deleteLastInstalledFieldStorageDefinition($weights);
+    $this->assertArrayHasKey('prediction', $update_manager->getChangeList());
+
+    $this->container->get('module_handler')->loadInclude('jpf_algo', 'install');
+    jpf_algo_update_12001();
+
+    $this->assertTrue($schema->fieldExists(Prediction::LOTTO_PREDICT_TABLE, 'weights'));
+    $this->assertArrayNotHasKey('prediction', $update_manager->getChangeList());
   }
 
 }
