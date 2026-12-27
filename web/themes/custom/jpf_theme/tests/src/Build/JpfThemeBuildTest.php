@@ -74,7 +74,7 @@ final class JpfThemeBuildTest extends JpfBuildTestBase {
   public function librariesDefinition(): void {
     $libraries = $this->parseYaml('jpf_theme.libraries.yml');
 
-    $this->assertSame(['global', 'navigation', 'dialog', 'homepage', 'auth', 'charts'], array_keys($libraries));
+    $this->assertSame(['global', 'navigation', 'dialog', 'homepage', 'auth', 'algo', 'charts'], array_keys($libraries));
 
     foreach ($libraries as $name => $library) {
       // Libraries with JS have no version (cache busted on each cache rebuild).
@@ -122,7 +122,7 @@ final class JpfThemeBuildTest extends JpfBuildTestBase {
   #[TestDox('Components have a strict schema, a template and a stylesheet')]
   public function componentsDefinition(): void {
     $definitions = glob($this->getExtensionFile('components/*/*/*.component.yml')) ?: [];
-    $this->assertCount(15, $definitions);
+    $this->assertCount(16, $definitions);
 
     foreach ($definitions as $definition) {
       $relative = substr($definition, strlen($this->getExtensionFile('')));
