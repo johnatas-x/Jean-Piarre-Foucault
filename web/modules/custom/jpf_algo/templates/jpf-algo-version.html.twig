@@ -35,7 +35,7 @@
       </ul>
       {% if prediction.weights %}
         <h2>{{ 'Criteria weights'|t }}</h2>
-        <p>{{ 'Weight of each criterion in the ranking of this prediction: its edge over chance on the draws of the version (0 when not better).'|t }}</p>
+        <p>{{ 'Weight of each criterion in the ranking of this prediction, learned from the draws of the version (0 when it does not help).'|t }}</p>
         {# Formatted first: potx skips a string followed by a filter in the same tag. #}
         {% set decimal_separator = '.'|t({}, {context: 'Decimal separator'}) %}
         {% for drum in prediction.weights %}

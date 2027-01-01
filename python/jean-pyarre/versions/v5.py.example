@@ -1,21 +1,25 @@
-"""Version v5 engine (level 7): the criteria of the previous levels (best day of the week, recent draw frequency,
-delay, friend balls drawn together with the balls already chosen, percentage) are weighted by how well each one
-ranked the drawn balls over the version draws; among the best ranked balls, the combination keeps a frequent sum
-and balances even/odd and low/high balls.
+"""Version v5 engine (level 8): the criteria of the previous levels (best day of the week, recent draw frequency,
+delay, friend balls drawn together with the balls already chosen, percentage) are weighted by a linear ranking
+model learned online (machine learning): the version draws are replayed and, after each one, a gradient step moves
+the weights toward the criteria that ranked its balls above the undrawn ones (dynamic weights: the recent draws
+count the most); among the best ranked balls, the combination keeps a frequent sum and balances even/odd and
+low/high balls.
 
 Contract (see versions/__init__.py): predict(conn, draw_day) returns the classic balls
 and the lucky ball. Read-only: Drupal saves the prediction.
 """
 
-from bisect import bisect_left, bisect_right
 from collections import Counter, defaultdict, deque
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import date
 from itertools import combinations, permutations
-from statistics import fmean, quantiles
+from statistics import quantiles
 from typing import NamedTuple
+
+import numpy as np
+import numpy.typing as npt
 
 from database import Connection
 from versions import Prediction
@@ -51,14 +55,19 @@ BALANCED = range(2, 4)
 # Draw days (Drupal Days enum values) by date.weekday(): strftime("%A") depends on the locale.
 WEEK_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
-# Draws replayed before the criteria are evaluated: the statistics of a few draws mean nothing
+# Draws replayed before the weights are learned: the statistics of a few draws mean nothing
 # (window of the recent frequency filled).
 WARMUP_DRAWS = RECENT_DRAWS
 
-# Share of the duels won by a drawn ball against an undrawn one at random.
-CHANCE = 0.5
+# Step of the online gradient descent, constant: each draw moves the weights and the older draws fade away
+# (on v5, the last 100 draws or so decide the weights).
+LEARNING_RATE = 0.25
 
 Filter = Callable[[Sequence[int]], bool]
+
+# Values of the criteria, their percentile ranks or rank differences (shape: balls, criteria; leading
+# dimensions: sets of balls), weights of the criteria.
+Array = npt.NDArray[np.float64]
 
 
 class Criteria(NamedTuple):
@@ -194,39 +203,57 @@ def get_stats(conn: Connection, query: str) -> dict[int, BallStats]:
         }
 
 
-def duels(drum: Drum, balls: range, drawn: Sequence[int], draw_day: str, reference: date | None) -> list[float]:
-    """Share of the duels won by the drawn balls against the undrawn ones (ties: half), criterion by criterion,
-    with the statistics before the draw. Friends of a drawn ball: the other drawn balls, as if already chosen.
+def duels(drum: Drum, balls: range, drawn: Sequence[int], draw_day: str, reference: date | None) -> Array:
+    """Duels of the drawn balls against the undrawn ones, with the statistics before the draw: difference of their
+    percentile ranks, criterion by criterion (shape: drawn, undrawn, criteria).
+
+    Ranked as for the last ball of the ranking: among a drawn ball and the undrawn ones, the other drawn balls
+    already chosen (friends).
     """
     stats = {ball: drum.stats(ball) for ball in balls}
     undrawn = [ball for ball in balls if ball not in drawn]
-    wins = [0.0] * len(Criteria._fields)
+
+    def criteria(candidate: int, chosen: Sequence[int]) -> Criteria:
+        friendship = drum.friendship(candidate, chosen)
+        return stats[candidate].criteria(draw_day, drum.recent[candidate], reference, friendship)
+
+    values = []
     for ball in drawn:
-        others = [other for other in drawn if other != ball]
-        mine, *theirs = [
-            stats[candidate].criteria(draw_day, drum.recent[candidate], reference, drum.friendship(candidate, others))
-            for candidate in (ball, *undrawn)
-        ]
-        for index, value in enumerate(mine):
-            wins[index] += sum((value > their[index]) + (value == their[index]) / 2 for their in theirs)
-    return [won / (len(drawn) * len(undrawn)) for won in wins]
+        chosen = [other for other in drawn if other != ball]
+        values.append([criteria(candidate, chosen) for candidate in (ball, *undrawn)])
+    ranks = percentiles(np.array(values, dtype=np.float64))
+    # The drawn ball (first candidate) against each undrawn one.
+    return ranks[:, :1] - ranks[:, 1:]
 
 
-def weights(duels_won: list[list[float]]) -> Weights:
-    """Weight of each criterion: its average edge over chance (worse than chance: 0), sum 1.
+def learn(weights: Array, duels: Array) -> Array:
+    """One step of projected gradient descent on the duels of a draw: logistic loss of the score differences
+    (weighted sums of the rank differences), the weights never negative (a criterion is never reversed).
 
-    No draw evaluated or no criterion better than chance: all 0 (ranking of level 6).
+    From 0, the step follows the edge over chance of each criterion (level 7); then the duels already won count
+    less, so a criterion redundant with the weighted ones gains less.
     """
-    edges = [max(fmean(scores) - CHANCE, 0.0) for scores in zip(*duels_won, strict=True)]
-    total = sum(edges)
+    if not duels.size:
+        return weights
+    margins = duels @ weights
+    # Probability that the score ranks the undrawn ball first: sigmoid(-margin), without overflow.
+    errors = (1 - np.tanh(margins / 2)) / 2
+    gradient: Array = -np.einsum("ij,ijk->k", errors, duels) / errors.size
+    return np.maximum(weights - LEARNING_RATE * gradient, 0.0)
+
+
+def normalized(weights: Array) -> Weights:
+    """Weights of the criteria summing to 1: the ranking only depends on their ratios (all 0: level 6 ranking)."""
+    total = float(weights.sum())
     if not total:
         return Weights()
-    return Weights(*(edge / total for edge in edges))
+    return Weights(*(weights / total).tolist())
 
 
 def draws_history(conn: Connection) -> DrawsHistory:
     """Replays the draws of the version, oldest first: recent outings (last RECENT_DRAWS draws), friend balls
-    and sums (all draws), weights of the criteria (each draw evaluated with the statistics of the previous ones).
+    and sums (all draws), weights of the criteria learned draw after draw (with the statistics of the previous
+    draws).
     """
     with closing(conn.cursor()) as cursor:
         cursor.execute(
@@ -236,21 +263,21 @@ def draws_history(conn: Connection) -> DrawsHistory:
         )
         draws = cursor.fetchall()
     classic, lucky = Drum(), Drum()
-    classic_duels: list[list[float]] = []
-    lucky_duels: list[list[float]] = []
+    classic_weights = np.zeros(len(Criteria._fields))
+    lucky_weights = np.zeros(len(Criteria._fields))
     sums: list[int] = []
     last_date: date | None = None
     for year, month, day, *balls, lucky_ball in reversed(draws):
         draw_date = date(int(year), int(month), int(day))  # type: ignore[arg-type]
         drawn = [int(ball) for ball in balls if ball is not None]  # type: ignore[arg-type]
         drawn_lucky = [int(lucky_ball)] if lucky_ball is not None else []  # type: ignore[arg-type]
-        # Evaluated after the warm-up, complete draws only (the missing balls are unknown).
+        # Learned after the warm-up, complete draws only (the missing balls are unknown).
         if classic.draws >= WARMUP_DRAWS:
             draw_day = WEEK_DAYS[draw_date.weekday()]
             if len(drawn) == DRAWN_BALLS:
-                classic_duels.append(duels(classic, CLASSIC_BALLS, drawn, draw_day, last_date))
+                classic_weights = learn(classic_weights, duels(classic, CLASSIC_BALLS, drawn, draw_day, last_date))
             if drawn_lucky:
-                lucky_duels.append(duels(lucky, LUCKY_BALLS, drawn_lucky, draw_day, last_date))
+                lucky_weights = learn(lucky_weights, duels(lucky, LUCKY_BALLS, drawn_lucky, draw_day, last_date))
         if len(drawn) == DRAWN_BALLS:
             sums.append(sum(drawn))
         classic.add(draw_date, drawn)
@@ -262,40 +289,47 @@ def draws_history(conn: Connection) -> DrawsHistory:
         last_date=last_date,
         friends=classic.friends,
         sums=sums,
-        weights=weights(classic_duels),
-        lucky_weights=weights(lucky_duels),
+        weights=normalized(classic_weights),
+        lucky_weights=normalized(lucky_weights),
     )
 
 
-def percentiles(values: Mapping[int, float]) -> dict[int, float]:
-    """Percentile rank of each ball, from 0 (lowest value) to 1 (highest); tied balls share the middle of their
-    ranks (constant criterion or single ball: 0.5).
+def lower_counts(values: Array) -> Array:
+    """Number of balls of the set with a strictly lower value, for each ball (row) and criterion (column)."""
+    order = np.argsort(values, axis=-2)
+    ordered = np.take_along_axis(values, order, axis=-2)
+    positions = np.arange(values.shape[-2]).reshape(-1, 1)
+    # Sorted values: the balls of a group of ties take the position of its first ball.
+    starts = np.diff(ordered, axis=-2, prepend=-np.inf) != 0
+    firsts = np.maximum.accumulate(np.where(starts, positions, 0), axis=-2)
+    counts = np.empty_like(values)
+    np.put_along_axis(counts, order, firsts, axis=-2)
+    return counts
+
+
+def percentiles(values: Array) -> Array:
+    """Percentile rank of each ball (row) for each criterion (column), from 0 (lowest value) to 1 (highest);
+    tied balls share the middle of their ranks (constant criterion or single ball: 0.5). Leading dimensions:
+    independent sets of balls.
     """
-    ordered = sorted(values.values())
-    top = len(ordered) - 1
-    if top <= 0:
-        return dict.fromkeys(values, 0.5)
-    return {
-        ball: (bisect_left(ordered, value) + bisect_right(ordered, value) - 1) / (2 * top)
-        for ball, value in values.items()
-    }
+    count: int = values.shape[-2]
+    if count <= 1:
+        return np.full(values.shape, 0.5)
+    # Middle of the positions of the tied balls: after the lower balls, before the greater ones.
+    return (lower_counts(values) + count - 1 - lower_counts(-values)) / (2 * (count - 1))
 
 
 def weighted(candidates: Mapping[int, Criteria], weights: Weights) -> dict[int, float]:
     """Weighted sum of the percentile ranks of the candidates, criterion by criterion (all weights 0: 0)."""
-    scores = dict.fromkeys(candidates, 0.0)
-    for index, weight in enumerate(weights):
-        if not weight:
-            continue
-        for ball, rank in percentiles({ball: criteria[index] for ball, criteria in candidates.items()}).items():
-            scores[ball] += weight * rank
-    return scores
+    values = np.array(list(candidates.values()), dtype=np.float64).reshape(len(candidates), len(Criteria._fields))
+    scores = percentiles(values) @ np.array(weights)
+    return dict(zip(candidates, scores.tolist(), strict=True))
 
 
 def ranking(
     balls: range, stats: dict[int, BallStats], draw_day: str | None, history: DrawsHistory, *, lucky: bool = False
 ) -> list[int]:
-    """Best weighted score of the criteria first (level 7), then their order of priority (level 6): best day
+    """Best weighted score of the criteria first (levels 7-8), then their order of priority (level 6): best day
     of the draw, most drawn recently, most delayed, most drawn together with the balls already ranked (friends,
     classic balls only: separate drum for the lucky ball), best percentage.
 

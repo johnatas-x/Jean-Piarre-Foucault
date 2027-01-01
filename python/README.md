@@ -53,7 +53,7 @@ The sum range goes from the 20th to the 80th percentile of the sums of the versi
 2 or 3 even balls and 2 or 3 low balls (1–24). Among the combinations of the 10 best ranked balls,
 the one with the best ranks wins (pool widened to 12, then 15 balls, then the balance, then the sum relaxed).
 
-### Level 7 *(current release)*
+### Level 7
 Introduces weighted scoring: the criteria of the levels 1 to 5 are weighted instead of applied one after the other.
 At each prediction, the version draws are replayed (each one with the statistics of the previous draws only,
 after 100 draws) to measure how often each criterion ranked a drawn ball above an undrawn one; its weight is its
@@ -62,10 +62,17 @@ criterion; the order of the previous levels breaks the ties (and stays the ranki
 The lucky ball has its own weights; the combination of level 6 is unchanged. The weights are returned with the prediction
 and shown on the Drupal version page.
 
-### Level 8 *(next release)*
-Introduces machine learning with dynamic weights.
+### Level 8 *(current release)*
+Introduces machine learning with dynamic weights: the weights of the criteria are learned by a linear ranking model
+(numpy), trained online on the duels between the drawn and the undrawn balls. While the version draws are replayed
+(each one with the statistics of the previous draws only, after 100 draws), a gradient step after each draw
+(logistic loss of the score differences) moves the weights toward the criteria that ranked the drawn balls first;
+a weight never goes below 0. The learning rate is constant: the recent draws count the most (about the last 100)
+and the weights change with every new draw. From 0, the first step follows the edge over chance of level 7; then the
+duels already won count less, so a criterion redundant with the weighted ones gains less. The scoring of level 7 and
+the combination of level 6 are unchanged.
 
-### Level 9
+### Level 9 *(next release)*
 Adds new statistical indicators.
 
 ### Level 10

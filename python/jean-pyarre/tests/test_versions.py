@@ -2,11 +2,13 @@ import importlib.machinery
 import importlib.util
 from collections import Counter, defaultdict
 from datetime import date
+from math import exp
 from pathlib import Path
 from types import ModuleType
 from typing import Any
 from unittest.mock import ANY, MagicMock
 
+import numpy as np
 import pytest
 
 from versions import VERSION_PATTERN, load_engines
@@ -15,7 +17,7 @@ EXAMPLE = Path(__file__).resolve().parent.parent / "versions" / "v5.py.example"
 
 
 def load_example(*, ranking_only: bool = False) -> ModuleType:
-    """ranking_only: levels 1-5, the best ranked balls (combination filters of level 6 and weights of level 7
+    """ranking_only: levels 1-5, the best ranked balls (combination filters of level 6 and weights of levels 7-8
     disabled).
     """
     loader = importlib.machinery.SourceFileLoader("v5_example", str(EXAMPLE))
@@ -25,7 +27,8 @@ def load_example(*, ranking_only: bool = False) -> ModuleType:
     loader.exec_module(module)
     if ranking_only:
         module.combination = lambda ordered, _sums: sorted(ordered[: module.DRAWN_BALLS])
-        module.weights = lambda _duels: module.Weights()
+        # Nothing learned: all weights 0.
+        module.LEARNING_RATE = 0.0
     return module
 
 
@@ -353,37 +356,68 @@ def test_example_duels() -> None:
         classic.add(draw_date, balls)
         lucky.add(draw_date, [lucky_ball])
     reference = date(2026, 12, 16)
-    # No ball released the most on Saturday, no delay: ties. Recent outings, friends and percentage: 1-4 win
-    # every duel, 5 ties with 6 (drawn once, friend of 1-4) and wins the other ones.
-    almost = 219.5 / 220
-    assert module.duels(classic, module.CLASSIC_BALLS, [1, 2, 3, 4, 5], "Saturday", reference) == [
-        0.5,
-        almost,
-        0.5,
-        almost,
-        almost,
-    ]
+    duels = module.duels(classic, module.CLASSIC_BALLS, [1, 2, 3, 4, 5], "Saturday", reference)
+    # Each drawn ball against the 44 undrawn ones (6…49), criterion by criterion.
+    assert duels.shape == (5, 44, 5)
+    # No ball released the most on Saturday, no delay: ties.
+    assert not duels[..., [0, 2]].any()
+    # Recent outings, friends and percentage: 1-4 ranked first, just above 6 (drawn once, friend of 1-4),
+    # far above the other balls (tied).
+    assert duels[0, 0].tolist() == pytest.approx([0, 1 / 44, 0, 1 / 44, 1 / 44])
+    assert duels[0, 1:] == pytest.approx(np.array([[0, 23 / 44, 0, 23 / 44, 23 / 44]] * 43))
+    # 5 ties with 6.
+    assert duels[4, 0].tolist() == [0, 0, 0, 0, 0]
+    assert duels[4, 1].tolist() == pytest.approx([0, 22.5 / 44, 0, 22.5 / 44, 22.5 / 44])
     # Lucky ball: no friends (drawn alone).
-    assert module.duels(lucky, module.LUCKY_BALLS, [3], "Saturday", reference) == [0.5, 1.0, 0.5, 0.5, 1.0]
+    duels = module.duels(lucky, module.LUCKY_BALLS, [3], "Saturday", reference)
+    assert duels == pytest.approx(np.array([[[0, 5 / 9, 0, 0, 5 / 9]] * 9]))
 
 
-def test_example_weights() -> None:
+def test_example_learn() -> None:
     module = load_example()
-    # Average edges: day 0.125, recent -0.125 (ignored), delay 0.375, friends 0, percentage -0.125.
-    duels = [[0.625, 0.25, 0.875, 0.5, 0.5], [0.625, 0.5, 0.875, 0.5, 0.25]]
-    assert module.weights(duels) == module.Weights(day=0.25, delay=0.75)
-    # Nothing better than chance or no draw evaluated: level 6 ranking.
-    assert module.weights([[0.5, 0.25, 0.5, 0.5, 0.375]]) == module.Weights()
-    assert module.weights([]) == module.Weights()
+    # From 0: half the learning rate times the average rank gap (edge over chance), never negative.
+    duels = np.array([[[1.0, 0.0, -1.0, 0.5, 0.0], [1.0, 0.0, -1.0, -0.5, 0.0]]])
+    assert module.learn(np.zeros(5), duels).tolist() == [0.125, 0.0, 0.0, 0.0, 0.0]
+    # Duels already won by the weights count less (logistic loss).
+    error = 1 / (1 + exp(2))
+    weights = module.learn(np.array([1.0, 0.0, 0.0, 0.0, 0.0]), np.array([[[2.0, 1.0, 0.0, 0.0, 0.0]]]))
+    assert weights.tolist() == pytest.approx([1 + 0.5 * error, 0.25 * error, 0.0, 0.0, 0.0])
+    # Huge margins without overflow: duel won, no step; duel lost, full step.
+    weights = np.array([1000.0, 0.0, 0.0, 0.0, 0.0])
+    assert module.learn(weights, np.array([[[1.0, 0.0, 0.0, 0.0, 0.0]]])).tolist() == [1000.0, 0.0, 0.0, 0.0, 0.0]
+    assert module.learn(weights, np.array([[[-1.0, 0.0, 0.0, 0.0, 0.0]]])).tolist() == [999.75, 0.0, 0.0, 0.0, 0.0]
+    # No duel: unchanged.
+    assert module.learn(weights, np.empty((1, 0, 5))) is weights
+
+
+def test_example_learn_follows_recent_duels() -> None:
+    module = load_example()
+    day_wins = np.array([[[0.5, 0.0, -0.5, 0.0, 0.0]]])
+    weights = np.zeros(5)
+    for _ in range(30):
+        weights = module.learn(weights, day_wins)
+    assert module.normalized(weights) == module.Weights(day=1.0)
+    # As many duels then won by the delay against the best day: even on average (level 7), the constant step
+    # follows the recent duels.
+    for _ in range(30):
+        weights = module.learn(weights, -day_wins)
+    assert module.normalized(weights) == module.Weights(delay=1.0)
+
+
+def test_example_normalized() -> None:
+    module = load_example()
+    assert module.normalized(np.array([1.0, 0.0, 3.0, 0.0, 0.0])) == module.Weights(day=0.25, delay=0.75)
+    # Nothing learned: level 6 ranking.
+    assert module.normalized(np.zeros(5)) == module.Weights()
 
 
 def test_example_draws_history_weights() -> None:
     module = load_example()
     warmup: Draws = [(*LAST_DRAW, 1, 2, 3, 4, 5, 1)] * module.WARMUP_DRAWS
-    # Draws of the warm-up not evaluated.
+    # Draws of the warm-up not learned.
     assert history_of(module, warmup).weights == module.Weights()
     # Same draw again: the balls drawn recently, together and the most win every duel (single draw day
-    # and date: no best day nor delay).
+    # and date: no best day nor delay), same first step from 0.
     history = history_of(module, [(*LAST_DRAW, 1, 2, 3, 4, 5, 1), *warmup])
     assert history.weights == pytest.approx(module.Weights(recent=1 / 3, friends=1 / 3, percentage=1 / 3))
     assert history.lucky_weights == module.Weights(recent=0.5, percentage=0.5)
@@ -392,28 +426,30 @@ def test_example_draws_history_weights() -> None:
 def test_example_draws_history_weights_without_look_ahead() -> None:
     module = load_example()
     warmup: Draws = [(*LAST_DRAW, 1, 2, 3, 4, 5, 1)] * module.WARMUP_DRAWS
-    # Balls never drawn before: evaluated with the previous draws only, they lose or tie every duel.
+    # Balls never drawn before: learned with the previous draws only, they lose or tie every duel.
     history = history_of(module, [(*LAST_DRAW, 6, 7, 8, 9, 10, 2), *warmup])
     assert (history.weights, history.lucky_weights) == (module.Weights(), module.Weights())
-    # Incomplete draw: not evaluated.
+    # Incomplete draw: not learned.
     history = history_of(module, [(*LAST_DRAW, 1, 2, 3, None, None, None), *warmup])
     assert (history.weights, history.lucky_weights) == (module.Weights(), module.Weights())
 
 
 def test_example_percentiles() -> None:
     module = load_example()
-    assert module.percentiles({1: 10, 2: 20, 3: 20, 4: 30}) == {1: 0.0, 2: 0.5, 3: 0.5, 4: 1.0}
-    # Tied balls share the middle of their ranks.
-    assert module.percentiles({1: True, 2: False, 3: False, 4: False, 5: False}) == {
-        1: 1.0,
-        2: 0.375,
-        3: 0.375,
-        4: 0.375,
-        5: 0.375,
-    }
-    assert module.percentiles({1: 3, 2: 3}) == {1: 0.5, 2: 0.5}
-    assert module.percentiles({7: 1.0}) == {7: 0.5}
-    assert module.percentiles({}) == {}
+    # Balls (rows) by criterion (columns): tied balls share the middle of their ranks.
+    values = np.array([[10, 1, 3], [20, 0, 3], [20, 0, 3], [30, 0, 3], [40, 0, 3]], dtype=float)
+    assert module.percentiles(values).tolist() == [
+        [0.0, 1.0, 0.5],
+        [0.375, 0.375, 0.5],
+        [0.375, 0.375, 0.5],
+        [0.75, 0.375, 0.5],
+        [1.0, 0.375, 0.5],
+    ]
+    # Independent sets of balls (leading dimension).
+    assert module.percentiles(np.array([[[1.0], [2.0]], [[2.0], [2.0]]])).tolist() == [[[0.0], [1.0]], [[0.5], [0.5]]]
+    # Single ball: 0.5; no ball: no rank.
+    assert module.percentiles(np.array([[1.0, 7.0]])).tolist() == [[0.5, 0.5]]
+    assert module.percentiles(np.empty((0, 5))).shape == (0, 5)
 
 
 def test_example_weighted() -> None:

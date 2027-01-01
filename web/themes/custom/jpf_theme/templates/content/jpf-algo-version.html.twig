@@ -39,7 +39,7 @@
   }, with_context: false) }}
   {% if prediction and prediction.weights %}
     {{ attach_library('jpf_theme/algo') }}
-    {% set weights_description = 'Weight of each criterion in the ranking of this prediction: its edge over chance on the draws of the version (0 when not better).'|t %}
+    {% set weights_description = 'Weight of each criterion in the ranking of this prediction, learned from the draws of the version (0 when it does not help).'|t %}
     {% set drums = prediction.weights|map(drum => {
       '#type': 'component',
       '#component': 'jpf_theme:stat-list',

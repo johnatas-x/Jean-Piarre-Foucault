@@ -24,8 +24,8 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
-"POT-Creation-Date: 2026-12-27 15:44+0100\n"
-"PO-Revision-Date: 2026-12-27 15:44+0100\n"
+"POT-Creation-Date: 2027-01-01 15:08+0100\n"
+"PO-Revision-Date: 2027-01-01 15:08+0100\n"
 "Last-Translator: NAME <EMAIL@ADDRESS>\n"
 "Language-Team: French <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
@@ -201,11 +201,10 @@ msgid "Last recorded prediction"
 msgstr "Dernière prédiction enregistrée"
 
 #: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:42
-msgid "Weight of each criterion in the ranking of this prediction: its edge over chance on the draws of the version (0 when not better)."
+msgid "Weight of each criterion in the ranking of this prediction, learned from the draws of the version (0 when it does not help)."
 msgstr ""
-"Poids de chaque critère dans le classement de cette prédiction : son "
-"avantage sur le hasard lors des tirages de la version (0 s'il ne fait "
-"pas mieux)."
+"Poids de chaque critère dans le classement de cette prédiction, "
+"appris sur les tirages de la version (0 s'il n'apporte rien)."
 
 #: themes/custom/jpf_theme/templates/content/jpf-algo-version.html.twig:53
 msgid "Criteria weights"
